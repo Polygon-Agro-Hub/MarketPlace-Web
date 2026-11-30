@@ -801,20 +801,34 @@ export const verifyOTP = async (code: string, referenceId: string) => {
   }
 };
 
-export const resetPasswordByPhone = async (
+export const checkPhoneNumber = async (
   phoneNumber: string,
-  newPassword: string,
-) => {
+): Promise<{ exists: boolean; resetKey: string }> => {
   try {
-    const response = await axios.post("/auth/reset-password-by-phone", {
-      phoneNumber,
-      newPassword,
-    });
+    const response = await axios.post("/auth/check-phone", { phoneNumber }, { timeout: 30000 });
     return response.data;
   } catch (error: any) {
-    console.error("Error resetting password:", error);
+    if (error.response?.status === 404) {
+      throw new Error("It seems you do not have an account with us using this mobile number!");
+    }
+    throw new Error(error.response?.data?.message || error.message || "Failed to verify phone number");
+  }
+};
+
+export const resetPasswordByPhone = async (resetKey: string, newPassword: string) => {
+  try {
+    const response = await axios.post(
+      "/auth/reset-password-by-phone",
+      { resetKey, newPassword },
+      { timeout: 30000 },
+    );
+    return response.data;
+  } catch (error: any) {
     throw new Error(
-      error.response?.data?.message || "Failed to reset password",
+      error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        "Failed to reset password",
     );
   }
 };

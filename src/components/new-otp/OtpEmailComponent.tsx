@@ -31,7 +31,7 @@ interface OtpEmailComponentProps {
   mode: "email";
   initialTimer: number;
   onBack: () => void;
-  onVerificationSuccess: () => Promise<void> | void;
+  onVerificationSuccess: (resetKey: string) => Promise<void> | void;
   onVerificationFailure?: () => void;
   onResendOTP?: (newReferenceId: string) => void;
   onOTPExpired?: () => void;
@@ -148,8 +148,11 @@ const OtpEmailComponent: React.FC<OtpEmailComponentProps> = ({
     inputsRef.current[Math.min(pasted.length, OTP_LENGTH - 1)]?.focus();
   };
 
+  const verifyingRef = useRef(false);
+
   const handleVerify = async () => {
-    if (!isComplete || expired || verifying) return;
+    if (!isComplete || expired || verifyingRef.current) return;
+    verifyingRef.current = true;
     setVerifying(true);
     setError(null);
     try {
@@ -169,13 +172,14 @@ const OtpEmailComponent: React.FC<OtpEmailComponentProps> = ({
         );
       }
 
-      await onVerificationSuccess();
+      await onVerificationSuccess(response.resetKey ?? "");
     } catch (err: any) {
       setError(err?.message || "Invalid OTP. Please try again.");
       setDigits(Array(OTP_LENGTH).fill(""));
       inputsRef.current[0]?.focus();
       onVerificationFailure?.();
     } finally {
+      verifyingRef.current = false;
       setVerifying(false);
     }
   };

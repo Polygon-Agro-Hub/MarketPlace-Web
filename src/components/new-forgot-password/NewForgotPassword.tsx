@@ -13,7 +13,11 @@ import {
   Truck,
 } from "lucide-react";
 import { Roboto } from "next/font/google";
-import { sendResetEmail, sendOTP } from "@/services/auth-service";
+import {
+  sendResetEmail,
+  sendOTP,
+  checkPhoneNumber,
+} from "@/services/auth-service";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import ErrorPopup from "@/components/toast-messages/error-message";
 import OtpMainComponent from "@/components/new-otp/OtpMainComponent";
@@ -47,9 +51,13 @@ const labelClass = `${roboto.className} mb-2 block text-[13px] font-semibold tex
 interface NewForgotPasswordProps {
   /** Called by "Back to Log in". Defaults to routing to /signin. */
   onBack?: () => void;
+  onResetSuccess?: () => void;
 }
 
-const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({ onBack }) => {
+const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
+  onBack,
+  onResetSuccess,
+}) => {
   const router = useRouter();
 
   const [mounted, setMounted] = useState(false);
@@ -69,6 +77,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({ onBack }) => {
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [isSendingOTP, setIsSendingOTP] = useState(false);
   const [isOTPSent, setIsOTPSent] = useState(false);
+  const [resetKey, setResetKey] = useState("");
 
   const [otpData, setOtpData] = useState<{
     referenceId: string;
@@ -206,6 +215,12 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({ onBack }) => {
         }
 
         setIsSendingOTP(true);
+        const check = await checkPhoneNumber(local);
+        if (!check.resetKey) {
+          throw new Error("Unable to start password reset. Please try again.");
+        }
+        setResetKey(check.resetKey);
+
         const res = await sendOTP(local, parsed.dialCode);
         setIsOTPSent(true);
         if (res && res.referenceId)
@@ -254,6 +269,16 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({ onBack }) => {
 
   const showArrow = buttonText === "Send OTP";
 
+  if (showReset) {
+    return (
+      <ResetPassword
+        resetKey={resetKey}
+        onBack={onBack}
+        onResetSuccess={onResetSuccess}
+      />
+    );
+  }
+
   // ===== Email OTP screen =====
   if (resetMethod === "email" && isEmailSent) {
     return (
@@ -278,7 +303,11 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({ onBack }) => {
         onOTPExpired={() => {
           /* component disables inputs and shows "Resend Code" */
         }}
-        onVerificationSuccess={() => {
+        onVerificationSuccess={(verifiedResetKey) => {
+          if (!verifiedResetKey) {
+            throw new Error("Unable to start password reset. Please try again.");
+          }
+          setResetKey(verifiedResetKey);
           setIsEmailSent(false);
           setIsResendDisabled(false);
           setCountdown(0);
@@ -315,16 +344,15 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({ onBack }) => {
           setOtpData((prev) => (prev ? { ...prev, referenceId: newRef } : prev))
         }
         onVerificationSuccess={() => {
+          setShowReset(true);
+          setIsOTPSent(false);
+          setOtpData(null);
           localStorage.removeItem("otpReferenceId");
           localStorage.removeItem("otpCountryCode");
-          setShowReset(true);
         }}
       />
     );
   }
-
-  // ===== Reset password screen =====
-  if (showReset) return <ResetPassword onBack={onBack} />;
 
   if (!mounted) return null;
 

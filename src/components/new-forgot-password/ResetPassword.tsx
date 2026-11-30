@@ -38,15 +38,20 @@ const inputClass = `${roboto.className} h-[48px] w-full rounded-full border bord
 const labelClass = `${roboto.className} mb-2 block text-[13px] font-semibold text-[#111827]`;
 
 interface ResetPasswordProps {
-  /** Called by "Back to Log in". Defaults to routing to /signin. */
   onBack?: () => void;
+  onResetSuccess?: () => void;
+  resetKey: string;
 }
 
-const ResetPassword: React.FC<ResetPasswordProps> = ({ onBack }) => {
+const ResetPassword: React.FC<ResetPasswordProps> = ({
+  onBack,
+  onResetSuccess,
+  resetKey,
+}) => {
   const router = useRouter();
 
   const [mounted, setMounted] = useState(false);
-  const [phoneNumber, setPhoneNumber] = useState("");
+  // const [phoneNumber, setPhoneNumber] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -66,16 +71,14 @@ const ResetPassword: React.FC<ResetPasswordProps> = ({ onBack }) => {
     };
   }, []);
 
-  // Get phone number saved by the OTP step
+  useEffect(() => setMounted(true), []);
+
   useEffect(() => {
-    const storedPhone = localStorage.getItem("otpPhoneOnly");
-    if (!storedPhone) {
-      setError(
-        "Phone number not found. Please restart the password reset process.",
-      );
-    } else {
-      setPhoneNumber(storedPhone);
-    }
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
   }, []);
 
   const handleBack = () => {
@@ -87,8 +90,8 @@ const ResetPassword: React.FC<ResetPasswordProps> = ({ onBack }) => {
     e?.preventDefault();
     if (submitting) return;
 
-    if (!phoneNumber) {
-      setError("Phone number not found");
+    if (!resetKey) {
+      setError("Session not found. Please restart the password reset process.");
       return;
     }
     if (!newPassword.trim()) {
@@ -111,14 +114,15 @@ const ResetPassword: React.FC<ResetPasswordProps> = ({ onBack }) => {
     setSubmitting(true);
     setError(null);
     try {
-      await resetPasswordByPhone(phoneNumber, newPassword);
+      await resetPasswordByPhone(resetKey, newPassword);
 
       // Clear stored phone number after successful reset
       localStorage.removeItem("otpPhoneOnly");
 
       setShowSuccessPopup(true);
       setTimeout(() => {
-        router.push("/signin");
+        if (onResetSuccess) onResetSuccess();
+        else router.push("/signin");
       }, 3000);
     } catch (err: any) {
       const message = err?.message || "Failed to reset password";
