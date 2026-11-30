@@ -31,7 +31,9 @@ import {
   BUILDING_TYPE_OPTIONS,
   getMinDeliveryDate,
   getMinDateStr,
+  getMinSelectableDateStr,
   generateScheduledOrderDates,
+  parseDateStr,
 } from "@/utils/schedule";
 import OrderListModal from "@/components/checkout/OrderListModal";
 import { getCheckoutScheduleInfo, CheckoutScheduleInfo } from "@/services/product-service";
@@ -604,7 +606,7 @@ const Page: React.FC = () => {
       formData.scheduleType,
       formData.selectedDays,
       formData.validPeriod,
-      scheduleInfo?.earliestDate,
+      scheduleInfo?.minDeliveryDate,
       scheduleInfo?.latestDate,
     );
     setGeneratedOrders(dates);
@@ -1024,7 +1026,7 @@ const Page: React.FC = () => {
         formData.scheduleType,
         formData.selectedDays,
         formData.validPeriod,
-        scheduleInfo.earliestDate,
+        scheduleInfo.minDeliveryDate,
         scheduleInfo.latestDate,
       );
       return dates.length === 0;
@@ -1203,8 +1205,8 @@ const Page: React.FC = () => {
 
         if (scheduleInfo) {
           const dateStr = value.toString(); // "YYYY-MM-DD" from <input type="date">
-          if (dateStr < scheduleInfo.earliestDate) {
-            return `Please select a date from ${scheduleInfo.earliestDate} onward (${scheduleInfo.gapDays}-day gap required).`;
+          if (dateStr < scheduleInfo.minDeliveryDate) {
+            return `Please select a date from ${scheduleInfo.minDeliveryDate} onward.`;
           }
           if (scheduleInfo.latestDate && dateStr > scheduleInfo.latestDate) {
             return `Please select a date on or before ${scheduleInfo.latestDate}.`;
@@ -1214,10 +1216,10 @@ const Page: React.FC = () => {
 
         // Fallback if schedule info hasn't loaded
         const selectedDate = new Date(value.toString());
-        const minDate = getMinDeliveryDate();
+        const minDate = parseDateStr(getMinSelectableDateStr());
         selectedDate.setHours(0, 0, 0, 0);
         return selectedDate < minDate
-          ? "Please select a date at least 3 days from today."
+          ? "Please select a valid delivery date."
           : "";
       }
         return "";
@@ -1324,7 +1326,7 @@ const Page: React.FC = () => {
       latestInfo &&
       formData.scheduleType === "One Time" &&
       formData.deliveryDate &&
-      (formData.deliveryDate < latestInfo.earliestDate ||
+      (formData.deliveryDate < latestInfo.minDeliveryDate ||
         (latestInfo.latestDate && formData.deliveryDate > latestInfo.latestDate))
     ) {
       setFormDataLocal((prev) => ({ ...prev, deliveryDate: "" }));
@@ -1352,7 +1354,7 @@ const Page: React.FC = () => {
         formData.scheduleType,
         formData.selectedDays,
         formData.validPeriod,
-        latestInfo?.earliestDate,
+        latestInfo?.minDeliveryDate,
         latestInfo?.latestDate,
       );
 
@@ -1365,12 +1367,6 @@ const Page: React.FC = () => {
         return;
       }
     }
-
-    // // 6. Package handling popup, then payment
-    // if (hasPackages) {
-    //   setShowPackagePopup(true);
-    //   return;
-    // }
 
     await proceedToPayment();
   };
@@ -1436,14 +1432,13 @@ const Page: React.FC = () => {
       }
 
       dispatch(resetFormData());
-      const scheduledOrderDates = // handleViewOrders AND proceedToPayment
-        generateScheduledOrderDates(
-          formData.scheduleType,
-          formData.selectedDays,
-          formData.validPeriod,
-          scheduleInfo?.earliestDate,
-          scheduleInfo?.latestDate,
-        );
+      const scheduledOrderDates = generateScheduledOrderDates(
+        formData.scheduleType,
+        formData.selectedDays,
+        formData.validPeriod,
+        scheduleInfoRef.current?.minDeliveryDate ?? scheduleInfo?.minDeliveryDate,
+        scheduleInfoRef.current?.latestDate ?? scheduleInfo?.latestDate,
+      );
 
 
 
@@ -1467,6 +1462,7 @@ const Page: React.FC = () => {
         setFormData({
           ...dataToSubmit,
           ...recurringPayload,
+          // ESPD: gap-based, NOT the temporary blocking date
           earliestPossibleDate:
             scheduleInfoRef.current?.earliestDate ??
             scheduleInfo?.earliestDate ??
@@ -2535,7 +2531,7 @@ const Page: React.FC = () => {
                             }
                           }
                         }}
-                        min={scheduleInfo?.earliestDate ?? getMinDateStr()}
+                        min={scheduleInfo?.minDeliveryDate ?? getMinSelectableDateStr()}
                         max={scheduleInfo?.latestDate ?? undefined}
                       />
 
