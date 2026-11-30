@@ -4,8 +4,7 @@ export const dayOptions = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 export const MAX_RECURRING_WEEKS = 4; // 28 days
 
 // TEMPORARY: Management can only deliver orders from 12 Dec 2026.
-// Must match TEMP_MIN_DELIVERY_DATE in the backend schedule utility.
-// Remove this constant and the max logic below once normal delivery resumes.
+// Blocking date only. Must match TEMP_MIN_DELIVERY_DATE in the backend.
 export const TEMP_MIN_DELIVERY_DATE = "2026-12-12";
 
 export const validPeriodOptions = Array.from(
@@ -53,19 +52,24 @@ const applyTempMin = (d: Date): Date => {
   return d < tempMin ? tempMin : d;
 };
 
+// ESPD fallback (gap-based, NO temp min). Used for earliestPossibleDate.
 export const getMinDeliveryDate = (): Date => {
   const now = new Date();
   const extraDays = now.getHours() >= 18 ? 4 : 3;
   const minDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + extraDays);
   minDate.setHours(0, 0, 0, 0);
-  return applyTempMin(minDate); // TEMPORARY
+  return minDate;
 };
 
 export const getMinDateStr = (): string => formatDateStr(getMinDeliveryDate());
 
-export const getMinRecurringDate = (earliestDate?: string | null): Date => {
-  // Server value already includes the temporary minimum; still guard it.
-  if (earliestDate) return applyTempMin(parseDateStr(earliestDate)); // TEMPORARY
+// TEMPORARY: selectable-date fallback when scheduleInfo hasn't loaded.
+export const getMinSelectableDateStr = (): string =>
+  formatDateStr(applyTempMin(getMinDeliveryDate()));
+
+// `minDeliveryDate` = scheduleInfo.minDeliveryDate (the selectable date)
+export const getMinRecurringDate = (minDeliveryDate?: string | null): Date => {
+  if (minDeliveryDate) return applyTempMin(parseDateStr(minDeliveryDate)); // TEMPORARY guard
 
   const now = new Date();
   const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -93,15 +97,16 @@ export const getFirstOccurrence = (dayCode: string, minDate: Date): Date => {
   return occurrence;
 };
 
+// 4th argument is the SELECTABLE date (scheduleInfo.minDeliveryDate)
 export const generateScheduledOrderDates = (
   scheduleType: string,
   selectedDays: string[],
   validPeriod: string,
-  earliestDate?: string | null,
+  minDeliveryDate?: string | null,
   latestDate?: string | null,
 ): Date[] => {
   const weeks = Math.min(parseInt(validPeriod, 10) || 0, MAX_RECURRING_WEEKS);
-  const minDate = getMinRecurringDate(earliestDate);
+  const minDate = getMinRecurringDate(minDeliveryDate);
   const maxDate = latestDate ? parseDateStr(latestDate) : null;
   const dates: Date[] = [];
 
