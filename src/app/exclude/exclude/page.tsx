@@ -398,15 +398,23 @@ export default function ExcludeItems() {
       {!loading && !error && filteredItems.length > 0 && (
         <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
           {filteredItems.map((item) => (
-            <CustomizationItemTile
-              key={item.displayName}
-              displayName={item.displayName}
-              image={item.image}
-              status={getStatus(item.displayName)}
-              disabled={saving || skipping}
-              onSelect={(action) => handleSelect(item.displayName, action)}
-            />
-          ))}
+  <div
+    key={item.displayName}
+    className={
+      saving || skipping
+        ? "cursor-not-allowed [&_button]:cursor-not-allowed"
+        : "cursor-pointer [&_button]:cursor-pointer"
+    }
+  >
+    <CustomizationItemTile
+      displayName={item.displayName}
+      image={item.image}
+      status={getStatus(item.displayName)}
+      disabled={saving || skipping}
+      onSelect={(action) => handleSelect(item.displayName, action)}
+    />
+  </div>
+))}
         </div>
       )}
 
