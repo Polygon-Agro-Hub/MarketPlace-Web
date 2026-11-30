@@ -220,30 +220,35 @@ const ItemCard = ({
   };
 
   const persistCartQuantity = async (
-    nextQuantity: number,
-    nextUnit: "kg" | "g",
-  ) => {
-    if (!token) {
-      setShowLoginPopup(true);
-      return;
-    }
+  nextQuantity: number,
+  nextUnit: "kg" | "g",
+) => {
+  if (!token) {
+    setShowLoginPopup(true);
+    return;
+  }
 
-    try {
-      setIsLoading(true);
-      setError(null);
-      const apiQuantity =
-        nextUnit === "kg" ? nextQuantity / 1000 : nextQuantity;
-      await updateCartProductQuantity(id, apiQuantity, token, nextUnit);
-      setQuantity(nextQuantity);
-      setUnit(nextUnit);
-      showCartToast("updated");
-      await syncCartState();
-    } catch (err: any) {
-      setError(err.message || "Failed to update cart product.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const previousQuantity = quantity;
+  const previousUnit = unit;
+
+  // Update the UI immediately (no loading overlay)
+  setError(null);
+  setQuantity(nextQuantity);
+  setUnit(nextUnit);
+
+  try {
+    const apiQuantity =
+      nextUnit === "kg" ? nextQuantity / 1000 : nextQuantity;
+    await updateCartProductQuantity(id, apiQuantity, token, nextUnit);
+    showCartToast("updated");
+    await syncCartState();
+  } catch (err: any) {
+    // Roll back if the server update failed
+    setQuantity(previousQuantity);
+    setUnit(previousUnit);
+    setError(err.message || "Failed to update cart product.");
+  }
+};
 
   const incrementQuantity = () => {
     const nextQuantity = quantity + getIncrementValue();
