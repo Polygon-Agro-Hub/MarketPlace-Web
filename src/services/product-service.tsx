@@ -606,6 +606,7 @@ export const updateUserStatus = async (token: string) => {
 
 export const getMarketplaceSuggestionsProfile = async (
   token: string,
+  params?: { category?: string; search?: string },
 ): Promise<any> => {
   try {
     const response = await axios.get(
@@ -615,6 +616,7 @@ export const getMarketplaceSuggestionsProfile = async (
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
+        params,
       },
     );
 
