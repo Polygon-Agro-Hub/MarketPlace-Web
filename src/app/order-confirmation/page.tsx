@@ -240,7 +240,6 @@ const OrderConfirmationContent = () => {
         token,
         processedOrderId,
         showCardSelection && cardChoice === "saved",
-        cardChoice === "new" && saveCard,
       );
 
       if (result.paymentUrl) {
