@@ -47,7 +47,7 @@ export default function CustomizationItemTile({
       <div
         role="group"
         aria-label={`Preference for ${displayName}`}
-        className="flex flex-shrink-0 items-center gap-0.5 rounded-lg border border-[#E4E1F5] bg-[#F7F6FF] p-1"
+        className="flex flex-shrink-0 items-center gap-0.5 rounded-lg border border-[#E4E1F5] bg-[#F7F6FF] p-1 text-[16px]"
       >
         <button
           type="button"

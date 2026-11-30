@@ -22,11 +22,16 @@ import CustomizationItemTile, {
   SelectionAction,
   SelectionStatus,
 } from "@/components/customize-mani-components/CustomizationItemTile";
-
+import { Roboto } from "next/font/google";
 interface SuggestedItem {
   displayName: string;
   image: string;
 }
+
+const roboto = Roboto({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+});
 
 const ALL_TAB = "All Produce";
 const TABS = [
@@ -267,18 +272,18 @@ export default function ExcludeItems() {
     <div className="mx-auto min-h-screen w-full max-w-6xl bg-white px-4 py-6 md:px-8">
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
-        <h2 className="text-[22px] md:text-[28px] font-bold text-[#0F172A]">
+        <h2 className={roboto.className + " text-[30px] md:text-[30px] font-bold text-[#0F172A]"}>
           Customize Your Package
         </h2>
         <button
           type="button"
           onClick={() => setShowHelp(true)}
-          className="mt-1 whitespace-nowrap text-[13px] md:text-[14px] font-medium text-[#1A56DB] underline cursor-pointer"
+          className={roboto.className + " mt-1 whitespace-nowrap text-[13px] md:text-[14px] font-medium text-[#1A56DB] underline cursor-pointer"}
         >
           Need Help?
         </button>
       </div>
-      <p className="mt-1 border-b border-[#EEF0F4] pb-3 text-[13px] md:text-[14px] text-[#475569]">
+      <p className={roboto.className + " mt-1 border-b border-[#EEF0F4] pb-3 text-[13px] md:text-[16px] text-[#475569]"}>
         Choose items you'd prefer to include or exclude from your weekly harvest
         box. An item cannot be both preferred and excluded.
       </p>
@@ -290,10 +295,10 @@ export default function ExcludeItems() {
             <FiHeart className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-[14px] font-bold text-[#0F172A]">
+            <p className={roboto.className + " text-[18px] font-bold text-[#0F172A]"}>
               Prefer to Include
             </p>
-            <p className="text-[13px] leading-relaxed text-[#475569]">
+            <p className={roboto.className + " text-[16px] leading-relaxed text-[#475569]"}>
               If you request customization, we'll tailor the package to your
               needs by replacing excluded items with matching preferred
               alternatives.
@@ -306,10 +311,10 @@ export default function ExcludeItems() {
             <FiSlash className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-[14px] font-bold text-[#0F172A]">
+            <p className={roboto.className + " text-[18px] font-bold text-[#0F172A]"}>
               Prefer to Exclude
             </p>
-            <p className="text-[13px] leading-relaxed text-[#475569]">
+            <p className={roboto.className + " text-[16px] leading-relaxed text-[#475569]"}>
               Please mark any items you're allergic to or prefer not to have as
               “Exclude.”
             </p>
@@ -328,7 +333,7 @@ export default function ExcludeItems() {
               aria-selected={activeTab === tab}
               disabled={saving || skipping}
               onClick={() => setActiveTab(tab)}
-              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] md:text-[13px] font-medium transition-colors disabled:cursor-not-allowed ${
+              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] md:text-[16px] font-medium transition-colors disabled:cursor-not-allowed ${
                 activeTab === tab
                   ? "bg-white text-[#0F172A] font-semibold shadow-sm"
                   : "text-[#475569] hover:text-[#0F172A]"
@@ -347,7 +352,7 @@ export default function ExcludeItems() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search products"
-            className="w-full rounded-full border border-[#E4E1F5] bg-white py-2 pl-10 pr-9 text-[12px] md:text-[13px] text-[#0F172A] placeholder-[#94A3B8] outline-none focus:border-[#3E206D]"
+            className="w-full rounded-full border border-[#E4E1F5] bg-white py-2 pl-10 pr-9 text-[12px] md:text-[14px] text-[#0F172A] placeholder-[#94A3B8] outline-none focus:border-[#3E206D]"
           />
           {searchQuery && (
             <button
