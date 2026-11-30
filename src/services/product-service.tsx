@@ -412,6 +412,7 @@ export const getCategoryCountsWholesale = async (): Promise<any> => {
 
 export const getMarketplaceSuggestions = async (
   token: string,
+  category?: string,
 ): Promise<any> => {
   try {
     const response = await axios.get("/product/marketplace/suggestions", {
@@ -419,6 +420,7 @@ export const getMarketplaceSuggestions = async (
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
+      params: category && category !== "All Produce" ? { category } : undefined,
     });
 
     if (response.status >= 200 && response.status < 300) {
@@ -604,6 +606,7 @@ export const updateUserStatus = async (token: string) => {
 
 export const getMarketplaceSuggestionsProfile = async (
   token: string,
+  params?: { category?: string; search?: string },
 ): Promise<any> => {
   try {
     const response = await axios.get(
@@ -613,6 +616,7 @@ export const getMarketplaceSuggestionsProfile = async (
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
+        params,
       },
     );
 
