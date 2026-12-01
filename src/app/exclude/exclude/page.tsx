@@ -270,35 +270,58 @@ export default function ExcludeItems() {
   // ── Render ────────────────────────────────────────────────────────
   return (
     <div className="mx-auto min-h-screen w-full max-w-6xl bg-white px-4 py-6 md:px-8">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <h2 className={roboto.className + " text-[30px] md:text-[30px] font-bold text-[#0F172A]"}>
+      {/* Header: stacked on mobile, side by side on desktop */}
+      <div className="flex flex-col items-start gap-1 md:flex-row md:justify-between md:gap-4">
+        <h2
+          className={
+            roboto.className +
+            " text-[22px] md:text-[30px] font-bold text-[#0F172A]"
+          }
+        >
           Customize Your Package
         </h2>
         <button
           type="button"
           onClick={() => setShowHelp(true)}
-          className={roboto.className + " mt-1 whitespace-nowrap text-[13px] md:text-[14px] font-medium text-[#1A56DB] underline cursor-pointer"}
+          className={
+            roboto.className +
+            " whitespace-nowrap text-[13px] md:mt-1 md:text-[14px] font-medium text-[#1A56DB] underline cursor-pointer"
+          }
         >
           Need Help?
         </button>
       </div>
-      <p className={roboto.className + " mt-1 border-b border-[#EEF0F4] pb-3 text-[13px] md:text-[16px] text-[#475569]"}>
+      <p
+        className={
+          roboto.className +
+          " mt-1 border-b border-[#EEF0F4] pb-3 text-[14px] md:text-[16px] text-[#475569]"
+        }
+      >
         Choose items you'd prefer to include or exclude from your weekly harvest
         box. An item cannot be both preferred and excluded.
       </p>
 
       {/* Info cards */}
-      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="flex items-start gap-3 rounded-xl border border-[#D9F5EA] bg-gradient-to-br from-[#F4FDF9] to-white p-4">
+      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+        <div className="flex items-start gap-3 rounded-xl border border-[#D9F5EA] bg-gradient-to-br from-[#F4FDF9] to-white p-3 md:p-4">
           <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#DDF7EC] text-[#10B981]">
             <FiHeart className="h-4 w-4" />
           </span>
           <div>
-            <p className={roboto.className + " text-[18px] font-bold text-[#0F172A]"}>
+            <p
+              className={
+                roboto.className +
+                " text-[13px] md:text-[18px] font-bold text-[#0F172A]"
+              }
+            >
               Prefer to Include
             </p>
-            <p className={roboto.className + " text-[16px] leading-relaxed text-[#475569]"}>
+            <p
+              className={
+                roboto.className +
+                " text-[11px] md:text-[16px] leading-snug md:leading-relaxed text-[#475569]"
+              }
+            >
               If you request customization, we'll tailor the package to your
               needs by replacing excluded items with matching preferred
               alternatives.
@@ -306,15 +329,25 @@ export default function ExcludeItems() {
           </div>
         </div>
 
-        <div className="flex items-start gap-3 rounded-xl border border-[#FBDDE0] bg-gradient-to-br from-[#FFF6F7] to-white p-4">
+        <div className="flex items-start gap-3 rounded-xl border border-[#FBDDE0] bg-gradient-to-br from-[#FFF6F7] to-white p-3 md:p-4">
           <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#FDE1E4] text-[#EF4444]">
             <FiSlash className="h-4 w-4" />
           </span>
           <div>
-            <p className={roboto.className + " text-[18px] font-bold text-[#0F172A]"}>
+            <p
+              className={
+                roboto.className +
+                " text-[13px] md:text-[18px] font-bold text-[#0F172A]"
+              }
+            >
               Prefer to Exclude
             </p>
-            <p className={roboto.className + " text-[16px] leading-relaxed text-[#475569]"}>
+            <p
+              className={
+                roboto.className +
+                " text-[11px] md:text-[16px] leading-snug md:leading-relaxed text-[#475569]"
+              }
+            >
               Please mark any items you're allergic to or prefer not to have as
               “Exclude.”
             </p>
@@ -324,7 +357,10 @@ export default function ExcludeItems() {
 
       {/* Tabs + search */}
       <div className="mt-5 flex flex-col gap-3 rounded-xl bg-[#F8F8FF] p-2 md:flex-row md:items-center md:justify-between">
-        <div className="flex gap-1 overflow-x-auto" role="tablist">
+        <div
+          className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+        >
           {TABS.map((tab) => (
             <button
               key={tab}
@@ -333,7 +369,7 @@ export default function ExcludeItems() {
               aria-selected={activeTab === tab}
               disabled={saving || skipping}
               onClick={() => setActiveTab(tab)}
-              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] md:text-[16px] font-medium transition-colors disabled:cursor-not-allowed ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] md:px-3.5 md:text-[16px] font-medium transition-colors disabled:cursor-not-allowed ${
                 activeTab === tab
                   ? "bg-white text-[#0F172A] font-semibold shadow-sm"
                   : "text-[#475569] hover:text-[#0F172A]"
@@ -394,27 +430,27 @@ export default function ExcludeItems() {
         </div>
       )}
 
-      {/* Tiles (loop component) */}
+      {/* Tiles (single column on mobile, two on desktop) */}
       {!loading && !error && filteredItems.length > 0 && (
         <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
           {filteredItems.map((item) => (
-  <div
-    key={item.displayName}
-    className={
-      saving || skipping
-        ? "cursor-not-allowed [&_button]:cursor-not-allowed"
-        : "cursor-pointer [&_button]:cursor-pointer"
-    }
-  >
-    <CustomizationItemTile
-      displayName={item.displayName}
-      image={item.image}
-      status={getStatus(item.displayName)}
-      disabled={saving || skipping}
-      onSelect={(action) => handleSelect(item.displayName, action)}
-    />
-  </div>
-))}
+            <div
+              key={item.displayName}
+              className={
+                saving || skipping
+                  ? "cursor-not-allowed [&_button]:cursor-not-allowed"
+                  : "cursor-pointer [&_button]:cursor-pointer"
+              }
+            >
+              <CustomizationItemTile
+                displayName={item.displayName}
+                image={item.image}
+                status={getStatus(item.displayName)}
+                disabled={saving || skipping}
+                onSelect={(action) => handleSelect(item.displayName, action)}
+              />
+            </div>
+          ))}
         </div>
       )}
 
