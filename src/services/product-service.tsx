@@ -825,6 +825,7 @@ export interface CheckoutScheduleInfo {
   oneTimePackages: CheckoutOneTimePackage[];
   phoneCode: string;           // e.g. "+94"
   phoneNumber: string | null;
+   minDeliveryDate: string;
 
 }
 

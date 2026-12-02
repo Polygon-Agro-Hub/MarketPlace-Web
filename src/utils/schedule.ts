@@ -3,6 +3,10 @@ export const dayOptions = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 export const MAX_RECURRING_WEEKS = 4; // 28 days
 
+// TEMPORARY: Management can only deliver orders from 12 Dec 2026.
+// Blocking date only. Must match TEMP_MIN_DELIVERY_DATE in the backend.
+export const TEMP_MIN_DELIVERY_DATE = "2026-12-12";
+
 export const validPeriodOptions = Array.from(
   { length: MAX_RECURRING_WEEKS - 1 },
   (_, i) => {
@@ -39,6 +43,16 @@ export const parseDateStr = (dateStr: string): Date => {
   return new Date(y, m - 1, d, 0, 0, 0, 0);
 };
 
+const formatDateStr = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+// TEMPORARY: never earlier than the management's delivery start date.
+const applyTempMin = (d: Date): Date => {
+  const tempMin = parseDateStr(TEMP_MIN_DELIVERY_DATE);
+  return d < tempMin ? tempMin : d;
+};
+
+// ESPD fallback (gap-based, NO temp min). Used for earliestPossibleDate.
 export const getMinDeliveryDate = (): Date => {
   const now = new Date();
   const extraDays = now.getHours() >= 18 ? 4 : 3;
@@ -47,13 +61,16 @@ export const getMinDeliveryDate = (): Date => {
   return minDate;
 };
 
-export const getMinDateStr = (): string => {
-  const d = getMinDeliveryDate();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+export const getMinDateStr = (): string => formatDateStr(getMinDeliveryDate());
 
-export const getMinRecurringDate = (earliestDate?: string | null): Date => {
-  if (earliestDate) return parseDateStr(earliestDate);
+// TEMPORARY: selectable-date fallback when scheduleInfo hasn't loaded.
+export const getMinSelectableDateStr = (): string =>
+  formatDateStr(applyTempMin(getMinDeliveryDate()));
+
+// `minDeliveryDate` = scheduleInfo.minDeliveryDate (the selectable date)
+export const getMinRecurringDate = (minDeliveryDate?: string | null): Date => {
+  if (minDeliveryDate) return applyTempMin(parseDateStr(minDeliveryDate)); // TEMPORARY guard
+
   const now = new Date();
   const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   base.setHours(0, 0, 0, 0);
@@ -67,28 +84,29 @@ export const getMinRecurringDate = (earliestDate?: string | null): Date => {
     if (dow === 0) minDate.setDate(minDate.getDate() + 1);
     else if (dow === 6) minDate.setDate(minDate.getDate() + 2);
   }
-  return minDate;
+  return applyTempMin(minDate); // TEMPORARY
 };
 
+// First date that falls on `dayCode` and is on or after `minDate`.
 export const getFirstOccurrence = (dayCode: string, minDate: Date): Date => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const diff = (dayNameToIndex[dayCode] - today.getDay() + 7) % 7;
-  const occurrence = new Date(today);
+  const start = new Date(minDate);
+  start.setHours(0, 0, 0, 0);
+  const diff = (dayNameToIndex[dayCode] - start.getDay() + 7) % 7;
+  const occurrence = new Date(start);
   occurrence.setDate(occurrence.getDate() + diff);
-  if (occurrence < minDate) occurrence.setDate(occurrence.getDate() + 7);
   return occurrence;
 };
 
+// 4th argument is the SELECTABLE date (scheduleInfo.minDeliveryDate)
 export const generateScheduledOrderDates = (
   scheduleType: string,
   selectedDays: string[],
   validPeriod: string,
-  earliestDate?: string | null,
+  minDeliveryDate?: string | null,
   latestDate?: string | null,
 ): Date[] => {
   const weeks = Math.min(parseInt(validPeriod, 10) || 0, MAX_RECURRING_WEEKS);
-  const minDate = getMinRecurringDate(earliestDate);
+  const minDate = getMinRecurringDate(minDeliveryDate);
   const maxDate = latestDate ? parseDateStr(latestDate) : null;
   const dates: Date[] = [];
 
@@ -110,7 +128,6 @@ export const generateScheduledOrderDates = (
   dates.sort((a, b) => a.getTime() - b.getTime());
   return dates;
 };
-
 
 export const getOrdinal = (n: number): string => {
   const s = ["th", "st", "nd", "rd"];

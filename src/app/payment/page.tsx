@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, MouseEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import TopNavigation from "@/components/top-navigation/TopNavigation";
+import TopNavigation from "@/components/top-navigation/CartStepper";
 import Visa from "../../../public/images/Visa.png";
 import MasterCard from "../../../public/images/Mastercard.png";
 import unavailableWarningIcon from "../../../public/unavailable-warning.png";
@@ -822,7 +822,7 @@ const Page: React.FC = () => {
         </div>
       )}
 
-      <TopNavigation NavArray={NavArray} />
+      <TopNavigation activeStep={3} />
 
       {remainingSeconds !== null && (
         <div className="mt-4">
