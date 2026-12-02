@@ -345,7 +345,11 @@ const Page: React.FC = () => {
       }
     } catch (error: any) {
       console.error("Error applying coupon:", error);
-      setCouponError(error.message || "Failed to apply coupon");
+      setCouponError(
+        error?.response?.data?.message ||   // backend message, e.g. "The coupon has already reached its maximum number of uses."
+        error?.message ||
+        "Failed to apply coupon"
+      );
       setIsCouponApplied(false);
       setCouponDiscount(0);
       setCouponType("");
@@ -1116,31 +1120,46 @@ const Page: React.FC = () => {
             </div>
 
             {/* Coupon Code Section */}
+             {/* Promo Coupon or Voucher */}
             <div className="mb-5">
-              <h3 className="font-semibold text-sm mb-2">Coupon Code</h3>
+              <h3 className="font-semibold text-sm mb-3">Promo Coupon or Voucher</h3>
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="Add Coupon Code"
+                  placeholder="Type Code"
                   value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value)}
-                  className="flex-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-gray-600 text-sm focus:outline-none focus:ring-2 focus:ring-purple-200"
+                  onChange={(e) => {
+                    setCouponCode(e.target.value);
+                    if (couponError) setCouponError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !isCouponApplied && !couponValidationLoading) {
+                      e.preventDefault();
+                      handleApplyCoupon();
+                    }
+                  }}
+                  className="flex-1 min-w-0 px-4 py-3 border border-gray-100 rounded-lg bg-[#F7F8FA] text-gray-700 placeholder:text-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-purple-200 disabled:text-gray-500"
                   disabled={isCouponApplied || couponValidationLoading}
                 />
                 <button
                   onClick={handleApplyCoupon}
                   disabled={!couponCode.trim() || isCouponApplied || couponValidationLoading}
-                  className={`px-5 py-2 rounded-lg text-sm font-medium transition cursor-pointer  ${isCouponApplied
-                    ? "bg-[#3E206D] text-white cursor-not-allowed"
-                    : couponValidationLoading
-                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                      : "bg-[#3E206D] text-white hover:bg-[#2f1854]"
-                    }`}
+                  className={`px-5 py-2 rounded-lg text-sm font-medium transition ${
+                    isCouponApplied
+                      ? "bg-[#3E206D] text-white cursor-not-allowed"
+                      : couponValidationLoading
+                        ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                        : couponCode.trim()
+                          ? "bg-[#3E206D] text-white hover:bg-[#2f1854] cursor-pointer"
+                          : "bg-white text-gray-800 border border-gray-200 cursor-not-allowed"
+                  }`}
                 >
                   {couponValidationLoading ? "Verifying..." : isCouponApplied ? "Applied" : "Apply"}
                 </button>
               </div>
-              {isCouponApplied && <p className="text-[#3E206D] text-sm mt-2">✓ Coupon applied successfully</p>}
+              {isCouponApplied && (
+                <p className="text-[#3E206D] text-sm mt-2">✓ Coupon applied successfully</p>
+              )}
               {couponError && <p className="text-red-600 text-sm mt-2">{couponError}</p>}
             </div>
 
