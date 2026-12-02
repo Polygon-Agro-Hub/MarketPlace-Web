@@ -7,7 +7,6 @@ import {
 } from "@/services/auth-service";
 import WholesalePendingPopup from "@/components/login-components/WholesalePendingPopup";
 import WholesaleRejectedPopup from "@/components/login-components/WholesaleRejectedPopup";
-import NewForgotPassword from "@/components/new-forgot-password/NewForgotPassword"; // adjust path
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { setCredentials } from "@/store/slices/authSlice";
@@ -33,7 +32,11 @@ const roboto = Roboto({
   weight: ["400", "500", "700"],
 });
 
-const LoginComponent = () => {
+interface LoginComponentProps {
+  onForgotPassword: () => void;
+}
+
+const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -48,7 +51,6 @@ const LoginComponent = () => {
   const [passwordError, setPasswordError] = useState("");
   const [wholesaleStatus, setWholesaleStatus] =
     useState<WholesaleStatus | null>(null);
-  const [showForgotPassword, setShowForgotPassword] = useState(false);
   // const [userType, setUserType] = useState("Retail");
 
   // Load saved credentials from localStorage on component mount
@@ -496,10 +498,6 @@ const LoginComponent = () => {
         onClose={() => setWholesaleStatus(null)}
       />
 
-      {showForgotPassword && (
-        <NewForgotPassword onBack={() => setShowForgotPassword(false)} />
-      )}
-
       <div className="w-full">
         <h2
           className={`${jakarta.className} text-[24px] font-[700] text-[#161C26] leading-tight`}
@@ -595,7 +593,7 @@ const LoginComponent = () => {
           </label>
           <button
             type="button"
-            onClick={() => setShowForgotPassword(true)}
+            onClick={onForgotPassword}
             className="font-medium text-[#0B4DFF] hover:underline cursor-pointer"
           >
             Forgot password?

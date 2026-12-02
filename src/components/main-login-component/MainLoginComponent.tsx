@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { ArrowLeft, MapPin, ShoppingBag, Truck, X } from "lucide-react";
 import LoginComponent from "@/components/main-login-component/LoginComponent";
+import NewForgotPassword from "@/components/new-forgot-password/NewForgotPassword";
 import CitySelection from "@/components/main-login-component/NewCitySelection";
 import NewSignUp from "@/components/main-login-component/NewSignUp";
 import type { CityResult } from "@/services/auth-service";
@@ -35,6 +36,7 @@ const MainLoginComponent: React.FC<MainLoginComponentProps> = ({
   defaultTab = "login",
 }) => {
   const [activeTab, setActiveTab] = useState<AuthTab>(defaultTab);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [signupStep, setSignupStep] = useState<SignupStep>("city");
   const [confirmedCity, setConfirmedCity] = useState<CityResult | null>(null);
   const modalScrollRef = useRef<HTMLDivElement>(null);
@@ -44,6 +46,7 @@ const MainLoginComponent: React.FC<MainLoginComponentProps> = ({
   useEffect(() => {
     if (isOpen) {
       setActiveTab(defaultTab);
+      setShowForgotPassword(false);
       setSignupStep("city");
       setConfirmedCity(null);
     }
@@ -91,6 +94,15 @@ const MainLoginComponent: React.FC<MainLoginComponentProps> = ({
   };
 
   if (!isOpen) return null;
+
+  if (showForgotPassword) {
+    return (
+      <NewForgotPassword
+        onBack={() => setShowForgotPassword(false)}
+        onResetSuccess={() => setShowForgotPassword(false)}
+      />
+    );
+  }
 
   return createPortal(
     // Mobile: full screen. Desktop (md+): centered modal with dark backdrop.
@@ -242,7 +254,9 @@ const MainLoginComponent: React.FC<MainLoginComponentProps> = ({
           >
             {activeTab === "login" && (
               <div role="tabpanel">
-                <LoginComponent />
+                <LoginComponent
+                  onForgotPassword={() => setShowForgotPassword(true)}
+                />
               </div>
             )}
 

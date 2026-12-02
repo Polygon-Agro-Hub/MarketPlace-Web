@@ -2,8 +2,7 @@
 
 import { RootState } from "@/store";
 import { useState, useEffect } from "react";
-import Image from "next/image";
-import { FiSearch, FiX } from "react-icons/fi";
+import { FiSearch, FiX, FiHeart, FiSlash, FiArrowRight } from "react-icons/fi";
 import { useSelector } from "react-redux";
 import {
   getMarketplaceSuggestions,
@@ -13,173 +12,164 @@ import {
   getIncludedItems,
   addIncludedItems,
   deleteIncludedItems,
-  updateUserStatus, // ← add
+  updateUserStatus,
 } from "@/services/product-service";
 import { useRouter } from "next/navigation";
 import Lottie from "react-lottie";
 import noResultsAnimation from "../../../../public/noAddItem.json";
-import { Info } from "lucide-react";
-import HeartIcon from "../../../../public/icons/heart-solid.png";
-import CancerIcon from "../../../../public/icons/xmark-solid.png";
-import BoxIcon from "../../../../public/icons/box-solid.png";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCircleInfo } from "@fortawesome/free-solid-svg-icons";
 import CustomizationHelpModal from "@/components/profile/CustomizationHelpModal";
-
-interface Item {
+import CustomizationItemTile, {
+  SelectionAction,
+  SelectionStatus,
+} from "@/components/customize-mani-components/CustomizationItemTile";
+import { Roboto } from "next/font/google";
+interface SuggestedItem {
   displayName: string;
   image: string;
 }
 
-type IncludeState = "include" | "none";
-type ExcludeState = "exclude" | "none";
+const roboto = Roboto({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+});
 
-interface ItemState {
-  displayName: string;
-  image: string;
-  includeToggle: IncludeState;
-  includeOriginal: IncludeState;
-  excludeToggle: ExcludeState;
-  excludeOriginal: ExcludeState;
-}
-
-/* ── Toggle component ── */
-const Toggle = ({
-  on,
-  color,
-  disabled,
-  legendOnly,
-  onClick,
-  ariaLabel,
-}: {
-  on: boolean;
-  color: "green" | "red";
-  disabled?: boolean;
-  legendOnly?: boolean;
-  onClick?: () => void;
-  ariaLabel?: string;
-}) => {
-  const bgOn = color === "green" ? "bg-[#4CAF50]" : "bg-[#EF4444]";
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled || legendOnly}
-      aria-label={ariaLabel}
-      className={`w-11 h-6 rounded-full transition-colors duration-200 flex items-center flex-shrink-0
-        ${on ? `${bgOn} justify-end pr-[3px]` : "bg-[#D1D5DB] justify-start pl-[3px]"}
-        ${legendOnly ? "cursor-not-allowed" : disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
-      `}
-    >
-      <span className="w-[18px] h-[18px] rounded-full bg-white shadow-sm" />
-    </button>
-  );
-};
+const ALL_TAB = "All Produce";
+const TABS = [
+  ALL_TAB,
+  "Vegetables & Mushrooms",
+  "Fruits",
+  "Cereals & Legumes",
+  "Spices",
+];
 
 export default function ExcludeItems() {
   const router = useRouter();
   const authToken = useSelector((state: RootState) => state.auth.token) || null;
+  const user = useSelector((state: RootState) => state.auth.user);
 
-  const [items, setItems] = useState<ItemState[]>([]);
+  // Items for the ACTIVE tab only (fetched from the server per tab)
+  const [items, setItems] = useState<SuggestedItem[]>([]);
+  // Saved state from the server, loaded once: displayName -> include | exclude
+  const [originals, setOriginals] = useState<Record<string, SelectionStatus>>(
+    {},
+  );
+  // Pending choices across ALL tabs: displayName -> include | exclude | none
+  const [selections, setSelections] = useState<Record<string, SelectionStatus>>(
+    {},
+  );
+  const [originalsReady, setOriginalsReady] = useState(false);
+
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [activeTab, setActiveTab] = useState<string>(ALL_TAB);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const user = useSelector((state: RootState) => state.auth.user);
   const [skipping, setSkipping] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const isSearching = searchQuery.trim().length > 0;
 
-  // ── Fetch ─────────────────────────────────────────────────────────
+  const getStatus = (displayName: string): SelectionStatus =>
+    selections[displayName] ?? originals[displayName] ?? "none";
+
+  // ── Fetch 1: saved include/exclude lists (once) ───────────────────
   useEffect(() => {
-    const fetchItems = async () => {
-      if (!authToken) {
-        setError("Authentication token is missing");
-        setLoading(false);
-        return;
-      }
+    if (!authToken) {
+      setError("Authentication token is missing");
+      setLoading(false);
+      return;
+    }
 
+    let cancelled = false;
+
+    const loadOriginals = async () => {
       try {
-        const [suggestionsData, excludedData, includedData] = await Promise.all(
-          [
-            getMarketplaceSuggestions(authToken),
-            getExcludedItems(authToken),
-            getIncludedItems(authToken),
-          ],
-        );
+        const [excludedData, includedData] = await Promise.all([
+          getExcludedItems(authToken),
+          getIncludedItems(authToken),
+        ]);
+        if (cancelled) return;
 
-        const excludedNames = new Set<string>(
-          Array.isArray(excludedData.items)
-            ? excludedData.items.map((i: Item) => i.displayName)
-            : [],
-        );
-        const includedNames = new Set<string>(
-          includedData.status && Array.isArray(includedData.items)
-            ? includedData.items.map((i: Item) => i.displayName)
-            : [],
-        );
-
-        if (suggestionsData.status && Array.isArray(suggestionsData.items)) {
-          const mapped: ItemState[] = suggestionsData.items
-            .filter(
-              (item: any) =>
-                typeof item.displayName === "string" &&
-                typeof item.image === "string",
-            )
-            .map((item: any) => {
-              const incState: IncludeState = includedNames.has(item.displayName)
-                ? "include"
-                : "none";
-              const excState: ExcludeState = excludedNames.has(item.displayName)
-                ? "exclude"
-                : "none";
-              return {
-                displayName: item.displayName,
-                image: item.image,
-                includeToggle: incState,
-                includeOriginal: incState,
-                excludeToggle: excState,
-                excludeOriginal: excState,
-              };
-            });
-          setItems(mapped);
-        } else {
-          setError(suggestionsData.message || "Failed to fetch items");
+        const map: Record<string, SelectionStatus> = {};
+        if (Array.isArray(excludedData.items)) {
+          excludedData.items.forEach((i: SuggestedItem) => {
+            map[i.displayName] = "exclude";
+          });
         }
+        if (includedData.status && Array.isArray(includedData.items)) {
+          includedData.items.forEach((i: SuggestedItem) => {
+            map[i.displayName] = "include";
+          });
+        }
+
+        setOriginals(map);
+        setOriginalsReady(true);
       } catch (err: any) {
+        if (cancelled) return;
         setError(err.message || "Failed to fetch items");
-      } finally {
         setLoading(false);
       }
     };
 
-    fetchItems();
+    loadOriginals();
+    return () => {
+      cancelled = true;
+    };
   }, [authToken]);
 
-  // ── Toggles ───────────────────────────────────────────────────────
-  const handleIncludeToggle = (displayName: string) => {
-    setItems((prev) =>
-      prev.map((item) => {
-        if (item.displayName !== displayName) return item;
-        if (item.excludeToggle === "exclude") return item;
-        return {
-          ...item,
-          includeToggle: item.includeToggle === "include" ? "none" : "include",
-        };
-      }),
-    );
-  };
+  // ── Fetch 2: suggestions for the active tab (re-runs on tab change) ─
+  useEffect(() => {
+    if (!authToken || !originalsReady) return;
 
-  const handleExcludeToggle = (displayName: string) => {
-    setItems((prev) =>
-      prev.map((item) => {
-        if (item.displayName !== displayName) return item;
-        if (item.includeToggle === "include") return item;
-        return {
-          ...item,
-          excludeToggle: item.excludeToggle === "exclude" ? "none" : "exclude",
-        };
-      }),
-    );
+    let cancelled = false;
+
+    const fetchItems = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const data = await getMarketplaceSuggestions(authToken, activeTab);
+        if (cancelled) return;
+
+        if (data.status && Array.isArray(data.items)) {
+          setItems(
+            data.items
+              .filter(
+                (item: any) =>
+                  typeof item.displayName === "string" &&
+                  typeof item.image === "string",
+              )
+              .map((item: any) => ({
+                displayName: item.displayName,
+                image: item.image,
+              })),
+          );
+        } else {
+          setItems([]);
+          setError(data.message || "Failed to fetch items");
+        }
+      } catch (err: any) {
+        if (cancelled) return;
+        setItems([]);
+        setError(err.message || "Failed to fetch items");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    fetchItems();
+    return () => {
+      cancelled = true;
+    };
+  }, [authToken, activeTab, originalsReady]);
+
+  // ── Selection (one handler for both Include / Exclude) ────────────
+  // Clicking the active option clears it; clicking the other option switches.
+  const handleSelect = (displayName: string, action: SelectionAction) => {
+    setSelections((prev) => {
+      const current = prev[displayName] ?? originals[displayName] ?? "none";
+      const next: SelectionStatus = current === action ? "none" : action;
+      return { ...prev, [displayName]: next };
+    });
   };
 
   const handleContinue = async () => {
@@ -187,43 +177,33 @@ export default function ExcludeItems() {
     setSaving(true);
 
     try {
-      const toInclude = items
-        .filter(
-          (i) =>
-            i.includeToggle === "include" && i.includeOriginal !== "include",
-        )
-        .map((i) => i.displayName);
+      const names = Object.keys(selections);
 
-      const toDeleteInclude = items
-        .filter(
-          (i) => i.includeToggle === "none" && i.includeOriginal === "include",
-        )
-        .map((i) => i.displayName);
+      const toInclude = names.filter(
+        (n) => selections[n] === "include" && originals[n] !== "include",
+      );
+      const toDeleteInclude = names.filter(
+        (n) => originals[n] === "include" && selections[n] !== "include",
+      );
+      const toExclude = names.filter(
+        (n) => selections[n] === "exclude" && originals[n] !== "exclude",
+      );
+      const toDeleteExclude = names.filter(
+        (n) => originals[n] === "exclude" && selections[n] !== "exclude",
+      );
 
-      const toExclude = items
-        .filter(
-          (i) =>
-            i.excludeToggle === "exclude" && i.excludeOriginal !== "exclude",
-        )
-        .map((i) => i.displayName);
-
-      const toDeleteExclude = items
-        .filter(
-          (i) => i.excludeToggle === "none" && i.excludeOriginal === "exclude",
-        )
-        .map((i) => i.displayName);
-
-      if (toInclude.length > 0) {
-        await addIncludedItems(toInclude, authToken);
-      }
+      // Deletes first: an item can switch Include <-> Exclude in one save
       if (toDeleteInclude.length > 0) {
         await deleteIncludedItems(toDeleteInclude, authToken);
       }
-      if (toExclude.length > 0) {
-        await excludeItems(toExclude, authToken);
-      }
       if (toDeleteExclude.length > 0) {
         await deleteExcludedItems(toDeleteExclude, authToken);
+      }
+      if (toInclude.length > 0) {
+        await addIncludedItems(toInclude, authToken);
+      }
+      if (toExclude.length > 0) {
+        await excludeItems(toExclude, authToken);
       }
 
       router.push("/exclude/summary");
@@ -240,7 +220,6 @@ export default function ExcludeItems() {
     setSkipping(true);
 
     try {
-      // Same as the summary page: mark the user's status before leaving
       const statusResponse = await updateUserStatus(authToken);
       if (!statusResponse.status) {
         setError(statusResponse.message || "Failed to update user status.");
@@ -248,7 +227,8 @@ export default function ExcludeItems() {
         return;
       }
 
-      const { isDashUser, isPswUpdateed, isMarketPlaceUser, buyerType } = user || {};
+      const { isDashUser, isPswUpdateed, isMarketPlaceUser, buyerType } =
+        user || {};
 
       const goToHome = () => {
         if (buyerType === "Retail") router.push("/");
@@ -257,14 +237,13 @@ export default function ExcludeItems() {
       };
 
       if (isDashUser === 1 && isPswUpdateed === 0) {
-        // Dash user who hasn't set a password yet
         router.push("/dash-password-update");
       } else if (isDashUser === 1 && isPswUpdateed === 1) {
         goToHome();
       } else if (isMarketPlaceUser === 1 && isDashUser === 0) {
         goToHome();
       } else {
-        router.push("/signin"); // fallback
+        router.push("/signin");
       }
     } catch (err: any) {
       setError(err.message || "An unexpected error occurred.");
@@ -274,316 +253,247 @@ export default function ExcludeItems() {
     }
   };
 
+  // ── Derived ───────────────────────────────────────────────────────
+  // Tab filtering is done by the server; search is applied to the current tab
   const filteredItems = items.filter((item) =>
     item.displayName.toLowerCase().includes(searchQuery.trim().toLowerCase()),
   );
 
-  // True when any item differs from its saved state (across ALL items, not just the filtered/searched ones)
-  const hasChanges = items.some(
-    (i) =>
-      i.includeToggle !== i.includeOriginal ||
-      i.excludeToggle !== i.excludeOriginal,
+  // Any pending choice differs from its saved state (across ALL tabs)
+  const hasChanges = Object.entries(selections).some(
+    ([name, status]) => status !== (originals[name] ?? "none"),
   );
 
   const baseBtn =
-    "w-full max-w-xl h-12 rounded-lg font-semibold text-base md:text-lg transition-colors";
+    "inline-flex items-center justify-center gap-2 w-full max-w-[300px] h-11 rounded-full font-semibold text-sm transition-colors";
 
   // ── Render ────────────────────────────────────────────────────────
   return (
-    <div className="w-full flex flex-col justify-center items-center min-h-screen p-4 md:p-6 bg-white">
-      <style jsx global>{`
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 8px;
+    <div className="mx-auto min-h-screen w-full max-w-6xl bg-white px-4 py-6 md:px-8">
+      {/* Header: stacked on mobile, side by side on desktop */}
+      <div className="flex flex-col items-start gap-1 md:flex-row md:justify-between md:gap-4">
+        <h2
+          className={
+            roboto.className +
+            " text-[22px] md:text-[30px] font-bold text-[#0F172A]"
+          }
+        >
+          Customize Your Package
+        </h2>
+        <button
+          type="button"
+          onClick={() => setShowHelp(true)}
+          className={
+            roboto.className +
+            " whitespace-nowrap text-[13px] md:mt-1 md:text-[14px] font-medium text-[#1A56DB] underline cursor-pointer"
+          }
+        >
+          Need Help?
+        </button>
+      </div>
+      <p
+        className={
+          roboto.className +
+          " mt-1 border-b border-[#EEF0F4] pb-3 text-[14px] md:text-[16px] text-[#475569]"
         }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background-color: #d1d5db;
-          border-radius: 9999px;
-          cursor: pointer;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background-color: #9ca3af;
-          cursor: pointer;
-        }
-      `}</style>
-      {/* Heading */}
-      <h2 className="text-[20px] md:text-[28px] font-bold mb-2 text-center text-[#001535]">
-        Customize Your Package
-      </h2>
-      <p className="text-[13px] md:text-[16px] text-[#4C5160] mb-5 text-center px-2 md:px-4">
-        Choose items you'd prefer to include or exclude from your package.
-        <br />
-        An item cannot be both preferred and excluded.
+      >
+        Choose items you'd prefer to include or exclude from your weekly harvest
+        box. An item cannot be both preferred and excluded.
       </p>
 
-      <button
-        type="button"
-        onClick={() => setShowHelp(true)}
-        className="flex items-center gap-1.5 mb-5 text-[13px] md:text-[14px] font-medium text-[#1A73E8] underline cursor-pointer"
-      >
-        <FontAwesomeIcon icon={faCircleInfo} className="w-3.5 h-3.5" />
-        Need help?
-      </button>
-
-      <div className="w-full max-w-2xl">
-        {/* Search */}
-        <div className="mb-5 relative">
-          <input
-            type="text"
-            placeholder="Search for Products..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full p-2.5 pl-5 pr-10 rounded rounded-4xl bg-[#EFE4FF] text-[#3E206D] placeholder-[#3E206D] italic text-center text-[14px] md:text-[16px] outline-none"
-            aria-label="Search products"
-          />
-          {searchQuery ? (
-            <FiX
-              className="absolute right-6 cursor-pointer top-1/2 -translate-y-1/2 text-[#3E206D] text-bold"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear search"
-            />
-          ) : (
-            <FiSearch
-              className="absolute right-6 top-1/2 -translate-y-1/2 text-[#3E206D] text-bold cursor-pointer"
-              aria-label="Search icon"
-            />
-          )}
-        </div>
-
-        {/* Top legend cards */}
-        <div className="flex flex-col sm:flex-row gap-2 mb-5">
-          {/* Prefer to Include */}
-          <div className="flex items-center gap-2 border border-[#E6F2E5] rounded-lg px-3 py-2 bg-[#F6FCF5] flex-1">
-            <div className="w-7 h-7 bg-[#F6FCF5] flex items-center justify-center flex-shrink-0">
-              <Image
-                src={HeartIcon}
-                alt="Prefer to Include"
-                width={16}
-                height={16}
-              />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold text-[#4CAF50]">
-                Prefer to Include
-              </p>
-              <p className="text-[10px] text-[#626D76]">
-                We'll prioritize adding these
-              </p>
-            </div>
-          </div>
-          {/* No Preference */}
-          <div className="flex items-center gap-2 border border-[#EFF0F1] rounded-lg px-3 py-2 bg-[#FCFCFC] flex-1">
-            <div className="w-7 h-7 bg-[#FCFCFC] flex items-center justify-center flex-shrink-0">
-              <Image src={BoxIcon} alt="No Preference" width={16} height={16} />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold text-[#576574]">
-                No Preference
-              </p>
-              <p className="text-[10px] text-[#626D76]">We'll decide for you</p>
-            </div>
-          </div>
-          {/* Prefer to Exclude */}
-          <div className="flex items-center gap-2 border border-[#FDE4E5] rounded-lg px-3 py-2 bg-[#FEF7F7] flex-1">
-            <div className="w-7 h-7 bg-[#FEF7F7] flex items-center justify-center flex-shrink-0">
-              <Image
-                src={CancerIcon}
-                alt="Prefer to Exclude"
-                width={16}
-                height={16}
-              />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold text-[#EF4444]">
-                Prefer to Exclude
-              </p>
-              <p className="text-[10px] text-[#626D76]">
-                We'll leave these out.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Error */}
-        {error && (
-          <p className="text-center text-red-500 text-sm mb-3">{error}</p>
-        )}
-
-        {/* Loading */}
-        {loading && <p className="text-center text-[#4C5160]">Loading...</p>}
-
-        {/* Empty state */}
-        {!loading && !error && filteredItems.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-8">
-            <Lottie
-              options={{
-                loop: false,
-                autoplay: true,
-                animationData: noResultsAnimation,
-                rendererSettings: { preserveAspectRatio: "xMidYMid slice" },
-              }}
-              height={200}
-              width={200}
-            />
-            <p className="text-center text-[#4C5160] text-sm italic mt-4">
-              No items found
+      {/* Info cards */}
+      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+        <div className="flex items-start gap-3 rounded-xl border border-[#D9F5EA] bg-gradient-to-br from-[#F4FDF9] to-white p-3 md:p-4">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#DDF7EC] text-[#10B981]">
+            <FiHeart className="h-4 w-4" />
+          </span>
+          <div>
+            <p
+              className={
+                roboto.className +
+                " text-[13px] md:text-[18px] font-bold text-[#0F172A]"
+              }
+            >
+              Prefer to Include
+            </p>
+            <p
+              className={
+                roboto.className +
+                " text-[11px] md:text-[16px] leading-snug md:leading-relaxed text-[#475569]"
+              }
+            >
+              If you request customization, we'll tailor the package to your
+              needs by replacing excluded items with matching preferred
+              alternatives.
             </p>
           </div>
-        )}
+        </div>
 
-        {/* Table */}
-        {!loading && !error && filteredItems.length > 0 && (
-          <div className="custom-scrollbar max-h-[420px] overflow-y-auto pr-1 md:pr-3">
-            <table className="w-full border-collapse table-fixed">
-              <thead className="sticky top-0 bg-white z-10">
-                <tr className="border-b border-[#BDBDBD]">
-                  <th className="text-[11px] md:text-[12px] font-semibold text-[#4CAF50] py-2 text-center w-[20%] md:w-[15%]">
-                    Include
-                  </th>
-                  <th className="text-[11px] md:text-[12px] font-semibold text-[#4B5563] py-2 text-left w-[35%] md:w-[35%] pl-1 md:pl-2">
-                    Product
-                  </th>
-                  <th className="w-[20%] md:w-[30%]" />
-                  <th className="text-[11px] md:text-[12px] font-semibold text-[#EF4444] py-2 text-center w-[20%] md:w-[20%]">
-                    Exclude
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredItems.map((item) => {
-                  const isIncluded = item.includeToggle === "include";
-                  const isExcluded = item.excludeToggle === "exclude";
-                  return (
-                    <tr
-                      key={item.displayName}
-                      className="border-t border-[#E5E7EB]"
-                    >
-                      {/* Include toggle */}
-                      <td className="py-3 text-center px-1">
-                        <div className="flex justify-center">
-                          <Toggle
-                            on={isIncluded}
-                            color="green"
-                            disabled={isExcluded}
-                            onClick={() =>
-                              handleIncludeToggle(item.displayName)
-                            }
-                            ariaLabel={`Toggle include ${item.displayName}`}
-                          />
-                        </div>
-                      </td>
-                      {/* Product name */}
-                      <td className="py-3 pl-1 md:pl-2">
-                        <span className="text-[12px] md:text-[15px] font-medium text-black break-words">
-                          {item.displayName}
-                        </span>
-                      </td>
-                      {/* Product image */}
-                      <td className="py-3">
-                        <img
-                          src={item.image}
-                          alt={item.displayName}
-                          className="w-9 h-9 md:w-12 md:h-12 object-contain"
-                          onError={(e) => {
-                            e.currentTarget.src = "/images/fallback.png";
-                          }}
-                        />
-                      </td>
-                      {/* Exclude toggle */}
-                      <td className="py-3 text-center px-1">
-                        <div className="flex justify-center">
-                          <Toggle
-                            on={isExcluded}
-                            color="red"
-                            disabled={isIncluded}
-                            onClick={() =>
-                              handleExcludeToggle(item.displayName)
-                            }
-                            ariaLabel={`Toggle exclude ${item.displayName}`}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        <div className="flex items-start gap-3 rounded-xl border border-[#FBDDE0] bg-gradient-to-br from-[#FFF6F7] to-white p-3 md:p-4">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#FDE1E4] text-[#EF4444]">
+            <FiSlash className="h-4 w-4" />
+          </span>
+          <div>
+            <p
+              className={
+                roboto.className +
+                " text-[13px] md:text-[18px] font-bold text-[#0F172A]"
+              }
+            >
+              Prefer to Exclude
+            </p>
+            <p
+              className={
+                roboto.className +
+                " text-[11px] md:text-[16px] leading-snug md:leading-relaxed text-[#475569]"
+              }
+            >
+              Please mark any items you're allergic to or prefer not to have as
+              “Exclude.”
+            </p>
           </div>
-        )}
+        </div>
+      </div>
 
-        {/* Bottom legend */}
-        {!loading && filteredItems.length > 0 && (
-          <div className="mt-6 flex flex-col sm:flex-row gap-0 border border-[#E1E0E5] rounded-lg overflow-hidden">
-            <div className="p-4 flex-1">
-              <div className="flex flex-col gap-2.5">
-                <div className="flex items-center gap-2">
-                  <Toggle on={true} color="green" legendOnly />
-                  <span className="text-[11px] text-[#8A899E]">
-                    Preferred to Include
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Toggle on={true} color="red" legendOnly />
-                  <span className="text-[11px] text-[#8A899E]">
-                    Preferred to Exclude
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Toggle on={false} color="green" legendOnly />
-                  <span className="text-[11px] text-[#8A899E]">
-                    No Preference
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="hidden sm:block border-l border-[#E1E0E5]" />
-            <div className="sm:hidden border-t border-[#E1E0E5]" />
-            <div className="p-4 flex-1 flex items-center gap-2">
-              <Info className="w-5 h-5 text-[#000000] flex-shrink-0" />
-              <p className="text-[11px] text-[#8A899E] leading-relaxed whitespace-nowrap">
-                Items marked as "Include" will be prioritized when possible.
-                <br />
-                Items marked as "Exclude" will be left out of your package.
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-col items-center gap-3 mt-6">
-          {/* Save & Continue: always visible, gray + disabled until there are changes */}
-          <button
-            type="button"
-            onClick={handleContinue}
-            disabled={!hasChanges || saving}
-            className={`${baseBtn} ${!hasChanges || saving
-                ? "bg-[#A9A9A9] text-white cursor-not-allowed"
-                : "bg-[#3E206D] hover:bg-[#341a5a] text-white cursor-pointer"
+      {/* Tabs + search */}
+      <div className="mt-5 flex flex-col gap-3 rounded-xl bg-[#F8F8FF] p-2 md:flex-row md:items-center md:justify-between">
+        <div
+          className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+        >
+          {TABS.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab}
+              disabled={saving || skipping}
+              onClick={() => setActiveTab(tab)}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] md:px-3.5 md:text-[16px] font-medium transition-colors disabled:cursor-not-allowed ${
+                activeTab === tab
+                  ? "bg-white text-[#0F172A] font-semibold shadow-sm"
+                  : "text-[#475569] hover:text-[#0F172A]"
               }`}
-            aria-label="Save and continue"
-          >
-            {saving ? "Saving..." : "Save & Continue"}
-          </button>
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
 
-          {/* Skip for now: hidden while searching */}
-          {!isSearching && (
+        <div className="relative w-full md:w-[260px]">
+          <FiSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
+          <input
+            type="text"
+            placeholder="Search produce (e.g. Corn, Ginger)"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search products"
+            className="w-full rounded-full border border-[#E4E1F5] bg-white py-2 pl-10 pr-9 text-[12px] md:text-[14px] text-[#0F172A] placeholder-[#94A3B8] outline-none focus:border-[#3E206D]"
+          />
+          {searchQuery && (
             <button
               type="button"
-              onClick={handleSkip}
-              disabled={skipping || saving}
-              className={`${baseBtn} bg-[#3E206D] text-white ${skipping || saving
-                  ? "opacity-60 cursor-not-allowed"
-                  : "hover:bg-[#341a5a] cursor-pointer"
-                }`}
-              aria-label="Skip for now"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0F172A]"
             >
-              {skipping ? "Please wait..." : "Skip for now"}
+              <FiX className="h-4 w-4" />
             </button>
           )}
         </div>
       </div>
-      <CustomizationHelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} />
+
+      {/* Error */}
+      {error && (
+        <p className="mt-4 text-center text-sm text-red-500">{error}</p>
+      )}
+
+      {/* Loading */}
+      {loading && <p className="mt-6 text-center text-[#475569]">Loading...</p>}
+
+      {/* Empty state */}
+      {!loading && !error && filteredItems.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-8">
+          <Lottie
+            options={{
+              loop: false,
+              autoplay: true,
+              animationData: noResultsAnimation,
+              rendererSettings: { preserveAspectRatio: "xMidYMid slice" },
+            }}
+            height={200}
+            width={200}
+          />
+          <p className="mt-4 text-center text-sm italic text-[#475569]">
+            No items found
+          </p>
+        </div>
+      )}
+
+      {/* Tiles (single column on mobile, two on desktop) */}
+      {!loading && !error && filteredItems.length > 0 && (
+        <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
+          {filteredItems.map((item) => (
+            <div
+              key={item.displayName}
+              className={
+                saving || skipping
+                  ? "cursor-not-allowed [&_button]:cursor-not-allowed"
+                  : "cursor-pointer [&_button]:cursor-pointer"
+              }
+            >
+              <CustomizationItemTile
+                displayName={item.displayName}
+                image={item.image}
+                status={getStatus(item.displayName)}
+                disabled={saving || skipping}
+                onSelect={(action) => handleSelect(item.displayName, action)}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Actions */}
+      <div className="mt-6 flex flex-col items-center gap-3">
+        <button
+          type="button"
+          onClick={handleContinue}
+          disabled={!hasChanges || saving}
+          aria-label="Save my preferences and continue"
+          className={`${baseBtn} ${
+            !hasChanges || saving
+              ? "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
+              : "cursor-pointer bg-[#FF6B35] text-white hover:bg-[#F25A22]"
+          }`}
+        >
+          {saving ? "Saving..." : "Save My Preferences & Continue"}
+          {!saving && <FiArrowRight className="h-4 w-4" />}
+        </button>
+
+        {/* Skip: hidden while searching or once there are unsaved changes */}
+        {!isSearching && !hasChanges && (
+          <button
+            type="button"
+            onClick={handleSkip}
+            disabled={skipping || saving}
+            aria-label="Skip for now"
+            className={`${baseBtn} bg-[#111827] text-white ${
+              skipping || saving
+                ? "cursor-not-allowed opacity-60"
+                : "cursor-pointer hover:bg-black"
+            }`}
+          >
+            {skipping ? "Please wait..." : "Skip for Now"}
+            {!skipping && <FiArrowRight className="h-4 w-4" />}
+          </button>
+        )}
+      </div>
+
+      <CustomizationHelpModal
+        isOpen={showHelp}
+        onClose={() => setShowHelp(false)}
+      />
     </div>
   );
 }
