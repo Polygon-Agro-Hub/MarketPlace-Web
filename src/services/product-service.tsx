@@ -815,8 +815,7 @@ export interface CheckoutOneTimePackage {
 export interface CheckoutScheduleInfo {
   hasOneTimePackages: boolean;
   isAfterCutoff: boolean;
-  gapDays: number;                 // 2 or 3
-  earliestDate: string;            // "YYYY-MM-DD" -> min selectable date
+  gapDays: number;                 // 2 or 3            // "YYYY-MM-DD" -> min selectable date
   latestDate: string | null;       // "YYYY-MM-DD" -> max selectable date (null = no limit)
   isSchedulable: boolean;
   limitingPackageId: number | null;
@@ -825,6 +824,8 @@ export interface CheckoutScheduleInfo {
   oneTimePackages: CheckoutOneTimePackage[];
   phoneCode: string;           // e.g. "+94"
   phoneNumber: string | null;
+  earliestDate: string;      // ESPD
+  minDeliveryDate: string;
 
 }
 
