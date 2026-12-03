@@ -1,4 +1,6 @@
 import React from 'react';
+import Image from 'next/image';
+import Amex from '../../../public/AMEX.png';
 
 type EmptyCardDetailsProps = {
   onAddCard: () => void;
@@ -115,6 +117,20 @@ export const EmptyCardDetails = ({ onAddCard, busy = false }: EmptyCardDetailsPr
                 <path d="M16 4.5a7 7 0 000 11 7 7 0 000-11z" fill="#FF5F00" />
               </svg>
             </span>
+            {/* Mastercard span stays as it is */}
+
+            {/* American Express */}
+            <span className="inline-flex items-center justify-center h-5 sm:h-6 w-8 sm:w-9 bg-gray-100 rounded">
+              <Image
+                src={Amex}
+                alt="American Express"
+                width={16}
+                height={16}
+                className="h-3.5 sm:h-4 w-auto object-contain rounded-[2px]"
+              />
+            </span>
+
+            {/* 3D Secure span stays as it is */}
             <span className="inline-flex items-center gap-1 h-5 sm:h-6 px-1.5 bg-gray-100 rounded text-[10px] sm:text-xs font-medium text-gray-600">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -126,6 +142,7 @@ export const EmptyCardDetails = ({ onAddCard, busy = false }: EmptyCardDetailsPr
               >
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
+
               3D Secure
             </span>
           </div>
