@@ -11,13 +11,13 @@ import {
   ShoppingBag,
   Truck,
 } from "lucide-react";
-import { Roboto } from "next/font/google";
+// import { Roboto } from "next/font/google";
 import MainLoginComponent from "@/components/main-login-component/MainLoginComponent"; // adjust path
 
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
+// const roboto = Roboto({
+//   subsets: ["latin"],
+//   weight: ["400", "500", "700"],
+// });
 
 const PASSWORD_RULES_TEXT =
   "Password must be at least 8 characters long and include at least one uppercase letter, one lowercase letter, one number, and one special character.";
@@ -39,9 +39,9 @@ const FEATURES = [
   { id: 3, label: "Follow your next delivery", Icon: Truck },
 ];
 
-const inputClass = `${roboto.className} h-[48px] w-full rounded-full border border-[#DDD6FE] bg-[#FAF9FF] px-6 text-[15px] text-[#111827] outline-none transition placeholder:text-[#6B7280] focus:border-[#FF6232] focus:ring-4 focus:ring-[#FF6232]/20 md:h-[52px]`;
+const inputClass = `h-[48px] w-full rounded-full border border-[#DDD6FE] bg-[#FAF9FF] px-6 text-[15px] text-[#111827] outline-none transition placeholder:text-[#6B7280] focus:border-[#FF6232] focus:ring-4 focus:ring-[#FF6232]/20 md:h-[52px]`;
 
-const labelClass = `${roboto.className} mb-2 block text-[13px] font-semibold text-[#111827]`;
+const labelClass = `mb-2 block text-[13px] font-semibold text-[#111827]`;
 
 const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
   onSubmit,
@@ -177,7 +177,7 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
             <button
               type="button"
               onClick={() => setShowLogin(true)}
-              className={`${roboto.className} inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#4B5563] transition hover:text-[#111827] focus:outline-none md:text-base`}
+              className={`inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#4B5563] transition hover:text-[#111827] focus:outline-none md:text-base`}
             >
               <ArrowLeft size={18} />
               Back to Log in
@@ -197,13 +197,13 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
           {/* Form */}
           <form onSubmit={handleSubmit} className="flex-1 pb-6 pt-6 md:pb-0">
             <h1
-              className={`${roboto.className} text-[30px] font-bold leading-tight tracking-tight text-[#111827] md:text-[34px]`}
+              className={`text-[30px] font-bold leading-tight tracking-tight text-[#111827] md:text-[34px]`}
             >
               Update your password
             </h1>
 
             <p
-              className={`${roboto.className} mt-2 text-[14px] text-[#4B5563] md:text-base`}
+              className={`mt-2 text-[14px] text-[#4B5563] md:text-base`}
             >
               Choose a strong password to protect your Polygon Account.
             </p>
@@ -279,7 +279,7 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
                 }`}
               />
               <p
-                className={`${roboto.className} text-[13px] leading-relaxed ${
+                className={`text-[13px] leading-relaxed ${
                   error ? "text-[#B91C1C]" : "text-[#111827]"
                 }`}
               >
@@ -290,7 +290,7 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
             <button
               type="submit"
               disabled={!canSubmit}
-              className={`${roboto.className} mt-5 flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6232] text-[15px] font-semibold text-white shadow-[0_8px_20px_rgba(255,98,50,0.3)] transition-all hover:bg-[#e8561f] disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-[#94A3B8] disabled:shadow-none md:h-[56px] md:text-[17px]`}
+              className={`mt-5 flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6232] text-[15px] font-semibold text-white shadow-[0_8px_20px_rgba(255,98,50,0.3)] transition-all hover:bg-[#e8561f] disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-[#94A3B8] disabled:shadow-none md:h-[56px] md:text-[17px]`}
             >
               {submitting ? (
                 <>

@@ -15,12 +15,12 @@ import {
   Truck,
 } from "lucide-react";
 import { sendOTPInSignup, verifyOTP } from "@/services/auth-service";
-import { Roboto } from "next/font/google";
+// import { Roboto } from "next/font/google";
 
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
+// const roboto = Roboto({
+//   subsets: ["latin"],
+//   weight: ["400", "500", "700"],
+// });
 
 const OTP_LENGTH = 5;
 
@@ -324,7 +324,7 @@ const OtpMainComponent: React.FC<OtpMainComponentProps> = ({
           {/* OTP form (rounded bordered card on mobile) */}
           <div className="mt-4 rounded-[28px] border border-[#DDD6FE] p-5 md:mt-0 md:flex-1 md:rounded-none md:border-0 md:p-0 md:pt-8">
             <h1
-              className={`${roboto.className} text-[24px] font-[700] leading-tight tracking-tight text-[#111827] md:text-[34px]`}
+              className={`text-[24px] font-[700] leading-tight tracking-tight text-[#111827] md:text-[34px]`}
             >
               {isEmail
                 ? "Verify your email address"
@@ -332,7 +332,7 @@ const OtpMainComponent: React.FC<OtpMainComponentProps> = ({
             </h1>
 
             <p
-              className={`${roboto.className} mt-3 text-[14px] text-[#4B5563] md:text-base`}
+              className={`mt-3 text-[14px] text-[#4B5563] md:text-base`}
             >
               We&apos;ve sent a 5-digit verification code via{" "}
               {isEmail ? "Email" : "SMS"} to:
