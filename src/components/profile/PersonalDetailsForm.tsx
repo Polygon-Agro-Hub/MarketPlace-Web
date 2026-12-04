@@ -1,21 +1,23 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useForm, UseFormRegister, FieldErrors } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { FaUserCircle, FaAngleDown } from 'react-icons/fa';
-import { FiLock, FiEye, FiEyeOff } from 'react-icons/fi';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/store';
 import SuccessPopup from '@/components/toast-messages/success-message';
 import ErrorPopup from '@/components/toast-messages/error-message';
 import Loader from '@/components/loader-spinner/Loader';
-import { createPortal } from 'react-dom';
 import { fetchProfile, updateProfile, updatePassword, sendOTPInSignup } from '@/services/auth-service';
-import OTPComponent, { SendOtpExtras } from '@/components/otp-registration/OTPComponent';
+import type { SendOtpExtras } from '@/components/otp-registration/OTPComponent';
+import RetailPersonalDetails from '@/components/profile/personal-details/RetailPersonalDetails';
+import WholesalePersonalDetails from '@/components/profile/personal-details/WholesalePersonalDetails';
+import ChangePasswordCard from '@/components/profile/personal-details/ChangePasswordCard';
+import ProfileOtpModal from '@/components/profile/personal-details/ProfileOtpModal';
+import type { PersonalDetailsViewProps } from '@/components/profile/personal-details/types';
 import { updateUser } from '@/store/slices/authSlice';
-import PhoneCodeDropdown, {
+import {
   validatePhoneNumber,
   getMaxPhoneLength,
 } from '@/components/registration-components/PhoneCodeDropdown';
@@ -121,6 +123,25 @@ const schema = yup.object().shape({
       }),
     otherwise: (schema) => schema.notRequired(),
   }),
+  // NIC / Passport ID - editable for retail only (same rules as signup)
+  nic: yup.string().when('$buyerType', {
+    is: 'Wholesale',
+    then: (schema) => schema.notRequired(),
+    otherwise: (schema) => schema
+      .transform((value) => value?.trim())
+      .test('valid-nic', function (value) {
+        const isPassport = this.options.context?.docType === 'PASS';
+        if (!value) return true; // older accounts may not have one; empty keeps the saved value
+        if (isPassport) {
+          return /^[A-Z0-9]{6,12}$/.test(value)
+            ? true
+            : this.createError({ message: 'Enter a valid Passport ID (6-12 letters/numbers)' });
+        }
+        return /^(\d{9}V|\d{12})$/.test(value)
+          ? true
+          : this.createError({ message: 'Enter a valid NIC (9 digits + V, or 12 digits)' });
+      }),
+  }),
   currentPassword: yup.string()
     .transform((value) => value?.trim())
     .test('check-all-password-fields', function (value) {
@@ -178,108 +199,7 @@ const schema = yup.object().shape({
 });
 
 
-const LOCKED_MESSAGE = 'Personal and company details cannot be edited.';
-
-const LockedTooltip = ({
-  locked,
-  children,
-  className = '',
-  message = LOCKED_MESSAGE,
-}: {
-  locked: boolean;
-  children: React.ReactNode;
-  className?: string;
-  message?: string;
-}) => (
-  <div className={`relative group ${className}`}>
-    {children}
-    {locked && (
-      <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-8 z-30 whitespace-nowrap rounded-md bg-gray-800 px-2 py-1 text-xs text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-        {message}
-      </span>
-    )}
-  </div>
-);
-
-type FormData = yup.InferType<typeof schema>;
-
-interface CustomDropdownProps {
-  register: UseFormRegister<FormData>;
-  name: keyof FormData;
-  value: string;
-  errors?: FieldErrors<FormData>;
-  options: { value: string; label: string; countryCode?: string }[];
-  placeholder: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-}
-
-const CustomDropdown = ({ register, name, value, errors, options, placeholder, onChange, disabled }: CustomDropdownProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const handleSelect = (optionValue: string) => {
-    if (disabled) return;
-    onChange(optionValue);
-    setIsOpen(false);
-  };
-
-  const selectedOption = options.find((opt) => opt.value === value);
-
-  return (
-    <div className="relative cursor-pointer" ref={dropdownRef}>
-      <input type="hidden" {...register(name)} value={value} />
-      <div
-        className={`appearance-none border border-[#CECECE] rounded-lg p-2 w-full h-[42px] text-xs sm:text-sm pr-8 flex items-center justify-between ${disabled ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : 'cursor-pointer'
-          }`}
-        onClick={() => !disabled && setIsOpen(!isOpen)}
-      >
-        <span className="flex items-center gap-2">
-          {selectedOption?.countryCode && (
-            <img
-              src={`https://flagcdn.com/24x18/${selectedOption.countryCode.toLowerCase()}.png`}
-              alt={selectedOption.countryCode}
-              className="w-5 h-4 object-cover"
-            />
-          )}
-          <span>{value ? selectedOption?.label || placeholder : placeholder}</span>
-        </span>
-        <FaAngleDown className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 text-sm pointer-events-none" />
-      </div>
-      {isOpen && (
-        <ul className="absolute z-10 w-full bg-white border border-[#CECECE] rounded-lg mt-1 max-h-48 overflow-y-auto shadow-lg">
-          {options.map((option) => (
-            <li
-              key={option.value}
-              className="p-2 text-xs sm:text-sm cursor-pointer hover:bg-gray-100 flex items-center gap-2"
-              onClick={() => handleSelect(option.value)}
-            >
-              {option.countryCode && (
-                <img
-                  src={`https://flagcdn.com/24x18/${option.countryCode.toLowerCase()}.png`}
-                  alt={option.countryCode}
-                  className="w-5 h-4 object-cover"
-                />
-              )}
-              <span>{option.label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-red-500 text-xs">{errors?.[name]?.message}</p>
-    </div>
-  );
-};
+export type FormData = yup.InferType<typeof schema>;
 
 interface CancelSuccessPopupProps {
   isVisible: boolean;
@@ -309,6 +229,7 @@ const CancelSuccessPopup = ({ isVisible, onClose, title, duration }: CancelSucce
 
 const PersonalDetailsForm = () => {
   const token = useSelector((state: RootState) => state.auth.token);
+  const nearestCity = useSelector((state: RootState) => state.auth.user?.nearesCity);
   const [profilePic, setProfilePic] = useState<File | null>(null);
   const [previewURL, setPreviewURL] = useState<string | null>(null);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -324,6 +245,7 @@ const PersonalDetailsForm = () => {
   const [originalProfilePic, setOriginalProfilePic] = useState<string | null>(null);
   const [buyerType, setBuyerType] = useState<string>('');
   const [nic, setNic] = useState<string>('');
+  const [docType, setDocType] = useState<string>('NIC');
   const dispatch = useDispatch();
   const [countryCode, setCountryCode] = useState("+94");
   const [showOTP, setShowOTP] = useState(false);
@@ -339,7 +261,7 @@ const PersonalDetailsForm = () => {
   const isWholesale = buyerType === 'Wholesale';
 
   const { register, reset, watch, setValue, getValues, trigger, formState: { errors } } = useForm<FormData>({
-    resolver: yupResolver(isWholesale ? passwordOnlySchema : schema, { context: { buyerType } }) as any,
+    resolver: yupResolver(isWholesale ? passwordOnlySchema : schema, { context: { buyerType, docType } }) as any,
     mode: 'onChange',
     reValidateMode: 'onChange',
     defaultValues: {
@@ -354,6 +276,7 @@ const PersonalDetailsForm = () => {
       companyName: '',
       companyPhoneCode: '',
       companyPhone: '',
+      nic: '',
       currentPassword: undefined,
       newPassword: undefined,
       confirmPassword: undefined,
@@ -402,6 +325,7 @@ const PersonalDetailsForm = () => {
         const data = await fetchProfile({ token });
         setBuyerType(data.buyerType || '');
         setNic(data.nic || '');
+        setDocType(data.docType || 'NIC');
 
         const formData = {
           title: data.title || '',
@@ -415,6 +339,7 @@ const PersonalDetailsForm = () => {
           companyName: data.companyName || '',
           companyPhoneCode: data.companyPhoneCode || '',
           companyPhone: data.companyPhone || '',
+          nic: data.nic || '',
           currentPassword: undefined,
           newPassword: undefined,
           confirmPassword: undefined,
@@ -460,6 +385,16 @@ const PersonalDetailsForm = () => {
   const handleGeneralInput = (value: string): string => {
 
     return value.trimStart();
+  };
+
+  // Same cleaning as the signup form: NIC = 9 digits + V or 12 digits, Passport = A-Z/0-9 (max 12)
+  const handleNicInput = (value: string): string => {
+    if (docType === 'PASS') {
+      return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    }
+    const raw = value.toUpperCase().replace(/[^0-9V]/g, '');
+    const digits = raw.replace(/V/g, '');
+    return raw.includes('V') ? digits.slice(0, 9) + 'V' : digits.slice(0, 12);
   };
 
   const handleEmailInput = (value: string): string => {
@@ -616,12 +551,7 @@ const PersonalDetailsForm = () => {
         email: emailTarget,
         extras,
       });
-      setSuccessMessage(
-        isForeign
-          ? `Verification code has been sent to ${emailTarget}`
-          : `OTP code has been sent to ${v.countryCode}${v.phoneNumber}`,
-      );
-      setShowSuccessPopup(true);
+      // No "code sent" toast here – the OTP popup itself shows where the code was sent
       setShowOTP(true);
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to send verification code');
@@ -717,6 +647,11 @@ const PersonalDetailsForm = () => {
         phoneNumber: formValues.phoneNumber,
       };
 
+      // Retail customers can update their NIC / Passport ID
+      if (buyerType !== 'Wholesale' && formValues.nic) {
+        profileData.nic = formValues.nic;
+      }
+
       // Only add wholesale fields if buyerType is Wholesale and values exist
       if (buyerType === 'Wholesale') {
         if (formValues.countryCode2) {
@@ -763,6 +698,7 @@ const PersonalDetailsForm = () => {
       // Fetch updated profile data
       const updatedData = await fetchProfile({ token });
       setBuyerType(updatedData.buyerType || '');
+      setNic(updatedData.nic || '');
 
       // Update Redux state with new user data (especially the image)
       dispatch(updateUser({
@@ -784,6 +720,7 @@ const PersonalDetailsForm = () => {
         companyName: updatedData.companyName || '',
         companyPhoneCode: updatedData.companyPhoneCode || '',
         companyPhone: updatedData.companyPhone || '',
+        nic: updatedData.nic || '',
         currentPassword: undefined,
         newPassword: undefined,
         confirmPassword: undefined,
@@ -836,6 +773,7 @@ const PersonalDetailsForm = () => {
         companyName: '',
         companyPhoneCode: '', // Add this
         companyPhone: '',     // Add this
+        nic: '',
         currentPassword: undefined,
         newPassword: undefined,
         confirmPassword: undefined,
@@ -860,8 +798,65 @@ const PersonalDetailsForm = () => {
 
   ];
 
+  // ── Button enable rules ──
+  // Personal details: enabled only after something is changed (fields or photo)
+  const PROFILE_FIELDS = [
+    'title', 'firstName', 'lastName', 'email', 'countryCode', 'phoneNumber',
+    'countryCode2', 'phoneNumber2', 'companyName', 'companyPhoneCode', 'companyPhone', 'nic',
+  ] as const;
+  const isProfileChanged =
+    !!originalData &&
+    (profilePic !== null ||
+      PROFILE_FIELDS.some((k) => ((formValues as any)[k] ?? '') !== (originalData[k] ?? '')));
+
+  // Password: enabled only when all 3 fields are filled and pass validation
+  const hasPasswordErrors = !!(errors.currentPassword || errors.newPassword || errors.confirmPassword);
+  const isPasswordReady =
+    !!(currentPassword?.trim() && newPassword?.trim() && confirmPassword?.trim()) && !hasPasswordErrors;
+
+  const saveDisabled = isLoading || hasErrors || isPasswordFieldsIncomplete() || !isProfileChanged;
+  const undoDisabled = isLoading || !isProfileChanged;
+  // Wholesale has no Save button, so a new photo is also saved from the password card's button
+  const passwordSaveDisabled = isWholesale
+    ? isLoading || hasPasswordErrors || isPasswordFieldsIncomplete() || (!isPasswordReady && profilePic === null)
+    : isLoading || !isPasswordReady;
+
+  // Props for the new Personal Details UI (src/components/profile/personal-details)
+  const viewProps: PersonalDetailsViewProps = {
+    register,
+    errors,
+    setValue,
+    trigger,
+    titleValue,
+    countryCodeValue,
+    titleOptions,
+    previewURL,
+    initials: `${originalData?.firstName?.charAt(0) || ''}${originalData?.lastName?.charAt(0) || ''}`.toUpperCase(),
+    nic,
+    nearestCity,
+    isLoading,
+    saveDisabled,
+    undoDisabled,
+    passwordSaveDisabled,
+    handleFileChange,
+    handleSaveClick,
+    handleCancel,
+    handleNameInput,
+    handlePhoneInput,
+    handleEmailInput,
+    handlePasswordInput,
+    handleNicInput,
+    docType,
+    showCurrentPassword,
+    setShowCurrentPassword,
+    showNewPassword,
+    setShowNewPassword,
+    showConfirmPassword,
+    setShowConfirmPassword,
+  };
+
   return (
-    <div className="relative z-10 px-4 sm:px-6 min-h-screen bg-white blur-effect py-4">
+    <div className="relative">
       <div className="relative z-50">
         <Loader isVisible={isLoading} />
         <SuccessPopup
@@ -879,434 +874,36 @@ const PersonalDetailsForm = () => {
         />
       </div>
 
-      <form className="bg-white">
-        <h2 className="font-medium text-[14px] text-base md:text-[17.5px]">Account</h2>
-        <p className="text-[12px] md:text-[16px] text-[#626D76] mb-3">
-          Real-time information and activities of your property.
-        </p>
-        <div className="w-full border-t border-[#BDBDBD] mb-6 mt-1"></div>
-
-        {/* Profile Image Section */}
-        <div className="w-full flex flex-col md:flex-row md:justify-between items-center md:items-start gap-3 md:gap-6 mt-5 sm:px-2">
-          <div className="w-32 h-32 text-[#626D76]">
-            {previewURL ? (
-              <img
-                src={previewURL}
-                alt="Profile"
-                className="w-full h-full object-cover rounded-full"
-              />
-            ) : (
-              <FaUserCircle className="w-full h-full text-[#A0A0A0]" />
-            )}
-          </div>
-          <div className="flex flex-col justify-center text-center md:text-left md:items-start flex-1 mt-2 md:mt-0">
-            <label className="font-medium text-[14px] md:text-[18px] mb-1">
-              Profile Picture
-            </label>
-            <p className="text-[12px] md:text-[16px] text-gray-500">PNG, JPEG under 15MB</p>
-          </div>
-          <label
-            className="px-4 py-2 rounded-lg shadow-md cursor-pointer text-sm hover:bg-gray-100 mt-2 md:mt-0"
-            style={{ border: '1px solid #393939', color: '#393939' }}
-          >
-            Upload new picture
-            <input
-              type="file"
-              accept=".png,.jpg,.jpeg"   // ← was "image/png, image/jpeg"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
-        </div>
-
-        {/* Full Name Section */}
-        <h2 className="font-medium text-base text-[14px] md:text-[18px] mt-2 mb-4">Full Name</h2>
-        <div className="flex flex-col md:flex-row md:gap-4 mb-6">
-          <div className="md:w-[55%]">
-            <div className="flex gap-4 md:gap-8">
-
-              <LockedTooltip locked={isWholesale} className="w-[30%] md:w-[15%]">
-                <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">Title</label>
-                <CustomDropdown
-                  register={register}
-                  name="title"
-                  disabled={isWholesale}
-                  value={titleValue}
-                  errors={errors}
-                  options={titleOptions}
-                  placeholder="Select Title"
-                  onChange={(value) => setValue('title', value, { shouldValidate: true })}
-                />
-              </LockedTooltip>
-              <LockedTooltip locked={isWholesale} className="w-[75%]">
-                <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">First Name</label>
-                <input
-                  {...register('firstName')}
-                  readOnly={isWholesale}
-                  onChange={(e) => {
-                    if (isWholesale) return;
-                    const formattedValue = handleNameInput(e.target.value);
-                    e.target.value = formattedValue;
-                    setValue('firstName', formattedValue, { shouldValidate: true });
-                  }}
-                  onBlur={(e) => {
-                    if (isWholesale) return;
-                    setValue('firstName', e.target.value.trim(), { shouldValidate: true });
-                  }}
-                  className={inputClass}
-                  placeholder="Enter first name"
-                />
-                <p className="text-red-500 text-xs">{errors.firstName?.message}</p>
-              </LockedTooltip>
-            </div>
-          </div>
-          <LockedTooltip locked={isWholesale} className="md:w-[48%] mt-4 md:mt-0">
-            <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">Last Name</label>
-            <input
-              {...register('lastName')}
-              readOnly={isWholesale}
-              onChange={(e) => {
-                if (isWholesale) return;
-                const formattedValue = handleNameInput(e.target.value);
-                e.target.value = formattedValue;
-                setValue('lastName', formattedValue, { shouldValidate: true });
-              }}
-              onBlur={(e) => {
-                if (isWholesale) return;
-                setValue('lastName', e.target.value.trim(), { shouldValidate: true });
-              }}
-              className={inputClass}
-              placeholder="Enter last name"
-            />
-            <p className="text-red-500 text-xs">{errors.lastName?.message}</p>
-          </LockedTooltip>
-        </div>
-        {/* NIC / Passport ID (read-only) */}
-        <div className="md:w-[55%] mb-6">
-          <LockedTooltip locked={true} message="NIC / Passport ID cannot be edited.">
-            <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">
-              NIC Number / Passport ID
-            </label>
-            <input
-              type="text"
-              value={nic}
-              readOnly
-              tabIndex={-1}
-              className="border border-[#CECECE] rounded-lg p-2 w-full h-[42px] text-xs sm:text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-              placeholder="Not provided"
-            />
-          </LockedTooltip>
-        </div>
-
-        {/* Contact Section */}
-        <div className="w-full border-t border-[#BDBDBD] mb-6 mt-6"></div>
-        <h2 className="font-medium text-base text-[14px] md:text-[18px] mt-0 mb-1">Contact</h2>
-        <p className="text-[12px] md:text-[16px] text-[#626D76] mb-6">
-          Manage your account email address for the invoices.
-        </p>
-        <div className="flex flex-col md:flex-row gap-8 mb-6">
-          <LockedTooltip locked={isWholesale} className="md:w-[60%]">
-            <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">Email</label>
-            <input
-              type="email"
-              {...register('email')}
-              readOnly={isWholesale}
-              onKeyDown={(e) => {
-                if (e.key === ' ' || e.code === 'Space') {
-                  e.preventDefault();
-                }
-              }}
-              onChange={(e) => {
-                if (isWholesale) return;
-                const cleanedValue = handleEmailInput(e.target.value);
-                e.target.value = cleanedValue;
-                setValue('email', cleanedValue, { shouldValidate: true });
-              }}
-              onPaste={(e) => {
-                if (isWholesale) return; // guard BEFORE preventDefault
-                e.preventDefault();
-                const pastedText = e.clipboardData.getData('text');
-                const cleanedText = pastedText.replace(/\s/g, '');
-                const input = e.target as HTMLInputElement;
-                const start = input.selectionStart || 0;
-                const end = input.selectionEnd || 0;
-                const currentValue = input.value;
-                const newValue = currentValue.substring(0, start) + cleanedText + currentValue.substring(end);
-                input.value = newValue;
-                setValue('email', newValue, { shouldValidate: true });
-                const newCursorPos = start + cleanedText.length;
-                input.setSelectionRange(newCursorPos, newCursorPos);
-              }}
-              className={inputClass}
-              placeholder="Enter email address"
-            />
-            <p className="text-red-500 text-xs">{errors.email?.message}</p>
-          </LockedTooltip>
-          <div className="md:w-[56%]">
-            <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">Phone Number</label>
-            <div className="flex gap-4">
-              <LockedTooltip locked={isWholesale} className="max-w-[40%] md:max-w-[26%]">
-                <div className={isWholesale ? 'pointer-events-none opacity-60' : ''}>
-                  <PhoneCodeDropdown
-                    selectedValue={countryCodeValue}
-                    onSelect={(value) => {
-                      if (isWholesale) return;
-                      setValue('countryCode', value, { shouldValidate: true });
-                      trigger('phoneNumber');
-                    }}
-                  />
-                </div>
-                <p className="text-red-500 text-xs">{errors.countryCode?.message}</p>
-              </LockedTooltip>
-              <LockedTooltip locked={isWholesale} className="w-[60%] md:w-[70%]">
-                <input
-                  {...register('phoneNumber')}
-                  readOnly={isWholesale}
-                  onChange={(e) => {
-                    if (isWholesale) return;
-                    const formattedValue = handlePhoneInput(e.target.value, countryCodeValue);
-                    e.target.value = formattedValue;
-                    setValue('phoneNumber', formattedValue, { shouldValidate: true });
-                  }}
-                  className={inputClass}
-                  placeholder="Phone number"
-                  maxLength={getMaxPhoneLength(countryCodeValue)}
-                />
-              </LockedTooltip>
-            </div>
-            <p className="text-red-500 text-xs mt-1">{errors.phoneNumber?.message}</p>
-          </div>
-        </div>
-
-        {/* Company Details Section - Conditional Rendering */}
-        {buyerType === 'Wholesale' && (
-          <>
-            <div className="w-full border-t border-[#BDBDBD] mb-6 mt-6"></div>
-            <h2 className="font-medium text-base text-[14px] md:text-[18px] mt-0 mb-1">Company Details</h2>
-            <p className="text-[12px] md:text-[16px] text-[#626D76] mb-6">
-              Manage your company account email address for the invoices.
-            </p>
-
-            {/* Company Name */}
-            <div className="flex flex-col md:flex-row gap-8 mb-6">
-              <LockedTooltip locked={isWholesale} className="md:w-[60%]">
-                <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">Name</label>
-                <input
-                  type="text"
-                  {...register('companyName')}
-                  readOnly={isWholesale}
-                  onChange={(e) => {
-                    if (isWholesale) return;
-                    const trimmedValue = handleGeneralInput(e.target.value);
-                    e.target.value = trimmedValue;
-                    setValue('companyName', trimmedValue, { shouldValidate: true });
-                  }}
-                  className={inputClass}
-                  placeholder="Enter company name"
-                />
-                <p className="text-red-500 text-xs">{errors.companyName?.message}</p>
-              </LockedTooltip>
-
-              {/* Company Phone */}
-              <LockedTooltip locked={isWholesale} className="md:w-[56%]">
-                <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">Company Phone Number</label>
-                <div className="flex gap-4">
-                  {/* Company phone code */}
-                  <div className="relative max-w-[40%] md:max-w-[26%]">
-                    <div className={isWholesale ? 'pointer-events-none opacity-60' : ''}>
-                      <PhoneCodeDropdown
-                        selectedValue={companyPhoneCodeValue as string}
-                        onSelect={(value) => {
-                          if (isWholesale) return;
-                          setValue('companyPhoneCode', value, { shouldValidate: true });
-                          trigger('companyPhone');
-                        }}
-                      />
-                    </div>
-                    <p className="text-red-500 text-xs">{errors.companyPhoneCode?.message}</p>
-                  </div>
-
-                  {/* Company phone number */}
-                  <div className="w-[60%] md:w-[70%]">
-                    <input
-                      {...register('companyPhone')}
-                      readOnly={isWholesale}
-                      onChange={(e) => {
-                        if (isWholesale) return;
-                        const formattedValue = handlePhoneInput(e.target.value, companyPhoneCodeValue as string);
-                        e.target.value = formattedValue;
-                        setValue('companyPhone', formattedValue, { shouldValidate: true });
-                      }}
-                      className={inputClass}
-                      placeholder="e.g. 712345678"
-                      maxLength={getMaxPhoneLength(companyPhoneCodeValue as string)}
-                    />
-                  </div>
-                </div>
-                <p className="text-red-500 text-xs mt-1">{errors.companyPhone?.message}</p>
-              </LockedTooltip>
-            </div>
-
-          </>
+      <form className="flex flex-col gap-5">
+        {isWholesale ? (
+          <WholesalePersonalDetails {...viewProps} />
+        ) : (
+          <RetailPersonalDetails {...viewProps} />
         )}
-
-        {/* Password Section */}
-        <div className="w-full border-t border-[#BDBDBD] mb-6 mt-6"></div>
-        <h2 className="font-medium text-base text-[14px] md:text-[18px] mt-0 mb-1">Password</h2>
-        <p className="text-[12px] md:text-[16px] text-[#626D76] mb-6">
-          Modify your current password
-        </p>
-        <div className="md:w-[50%]">
-          <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">Current Password</label>
-          <div className="relative flex items-center border border-[#CECECE] rounded-lg p-2">
-            <FiLock className="text-gray-500 mr-2" />
-            <input
-              type={showCurrentPassword ? 'text' : 'password'}
-              {...register('currentPassword')}
-              onChange={(e) => {
-                const trimmedValue = handlePasswordInput(e.target.value);
-                e.target.value = trimmedValue;
-                setValue('currentPassword', trimmedValue, { shouldValidate: true });
-                trigger(['currentPassword', 'newPassword', 'confirmPassword']); // ← add this
-              }}
-              onBlur={(e) => {
-                const trimmedValue = e.target.value.trim();
-                setValue('currentPassword', trimmedValue, { shouldValidate: true });
-                trigger(['currentPassword', 'newPassword', 'confirmPassword']); // ← add this
-              }}
-              className="w-full focus:outline-none text-xs sm:text-sm"
-              placeholder="Enter current password"
-            />
-            <div onClick={() => setShowCurrentPassword(!showCurrentPassword)} className="cursor-pointer ml-2">
-              {showCurrentPassword ? <FiEye className="text-gray-500" /> : <FiEyeOff className="text-gray-500" />}
-            </div>
-          </div>
-          <p className="text-red-500 text-xs">{errors.currentPassword?.message}</p>
-        </div>
-
-        <div className="flex flex-col md:flex-row gap-8 mt-6">
-          <div className="md:w-[50%]">
-            <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">New Password</label>
-            <div className="relative flex items-center border border-[#CECECE] rounded-lg p-2">
-              <FiLock className="text-gray-500 mr-2" />
-              <input
-                type={showNewPassword ? 'text' : 'password'}
-                {...register('newPassword')}
-                onChange={(e) => {
-                  const trimmedValue = handlePasswordInput(e.target.value);
-                  e.target.value = trimmedValue;
-                  setValue('newPassword', trimmedValue, { shouldValidate: true });
-                  trigger(['currentPassword', 'newPassword', 'confirmPassword']); // ← add this
-                }}
-                onBlur={(e) => {
-                  const trimmedValue = e.target.value.trim();
-                  setValue('newPassword', trimmedValue, { shouldValidate: true });
-                  trigger(['currentPassword', 'newPassword', 'confirmPassword']); // ← add this
-                }}
-                className="w-full focus:outline-none text-xs sm:text-sm"
-                placeholder="Enter new password"
-              />
-              <div onClick={() => setShowNewPassword(!showNewPassword)} className="cursor-pointer ml-2">
-                {showNewPassword ? <FiEye className="text-gray-500" /> : <FiEyeOff className="text-gray-500" />}
-              </div>
-            </div>
-            {/* Show validation error if exists, otherwise show info message only when field has focus or content */}
-            {errors.newPassword?.message ? (
-              <p className="text-red-500 text-xs mt-1">{errors.newPassword?.message}</p>
-            ) : (
-              <p className="text-[#626D76] text-[10px] md:text-xs mt-1">
-                Your password must contain a minimum of 6 characters with 1 Uppercase, Numbers & Special Characters
-              </p>
-            )}
-          </div>
-
-          <div className="md:w-[47%]">
-            <label className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1">Confirm New Password</label>
-            <div className="relative flex items-center border border-[#CECECE] rounded-lg p-2">
-              <FiLock className="text-gray-500 mr-2" />
-              <input
-                onPaste={(e) => {
-                  e.preventDefault();
-                  return false;
-                }}
-                type={showConfirmPassword ? 'text' : 'password'}
-                {...register('confirmPassword')}
-                onChange={(e) => {
-                  const trimmedValue = handlePasswordInput(e.target.value);
-                  e.target.value = trimmedValue;
-                  setValue('confirmPassword', trimmedValue, { shouldValidate: true });
-                  trigger(['currentPassword', 'newPassword', 'confirmPassword']); // ← add this
-                }}
-                onBlur={(e) => {
-                  const trimmedValue = e.target.value.trim();
-                  setValue('confirmPassword', trimmedValue, { shouldValidate: true });
-                  trigger(['currentPassword', 'newPassword', 'confirmPassword']); // ← add this
-                }}
-                className="w-full focus:outline-none text-xs sm:text-sm"
-                placeholder="Confirm new password"
-              />
-              <div onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="cursor-pointer ml-2">
-                {showConfirmPassword ? <FiEye className="text-gray-500" /> : <FiEyeOff className="text-gray-500" />}
-              </div>
-            </div>
-            {errors.confirmPassword?.message && (
-              <p className="text-red-500 text-xs mt-1">{errors.confirmPassword?.message}</p>
-            )}
-          </div>
-        </div>
-
-        <div className="flex justify-end  mt-10 p-4 ">
-          <div className="flex gap-4">
-            <button
-              type="button"
-              className={`px-6 py-2.5 text-[12px] md:text-[16px] font-medium rounded-lg text-[#757E87] bg-[#F3F4F7] hover:bg-[#e1e2e5] cursor-pointer leading-none ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
-              onClick={handleCancel}
-              disabled={isLoading}
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              className={`px-6 py-2.5 text-[12px] md:text-[16px] font-medium rounded-lg text-white leading-none ${isLoading || hasErrors || isPasswordFieldsIncomplete()
-                ? 'bg-gray-400 cursor-not-allowed opacity-50'
-                : 'bg-[#3E206D] hover:bg-[#341a5a] cursor-pointer'
-                }`}
-              onClick={handleSaveClick}
-              disabled={isLoading || hasErrors || isPasswordFieldsIncomplete()}
-            >
-              Save
-            </button>
-          </div>
-        </div>
+        <ChangePasswordCard {...viewProps} />
       </form>
-      {showOTP && otpTarget && typeof document !== 'undefined' &&
-        createPortal(
-          <div className="fixed inset-0 z-[100] overflow-auto bg-[#EEEEF5]">
-            <OTPComponent
-              phoneNumber={`${otpTarget.phoneCode}${otpTarget.phoneNumber}`}
-              phoneCode={otpTarget.phoneCode}
-              email={otpTarget.email}
-              referenceId={otpReferenceId}
-              mode={otpTarget.phoneCode !== '+94' ? 'email' : 'phone'}
-              contactValue={
-                otpTarget.phoneCode !== '+94'
-                  ? otpTarget.email
-                  : `${otpTarget.phoneCode}${otpTarget.phoneNumber}`
-              }
-              initialTimer={otpTarget.phoneCode !== '+94' ? 240 : 60}
-              redirectOnSuccess={null}
-              backLabel="Back to Profile"
-              successFailMessage="Could not update your profile. Please try again."
-              onVerificationSuccess={handleOTPVerified}
-              onVerificationFailure={() => setShowOTP(false)}
-              onResendOTP={(id) => setOtpReferenceId(id)}
-              onOTPExpired={() => { }}
-              sendOtpExtras={otpTarget.extras}
-            />
-          </div>,
-          document.body,
-        )}
+
+      {showOTP && otpTarget && (
+        <ProfileOtpModal
+          phoneNumber={`${otpTarget.phoneCode}${otpTarget.phoneNumber}`}
+          phoneCode={otpTarget.phoneCode}
+          email={otpTarget.email}
+          referenceId={otpReferenceId}
+          mode={otpTarget.phoneCode !== '+94' ? 'email' : 'phone'}
+          contactValue={
+            otpTarget.phoneCode !== '+94'
+              ? otpTarget.email
+              : `${otpTarget.phoneCode} ${otpTarget.phoneNumber}`
+          }
+          initialTimer={otpTarget.phoneCode !== '+94' ? 240 : 60}
+          successFailMessage="Could not update your profile. Please try again."
+          onVerificationSuccess={handleOTPVerified}
+          onVerificationFailure={() => setShowOTP(false)}
+          onResendOTP={(id) => setOtpReferenceId(id)}
+          onOTPExpired={() => { }}
+          sendOtpExtras={otpTarget.extras}
+        />
+      )}
     </div>
   );
 };
