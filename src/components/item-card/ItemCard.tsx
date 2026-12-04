@@ -570,9 +570,9 @@ const ItemCard = ({
 
   return (
     <div
-      className={`relative w-full h-full flex flex-col items-center transition-all duration-300 cursor-default ${
+      className={`group relative w-full h-full flex flex-col items-center transition-all duration-300 ease-out cursor-default ${
         homeCategoryStyle
-          ? "min-h-[290px] rounded-t-[64px] rounded-b-[28px] border border-transparent bg-white shadow-sm hover:shadow-md sm:min-h-[310px] sm:rounded-t-[80px] sm:rounded-b-[32px] lg:min-h-[330px] lg:rounded-t-[96px] lg:rounded-b-[36px]"
+          ? "min-h-[290px] rounded-t-[64px] rounded-b-[28px] border border-transparent bg-white shadow-sm hover:-translate-y-1.5 hover:border-[#e4e7f2] hover:shadow-[0_14px_30px_-12px_rgba(23,29,39,0.25)] sm:min-h-[310px] sm:rounded-t-[80px] sm:rounded-b-[32px] lg:min-h-[330px] lg:rounded-t-[96px] lg:rounded-b-[36px]"
           : "rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md md:rounded-3xl"
       }`}
     >
@@ -590,7 +590,7 @@ const ItemCard = ({
 
       {/* Discount badge — on mobile: hidden when quantity selector is open. On desktop: always visible */}
       {homeCategoryStyle && showBadge && discount && discount > 0 && (
-        <div className="absolute left-2 top-4 z-20 flex h-9 min-w-9 items-center justify-center rounded-full bg-[#ff3657] px-1.5 text-xs font-bold text-white sm:left-3 sm:top-6 sm:h-10 sm:min-w-10">
+        <div className="absolute left-2 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-[#ff3657] text-center text-xs font-bold leading-none text-white shadow-sm sm:left-3 sm:top-6 sm:h-11 sm:w-11 sm:text-sm lg:h-12 lg:w-12">
           {discount}%
         </div>
       )}
@@ -634,7 +634,7 @@ const ItemCard = ({
             <div
               className={
                 homeCategoryStyle
-                  ? "flex h-[104px] w-[104px] items-center justify-center rounded-full bg-[#eef1ff] sm:h-[124px] sm:w-[124px] lg:h-[150px] lg:w-[150px]"
+                  ? "flex h-[104px] w-[104px] items-center justify-center rounded-full bg-[#eef1ff] transition-colors duration-300 group-hover:bg-[#e3e8ff] sm:h-[124px] sm:w-[124px] lg:h-[150px] lg:w-[150px]"
                   : ""
               }
             >
@@ -645,7 +645,7 @@ const ItemCard = ({
                 height={120}
                 className={
                   homeCategoryStyle
-                    ? "h-[76px] w-[76px] object-contain sm:h-[94px] sm:w-[94px] lg:h-[116px] lg:w-[116px]"
+                    ? "h-[76px] w-[76px] object-contain transition-transform duration-300 ease-out group-hover:scale-110 sm:h-[94px] sm:w-[94px] lg:h-[116px] lg:w-[116px]"
                     : "h-14 w-14 object-contain sm:h-16 sm:w-16 md:h-20 md:w-20 lg:h-24 lg:w-24 xl:h-28 xl:w-28"
                 }
               />

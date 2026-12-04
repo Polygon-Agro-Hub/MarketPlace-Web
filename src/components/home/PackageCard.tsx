@@ -198,7 +198,7 @@ const PackageCard: React.FC<PackageProps> = ({
     <div className="w-full h-full">
       {!isSelected ? (
         <div
-          className="flex h-full min-h-[350px] flex-col overflow-hidden rounded-2xl border border-[#dedeea] bg-white shadow-sm transition-shadow duration-300 hover:shadow-lg cursor-pointer"
+          className="flex h-full min-h-[350px] flex-col overflow-hidden rounded-2xl border border-[#dedeea] bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#d2d2e2] hover:shadow-[0_16px_32px_-14px_rgba(23,29,39,0.3)] cursor-pointer"
           onClick={() => onPackageClick(packageItem.id)}
         >
           <div className="aspect-[16/9] w-full shrink-0 overflow-hidden">
@@ -207,7 +207,7 @@ const PackageCard: React.FC<PackageProps> = ({
               alt={packageItem.displayName}
               width={400}
               height={250}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-110"
               style={{ objectPosition: 'center' }}
             />
           </div>
@@ -264,7 +264,7 @@ const PackageCard: React.FC<PackageProps> = ({
             </h2>
             <button
               type="button"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#596579] text-white transition-colors hover:bg-[#414c5e]"
+              className="flex cursor-pointer h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#596579] text-white transition-colors hover:bg-[#414c5e]"
               onClick={onClosePopup}
               aria-label="Close package details"
             >
@@ -314,7 +314,7 @@ const PackageCard: React.FC<PackageProps> = ({
 
             <button
               type="button"
-              className="w-full rounded-full bg-[#ff603d] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#f24e2c] disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
+              className="w-full rounded-full cursor-pointer bg-[#ff603d] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#f24e2c] disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
               onClick={handleAddToCartClick}
               disabled={isLoadingDetails || !packageDetails?.length}
             >
