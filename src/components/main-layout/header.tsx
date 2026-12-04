@@ -532,7 +532,7 @@ useEffect(() => {
                     <button
                       type="button"
                       onClick={handleResetSearch}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#3E206D]"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-[#3E206D]"
                       aria-label="Clear search"
                     >
                       <X size={16} />
@@ -631,7 +631,7 @@ useEffect(() => {
                 <button
                   type="button"
                   onClick={handleResetSearch}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#3E206D]"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-[#3E206D]"
                   aria-label="Clear search"
                 >
                   <X size={16} />
@@ -887,7 +887,7 @@ useEffect(() => {
                     <button
                       type="button"
                       onClick={handleResetSearch}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#3E206D] hover:opacity-70 transition-opacity"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-[#3E206D] hover:opacity-70 transition-opacity"
                     >
                       <X size={16} className="cursor-pointer" />
                     </button>
