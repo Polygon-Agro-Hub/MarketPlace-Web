@@ -14,6 +14,7 @@ import { getPackageDetails } from "@/services/product-service";
 import { useViewport } from "./hooks/useViewport";
 import SuccessPopup from "../../components/toast-messages/success-message";
 import ErrorPopup from "../../components/toast-messages/error-message";
+import GuestLoginPopup from "@/components/toast-messages/guest-login-popup";
 
 interface Package {
   id: number;
@@ -24,7 +25,6 @@ interface Package {
 
 interface packagesProps {
   productData: Package[];
-  onShowLoginPopup: () => void;
 }
 
 const NextArrow = (props: any) => {
@@ -53,10 +53,7 @@ const PrevArrow = (props: any) => {
   );
 };
 
-const PackageSlider: React.FC<packagesProps> = ({
-  productData,
-  onShowLoginPopup,
-}) => {
+const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
   const { isMobile } = useViewport();
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(
     null,
@@ -68,6 +65,7 @@ const PackageSlider: React.FC<packagesProps> = ({
   const [successMessage, setSuccessMessage] = useState("");
   const [showError, setShowError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [showLoginPopup, setShowLoginPopup] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -75,6 +73,10 @@ const PackageSlider: React.FC<packagesProps> = ({
 
   const handlePackageAddToCartStart = () => {
     setShowLoading(true);
+  };
+
+  const handleShowLoginPopup = () => {
+    setShowLoginPopup(true);
   };
 
   const handlePackageAddToCartSuccess = (message: string) => {
@@ -275,17 +277,29 @@ const PackageSlider: React.FC<packagesProps> = ({
         </p>
       </div>
 
-      <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl bg-[#897a77] px-5 py-5 text-white sm:flex-row sm:items-center sm:px-7 sm:py-6">
-        <div>
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/80">
+      <div className="relative isolate mb-6 flex min-h-[104px] flex-col justify-center gap-4 overflow-hidden rounded-[14px] bg-[#897a77] px-6 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-7">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 480 104"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[48%] sm:block"
+        >
+          <polygon
+            points="150,0 480,0 480,104 292,104 238,68 336,17"
+            fill="white"
+            fillOpacity="0.1"
+          />
+        </svg>
+        <div className="relative z-10 min-w-0">
+          <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-white/85">
             Everyday, made easier
           </p>
-          <p className="text-xl font-semibold sm:text-2xl">
+          <p className="text-xl font-semibold leading-tight sm:text-2xl">
             One good basket.{" "}
             <span className="font-serif italic">Plenty of good meals.</span>
           </p>
         </div>
-        <p className="max-w-sm text-xs leading-relaxed text-white/90 sm:text-sm">
+        <p className="relative z-10 max-w-sm text-xs leading-relaxed text-white/90 sm:w-[360px] sm:shrink-0 sm:text-[11px]">
           See what&apos;s inside each basket before adding. Pick the mix that
           suits your kitchen, your week and your appetite.
         </p>
@@ -313,10 +327,16 @@ const PackageSlider: React.FC<packagesProps> = ({
           onAddToCartError={handlePackageAddToCartError}
           isLoadingDetails={isLoadingDetails}
           errorDetails={errorDetails}
-          onShowLoginPopup={onShowLoginPopup}
+          onShowLoginPopup={handleShowLoginPopup}
         />
       </div>
     </div>
+  );
+  const guestLoginPopup = (
+    <GuestLoginPopup
+      isOpen={showLoginPopup}
+      onClose={() => setShowLoginPopup(false)}
+    />
   );
 
   // If we have very few items, render them without slider
@@ -344,7 +364,7 @@ const PackageSlider: React.FC<packagesProps> = ({
                   onAddToCartSuccess={handlePackageAddToCartSuccess}
                   onAddToCartError={handlePackageAddToCartError}
                   isLoadingDetails={false}
-                  onShowLoginPopup={onShowLoginPopup}
+                  onShowLoginPopup={handleShowLoginPopup}
                 />
               </div>
             </div>
@@ -352,6 +372,7 @@ const PackageSlider: React.FC<packagesProps> = ({
         </div>
 
         {packageDetailsPopup}
+        {guestLoginPopup}
 
         <PurpleLoadingPopup isVisible={showLoading} />
         <SuccessPopup
@@ -398,7 +419,7 @@ const PackageSlider: React.FC<packagesProps> = ({
                     onAddToCartSuccess={handlePackageAddToCartSuccess}
                     onAddToCartError={handlePackageAddToCartError}
                     isLoadingDetails={false}
-                    onShowLoginPopup={onShowLoginPopup}
+                    onShowLoginPopup={handleShowLoginPopup}
                   />
                 </div>
               </div>
@@ -408,6 +429,7 @@ const PackageSlider: React.FC<packagesProps> = ({
       </div>
 
       {packageDetailsPopup}
+      {guestLoginPopup}
 
       <PurpleLoadingPopup isVisible={showLoading} />
 

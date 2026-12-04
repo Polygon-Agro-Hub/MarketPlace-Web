@@ -112,12 +112,15 @@ interface PhoneCodeDropdownProps {
     selectedValue: string;
     onSelect: (value: string) => void;
     className?: string;
+    /** Show country flags in the option list (default true) */
+    showFlags?: boolean;
 }
 
 const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
     selectedValue,
     onSelect,
     className = "",
+    showFlags = true,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const selectedOption = countryOptions.find(
@@ -173,7 +176,7 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
                                 : "text-gray-900"
                                 }`}
                         >
-                            {option.flag && (
+                            {showFlags && option.flag && (
                                 <img
                                     src={option.flag}
                                     alt=""

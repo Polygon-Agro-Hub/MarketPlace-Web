@@ -22,16 +22,16 @@ import CustomizationItemTile, {
   SelectionAction,
   SelectionStatus,
 } from "@/components/customize-mani-components/CustomizationItemTile";
-import { Roboto } from "next/font/google";
+// import { Roboto } from "next/font/google";
 interface SuggestedItem {
   displayName: string;
   image: string;
 }
 
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
+// const roboto = Roboto({
+//   subsets: ["latin"],
+//   weight: ["400", "500", "700"],
+// });
 
 const ALL_TAB = "All Produce";
 const TABS = [
@@ -274,7 +274,6 @@ export default function ExcludeItems() {
       <div className="flex flex-col items-start gap-1 md:flex-row md:justify-between md:gap-4">
         <h2
           className={
-            roboto.className +
             " text-[22px] md:text-[30px] font-bold text-[#0F172A]"
           }
         >
@@ -283,17 +282,13 @@ export default function ExcludeItems() {
         <button
           type="button"
           onClick={() => setShowHelp(true)}
-          className={
-            roboto.className +
-            " whitespace-nowrap text-[13px] md:mt-1 md:text-[14px] font-medium text-[#1A56DB] underline cursor-pointer"
-          }
+          className={" whitespace-nowrap text-[13px] md:mt-1 md:text-[14px] font-medium text-[#1A56DB] underline cursor-pointer"}
         >
           Need Help?
         </button>
       </div>
       <p
         className={
-          roboto.className +
           " mt-1 border-b border-[#EEF0F4] pb-3 text-[14px] md:text-[16px] text-[#475569]"
         }
       >
@@ -310,7 +305,6 @@ export default function ExcludeItems() {
           <div>
             <p
               className={
-                roboto.className +
                 " text-[13px] md:text-[18px] font-bold text-[#0F172A]"
               }
             >
@@ -318,7 +312,6 @@ export default function ExcludeItems() {
             </p>
             <p
               className={
-                roboto.className +
                 " text-[11px] md:text-[16px] leading-snug md:leading-relaxed text-[#475569]"
               }
             >
@@ -336,7 +329,6 @@ export default function ExcludeItems() {
           <div>
             <p
               className={
-                roboto.className +
                 " text-[13px] md:text-[18px] font-bold text-[#0F172A]"
               }
             >
@@ -344,7 +336,6 @@ export default function ExcludeItems() {
             </p>
             <p
               className={
-                roboto.className +
                 " text-[11px] md:text-[16px] leading-snug md:leading-relaxed text-[#475569]"
               }
             >

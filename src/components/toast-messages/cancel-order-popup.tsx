@@ -68,7 +68,7 @@ export const CancelOrderPopup = ({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute cursor-pointer right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-slate-500 transition hover:bg-slate-300"
+          className="absolute cursor-pointer right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-[#475469] text-white transition hover:bg-slate-300"
         >
           <svg
             width="14"
@@ -176,7 +176,7 @@ export const CancelOrderPopup = ({
           <button
             type="button"
             onClick={onClose}
-            className="h-11 rounded-xl cursor-pointer border border-[#CBD5E1] bg-white text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
+            className="h-11 rounded-[100px] cursor-pointer border border-[#CBD5E1] bg-white text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
           >
             No, Go Back
           </button>
@@ -184,9 +184,9 @@ export const CancelOrderPopup = ({
             type="button"
             onClick={handleConfirm}
             disabled={!isValid || loading}
-            className="flex h-11 items-center cursor-pointer justify-center gap-2 rounded-xl bg-[#FF0000] text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300"
+            className="flex h-11 items-center cursor-pointer justify-center gap-2 rounded-[100px] bg-[#475469] text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300"
           >
-            <svg
+            {/* <svg
               width="15"
               height="15"
               viewBox="0 0 24 24"
@@ -198,7 +198,7 @@ export const CancelOrderPopup = ({
             >
               <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
               <path d="M10 11v6M14 11v6" />
-            </svg>
+            </svg> */}
             {loading ? "Cancelling…" : "Cancel Order"}
           </button>
         </div>

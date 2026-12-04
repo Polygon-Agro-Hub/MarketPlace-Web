@@ -998,40 +998,30 @@ const Page: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="flex flex-col items-start gap-2 sm:items-end">
-                        <p className="text-[12px] font-semibold text-[#1B1D21]">
-                          Remaining to Pay :{" "}
-                          <span className="text-[#FF6338]">Rs. {formatPrice(remainingAfterCredit)}</span>
-                        </p>
-                        <div className="flex items-center gap-3">
-                          <svg width="52" height="18" viewBox="0 0 60 20" aria-label="Visa">
-                            <text
-                              x="0"
-                              y="17"
-                              fontFamily="Arial, Helvetica, sans-serif"
-                              fontSize="22"
-                              fontWeight="900"
-                              fontStyle="italic"
-                              fill="#1434CB"
-                              letterSpacing="-1"
-                            >
-                              VISA
-                            </text>
-                          </svg>
-                          <svg width="34" height="22" viewBox="0 0 40 26" aria-label="Mastercard">
-                            <circle cx="13" cy="13" r="12" fill="#EB001B" />
-                            <circle cx="27" cy="13" r="12" fill="#F79E1B" />
-                          </svg>
-                          <Image
-                            src={Amex}
-                            alt="American Express"
-                            width={24}
-                            height={24}
-                            className="rounded-[3px] object-contain"
-                          />
-                        </div>
-                      </div>
+                    {/* Card logos */}
+                    <div className="hidden sm:flex items-center gap-4 pr-4 lg:pr-16 flex-shrink-0">
+                      {/* Visa */}
+                      <svg width="60" height="20" viewBox="0 0 60 20" aria-label="Visa">
+                        <text
+                          x="0"
+                          y="17"
+                          fontFamily="Arial, Helvetica, sans-serif"
+                          fontSize="22"
+                          fontWeight="900"
+                          fontStyle="italic"
+                          fill="#1434CB"
+                          letterSpacing="-1"
+                        >
+                          VISA
+                        </text>
+                      </svg>
+                      {/* Mastercard */}
+                      <svg width="40" height="26" viewBox="0 0 40 26" aria-label="Mastercard">
+                        <circle cx="13" cy="13" r="12" fill="#EB001B" />
+                        <circle cx="27" cy="13" r="12" fill="#F79E1B" />
+                      </svg>
                     </div>
+                  </div>
 
                     {/* Cash */}
                     <div className="mt-4">
@@ -1095,85 +1085,51 @@ const Page: React.FC = () => {
             )}
           </div>
         </div>
+        <div className="w-full lg:w-1/3">
+          <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-6 shadow-sm">
+            <h2 className="font-semibold text-lg mb-4">Your Order</h2>
 
-        {/* ═════════ RIGHT : ORDER SUMMARY ═════════ */}
-        <aside className="w-full lg:sticky lg:top-6 lg:w-1/3">
-          <div className="rounded-2xl border border-[#E9E7F3] bg-white p-4 shadow-[0_8px_30px_rgba(30,20,70,0.06)] md:p-6">
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-[18px] font-semibold text-[#1B1D21]">Order Summary</h2>
-              <span className="rounded-full bg-[#F4F2FA] px-3 py-1 text-[12px] font-semibold text-[#4B5160]">
-                {String(displayValues.totalItems).padStart(2, "0")} {displayValues.totalItems === 1 ? "Item" : "Items"}
-              </span>
+            {/* Items count with icon */}
+            <div className="flex justify-between items-center mb-5">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 border border-gray-300 rounded-lg flex items-center justify-center bg-gray-50">
+                  <Image src={summary} alt="Shopping bag" width={28} height={28} className="object-contain" />
+                </div>
+                <p className="text-gray-700">
+                  {displayValues.totalItems} {displayValues.totalItems === 1 ? "item" : "items"}
+                </p>
+              </div>
+              <p className="font-semibold">Rs. {formatPrice(displayValues.totalPrice)}</p>
             </div>
 
-            {/* Promo / voucher */}
-            <div className="mb-4">
-              <h3 className="mb-3 text-[13px] font-semibold text-[#1B1D21]">Promo Coupon or Voucher</h3>
-
-              {isCouponApplied ? (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#BDEFDC] bg-[#E4FBF3] px-3 py-2.5">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#12A77F] text-white">
-                      <Check size={13} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[13px] font-bold text-[#1B1D21]">
-                        {couponCode.trim().toUpperCase()}
-                      </p>
-                      <p className="text-[11px] text-[#12806A]">{couponSub}</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCouponApplied(false);
-                      setCouponDiscount(0);
-                      setCouponType("");
-                      setCouponCode("");
-                      setCouponError("");
-                    }}
-                    className="cursor-pointer text-[12px] text-[#1B1D21] underline"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="Type Promo or Voucher Code"
-                    value={couponCode}
-                    onChange={(e) => {
-                      setCouponCode(e.target.value);
-                      if (couponError) setCouponError("");
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !isCouponApplied && !couponValidationLoading) {
-                        e.preventDefault();
-                        handleApplyCoupon();
-                      }
-                    }}
-                    disabled={couponValidationLoading}
-                    className={`h-11 min-w-0 flex-1 rounded-full border bg-[#F7F6FD] px-5 text-[13px] text-[#1B1D21] placeholder:text-[#9A9DB5] focus:outline-none focus:ring-2 focus:ring-[#FF6338]/20 ${
-                      couponError ? "border-red-400" : "border-[#E6E3F5]"
+            {/* Coupon Code Section */}
+            <div className="mb-5">
+              <h3 className="font-semibold text-sm mb-2">Coupon Code</h3>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Add Coupon Code"
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value)}
+                  className="flex-1 p-3 border border-gray-200 rounded-lg bg-gray-50 text-gray-600 text-sm focus:outline-none focus:ring-2 focus:ring-purple-200"
+                  disabled={isCouponApplied || couponValidationLoading}
+                />
+                <button
+                  onClick={handleApplyCoupon}
+                  disabled={!couponCode.trim() || isCouponApplied || couponValidationLoading}
+                  className={`px-5 py-2 rounded-lg text-sm font-medium transition cursor-pointer  ${isCouponApplied
+                    ? "bg-[#3E206D] text-white cursor-not-allowed"
+                    : couponValidationLoading
+                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      : "bg-[#3E206D] text-white hover:bg-[#2f1854]"
                     }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyCoupon}
-                    disabled={!couponCode.trim() || couponValidationLoading}
-                    className={`h-11 rounded-full px-5 text-[13px] font-semibold transition ${
-                      couponCode.trim() && !couponValidationLoading
-                        ? "cursor-pointer bg-[#FF6338] text-white hover:bg-[#EB5530]"
-                        : "cursor-not-allowed border border-[#E6E3F5] bg-white text-[#1B1D21]"
-                    }`}
-                  >
-                    {couponValidationLoading ? "Verifying..." : "Apply"}
-                  </button>
-                </div>
-              )}
-
-              {couponError && <p className="mt-2 text-[12px] text-red-600">{couponError}</p>}
+                >
+                  {couponValidationLoading ? "Verifying..." : isCouponApplied ? "Applied" : "Apply"}
+                </button>
+              </div>
+              {isCouponApplied && <p className="text-[#3E206D] text-sm mt-2">✓ Coupon applied successfully</p>}
+              {couponError && <p className="text-red-600 text-sm mt-2">{couponError}</p>}
+            </div>
 
               {AVAILABLE_PROMOS.length > 0 && (
                 <div className="mt-4">

@@ -17,20 +17,20 @@ import ErrorPopup from "@/components/toast-messages/error-message";
 // OLD: import { Lock, Mail } from "lucide-react";
 import { ArrowRight } from "lucide-react";
 // OLD (Link no longer used in new design): import Link from "next/link";
-import { Plus_Jakarta_Sans, Roboto } from "next/font/google";
+// import { Plus_Jakarta_Sans, Roboto } from "next/font/google";
 // OLD (images removed): import LoginImg from "../../../public/newbg.png";
 // OLD (images removed): import Image from "next/image";
 // OLD (logo not used in new design): import glogo from "../../../public/glogo.png";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
+// const jakarta = Plus_Jakarta_Sans({
+//   subsets: ["latin"],
+//   weight: ["400", "500", "600", "700", "800"],
+// });
 
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
+// const roboto = Roboto({
+//   subsets: ["latin"],
+//   weight: ["400", "500", "700"],
+// });
 
 interface LoginComponentProps {
   onForgotPassword: () => void;
@@ -500,12 +500,12 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
 
       <div className="w-full">
         <h2
-          className={`${jakarta.className} text-[24px] font-[700] text-[#161C26] leading-tight`}
+          className={`text-[24px] font-[700] text-[#161C26] leading-tight`}
         >
           Good to have you here.
         </h2>
         <p
-          className={`${jakarta.className} text-[13px] text-[#475469] mt-1 mb-8`}
+          className={`text-[13px] text-[#475469] mt-1 mb-8`}
         >
           Log in to follow your orders and make checkout easier.
         </p>
@@ -515,7 +515,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
         {/* Mobile / Email */}
         <div>
           <label
-            className={`${roboto.className} block text-base font-semibold text-[#0B1220] mb-2`}
+            className={` block text-base font-semibold text-[#0B1220] mb-2`}
           >
             Mobile Number / Email address
           </label>
@@ -542,7 +542,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
         {/* Password */}
         <div>
           <label
-            className={`${roboto.className} block text-base font-semibold text-[#0B1220] mb-2`}
+            className={` block text-base font-semibold text-[#0B1220] mb-2`}
           >
             Password
           </label>
@@ -587,7 +587,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
             />
-            <span className={`${roboto.className} font-medium text-[#0B1220]`}>
+            <span className={` font-medium text-[#0B1220]`}>
               Remember me
             </span>
           </label>
@@ -604,7 +604,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
         <button
           type="submit"
           disabled={isLoading}
-          className={`${roboto.className} w-full h-12 rounded-full bg-[#FF6A3A] hover:bg-[#f45c2a] text-white text-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70`}
+          className={` w-full h-12 rounded-full bg-[#FF6A3A] hover:bg-[#f45c2a] text-white text-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70`}
         >
           {isLoading ? (
             <span className="flex items-center justify-center">

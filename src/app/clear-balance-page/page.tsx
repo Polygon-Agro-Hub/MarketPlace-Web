@@ -336,18 +336,18 @@ export default function ClearBalancePage() {
             <button
               onClick={handlePayNow}
               disabled={isProcessing}
-              className="font-medium text-sm px-20 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer text-[#FFFFFF] w-full sm:w-auto disabled:cursor-not-allowed disabled:opacity-70"
+              className="font-medium text-sm px-20 py-2 rounded-[100px] transition-colors whitespace-nowrap cursor-pointer text-[#FFFFFF] w-full sm:w-auto disabled:cursor-not-allowed disabled:opacity-70"
               style={{
-                backgroundColor: "#3E206D",
+                backgroundColor: "#FF6338",
                 boxShadow: "0px 2px 5px 0px rgba(0, 0, 0, 0.1)",
               }}
               onMouseEnter={(e) =>
                 ((e.target as HTMLButtonElement).style.backgroundColor =
-                  "#1e1b5b")
+                  "#E04D2C")
               }
               onMouseLeave={(e) =>
                 ((e.target as HTMLButtonElement).style.backgroundColor =
-                  "#3E206D")
+                  "#FF6338")
               }
             >
               {isProcessing ? "Redirecting to payment..." : "Pay Now with Card"}

@@ -228,7 +228,7 @@ const PackageCard: React.FC<PackageProps> = ({
                 </p>
                 <button
                   type="button"
-                  className="shrink-0 text-[11px] font-medium text-[#ff5635] hover:underline sm:text-xs"
+                  className="shrink-0 text-[11px] font-medium text-[#ff5635] hover:underline sm:text-xs cursor-pointer"
                   onClick={(event) => {
                     event.stopPropagation();
                     onPackageClick(packageItem.id);

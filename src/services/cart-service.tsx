@@ -669,6 +669,8 @@ export const validateCoupon = async (
   deliveryMethod: string,
 ): Promise<CouponValidationResponse> => {
   try {
+
+
     const response = await axios.post(
       "/retail-order/check-coupon-avalability",
       {
