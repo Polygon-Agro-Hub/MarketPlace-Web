@@ -18,6 +18,10 @@ import {
   getMarketplaceSuggestionsProfile,
 } from "@/services/product-service";
 import NeedHelpLink from "@/components/profile/NeedHelpLink";
+import {
+  cardTitleClass,
+  cardSubTitleClass,
+} from "@/components/profile/personal-details/shared";
 
 type IncludeState = "include" | "none";
 type ExcludeState = "exclude" | "none";
@@ -57,15 +61,15 @@ const SegmentedToggle = ({
   onChange: (v: Preference) => void;
   name: string;
 }) => (
-  <div className="flex items-center rounded-lg border border-[#E4E3F3] bg-[#F7F7FD] p-[3px] flex-shrink-0">
+  <div className="flex items-center rounded-xl border border-[#E4E1F5] bg-[#F8F7FF] p-[3px] flex-shrink-0">
     <button
       onClick={() => onChange(value === "include" ? "none" : "include")}
       aria-label={`Include ${name}`}
-      className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors
+      className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer
         ${
           value === "include"
-            ? "bg-[#10B981] text-white"
-            : "text-[#4B5563] hover:bg-white"
+            ? "bg-[#10B981] text-white shadow-sm"
+            : "text-[#374151] hover:bg-white"
         }`}
     >
       <FiCheck size={11} /> Include
@@ -73,11 +77,11 @@ const SegmentedToggle = ({
     <button
       onClick={() => onChange(value === "exclude" ? "none" : "exclude")}
       aria-label={`Exclude ${name}`}
-      className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors
+      className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer
         ${
           value === "exclude"
-            ? "bg-[#EF4444] text-white"
-            : "text-[#4B5563] hover:bg-white"
+            ? "bg-[#EF4444] text-white shadow-sm"
+            : "text-[#374151] hover:bg-white"
         }`}
     >
       <FiX size={11} /> Exclude
@@ -85,11 +89,7 @@ const SegmentedToggle = ({
   </div>
 );
 
-interface UpdatePreferencesProps {
-  setSelectedMenu?: (menu: string) => void;
-}
-
-const UpdatePreferences = ({ setSelectedMenu }: UpdatePreferencesProps) => {
+const UpdatePreferences = () => {
   const authToken = useSelector((state: RootState) => state.auth.token);
 
   // Master list of every item loaded so far (keeps unsaved toggles across tabs/searches)
@@ -296,12 +296,7 @@ const UpdatePreferences = ({ setSelectedMenu }: UpdatePreferencesProps) => {
       );
       window.scrollTo({ top: 0, behavior: "smooth" });
       setShowSuccessPopup(true);
-      setTimeout(() => {
-        setShowSuccessPopup(false);
-        if (setSelectedMenu) {
-          setSelectedMenu("ViewMyList");
-        }
-      }, 3000);
+      setTimeout(() => setShowSuccessPopup(false), 3000);
     } catch (err: any) {
       setError(err.message || "Failed to save preferences");
       setTimeout(() => setError(null), 4000);
@@ -322,7 +317,7 @@ const UpdatePreferences = ({ setSelectedMenu }: UpdatePreferencesProps) => {
 
   // Render
   return (
-    <div className="relative z-10 min-h-screen bg-white px-4 py-6 sm:px-6 md:px-8">
+    <div className="relative bg-white p-4 sm:p-6">
       <SuccessPopup
         isVisible={showSuccessPopup}
         onClose={() => setShowSuccessPopup(false)}
@@ -331,24 +326,25 @@ const UpdatePreferences = ({ setSelectedMenu }: UpdatePreferencesProps) => {
       />
       <Loader isVisible={loading || saving} />
 
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="w-full">
         {/* Header */}
-        <div className="flex items-start justify-between">
-          <h2 className="text-2xl font-bold text-[#0F172A] md:text-[28px]">
-            Update My Preferences
-          </h2>
-          <NeedHelpLink />
+        <div className="flex items-start justify-between gap-4 border-b border-[#E4E1F5] pb-4">
+          <div className="min-w-0">
+            <h2 className={cardTitleClass}>Customize Your Package</h2>
+            <p className={cardSubTitleClass}>
+              Choose items you&apos;d prefer to include or exclude from your
+              weekly harvest box. An item cannot be both preferred and
+              excluded.
+            </p>
+          </div>
+          <NeedHelpLink className="flex-shrink-0" />
         </div>
-        <p className="mt-2 text-xs text-[#4B5563] sm:text-sm">
-          Please indicate which items should be included and which should be
-          excluded.
-        </p>
-        <div className="mt-3 mb-5 border-t border-[#EEF0F4]" />
+        <div className="mb-5" />
 
         {/* Info cards */}
         <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="flex items-start gap-3 rounded-2xl border border-[#D9F5E8] bg-gradient-to-br from-[#F4FDF9] to-white p-4">
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#DCFCE7] text-[#10B981]">
+          <div className="flex items-start gap-3 rounded-2xl border border-[#D9F5E8] bg-gradient-to-br from-[#F4FDF9] to-white p-4 shadow-[0_6px_20px_rgba(16,185,129,0.06)]">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-[#BBF0D6] bg-[#E7F8F0] text-[#10B981]">
               <FiHeart size={16} />
             </div>
             <div>
@@ -362,8 +358,8 @@ const UpdatePreferences = ({ setSelectedMenu }: UpdatePreferencesProps) => {
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3 rounded-2xl border border-[#FBDADD] bg-gradient-to-br from-[#FFF6F6] to-white p-4">
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#FEE2E2] text-[#EF4444]">
+          <div className="flex items-start gap-3 rounded-2xl border border-[#FBDADD] bg-gradient-to-br from-[#FFF6F6] to-white p-4 shadow-[0_6px_20px_rgba(239,68,68,0.06)]">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-[#FBCACA] bg-[#FEEDED] text-[#EF4444]">
               <FiSlash size={16} />
             </div>
             <div>
@@ -379,16 +375,16 @@ const UpdatePreferences = ({ setSelectedMenu }: UpdatePreferencesProps) => {
         </div>
 
         {/* Filter bar */}
-        <div className="mb-5 flex flex-col gap-3 rounded-2xl bg-[#F7F7FD] p-2 md:flex-row md:items-center md:justify-between">
+        <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-[#F1EFFD] bg-[#F8F7FF] p-2 md:flex-row md:items-center md:justify-between">
           <div className="flex gap-1 overflow-x-auto">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveTab(cat)}
-                className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] font-medium transition-colors
+                className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] font-medium transition-colors cursor-pointer
                   ${
                     activeTab === cat
-                      ? "bg-white text-[#0F172A] shadow-sm"
+                      ? "bg-white text-[#0F172A] font-semibold shadow-sm"
                       : "text-[#4B5563] hover:bg-white/60"
                   }`}
               >
@@ -403,11 +399,11 @@ const UpdatePreferences = ({ setSelectedMenu }: UpdatePreferencesProps) => {
             />
             <input
               type="text"
-              placeholder="Search produce (e.g. Corn, Ginger)"
+              placeholder="Search produce"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search products"
-              className="w-full rounded-full border border-[#E4E3F3] bg-white py-2 pl-9 pr-8 text-[12px] text-[#0F172A] outline-none placeholder:text-[#9CA3AF]"
+              className="w-full rounded-full border border-[#E4E1F5] bg-white py-2 pl-9 pr-8 text-[12px] text-[#0F172A] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#FF6232]"
             />
             {searchQuery && (
               <FiX
@@ -437,13 +433,13 @@ const UpdatePreferences = ({ setSelectedMenu }: UpdatePreferencesProps) => {
               return (
                 <div
                   key={item.displayName}
-                  className="flex items-center justify-between rounded-xl border border-[#E4E3F3] bg-white px-4 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-[#E4E1F5] bg-white px-4 py-2.5 shadow-[0_4px_14px_rgba(62,32,109,0.05)] transition hover:border-[#D6D1F0]"
                 >
                   <div className="flex min-w-0 items-center gap-4">
                     <img
                       src={item.image}
                       alt={item.displayName}
-                      className="h-10 w-10 flex-shrink-0 object-contain"
+                      className="h-10 w-12 flex-shrink-0 object-contain"
                       onError={(e) => {
                         e.currentTarget.src = "/images/fallback.png";
                       }}
@@ -489,7 +485,7 @@ const UpdatePreferences = ({ setSelectedMenu }: UpdatePreferencesProps) => {
               onClick={handleSave}
               disabled={!hasChanges || saving}
               aria-label="Save preferences"
-              className={`mt-8 flex items-center gap-2 rounded-full bg-[#FF6B35] px-8 py-3 text-[14px] font-semibold text-white transition-opacity
+              className={`mt-8 flex items-center gap-2 rounded-full bg-[#FF6232] px-8 py-3 text-[14px] font-semibold text-white shadow-[0_6px_16px_rgba(255,98,50,0.28)] transition-opacity
                 ${
                   hasChanges && !saving
                     ? "cursor-pointer hover:opacity-90"

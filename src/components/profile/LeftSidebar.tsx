@@ -37,7 +37,6 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
   setSelectedMenu,
   onComplaintIconClick,
 }) => {
-  const [excludeSubmenuOpen, setExcludeSubmenuOpen] = useState(false);
   const [complaintSubmenuOpen, setComplaintSubmenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
   const router = useRouter();
@@ -64,7 +63,6 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const handleComplaintClick = () => {
     const nextState = !complaintSubmenuOpen;
     setComplaintSubmenuOpen(nextState);
-    setExcludeSubmenuOpen(false);
     if (
       nextState &&
       !["reportComplaint", "ComplaintHistory"].includes(selectedMenu)
@@ -74,20 +72,9 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
     onComplaintIconClick(nextState);
   };
 
-  const handleExcludeClick = () => {
-    const nextState = !excludeSubmenuOpen;
-    setExcludeSubmenuOpen(nextState);
-    setComplaintSubmenuOpen(false);
-    if (nextState && !["ViewMyList", "AddMoreItems"].includes(selectedMenu)) {
-      setSelectedMenu("ViewMyList");
-    }
-    onComplaintIconClick(nextState);
-  };
-
   const handleSubMenuClick = (menu: string) => {
     setSelectedMenu(menu);
     if (!isDesktop) {
-      setExcludeSubmenuOpen(false);
       setComplaintSubmenuOpen(false);
       onComplaintIconClick(false);
     }
@@ -95,7 +82,6 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
   const handleMenuClick = (menu: string) => {
     setSelectedMenu(menu);
-    setExcludeSubmenuOpen(false);
     setComplaintSubmenuOpen(false);
     onComplaintIconClick(false);
   };
@@ -196,28 +182,11 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
         {/* Package Preferences (Item Preferences) - hidden for Wholesale */}
         {buyerType !== "Wholesale" && (
-          <li className="relative">
-            <div onClick={handleExcludeClick} className={rowClass(isExcludeSectionActive)}>
+          <li onClick={() => handleMenuClick("AddMoreItems")}>
+            <div className={rowClass(isExcludeSectionActive)}>
               <FaShoppingBag className={iconClass(isExcludeSectionActive)} />
               <span className={labelClass}>Package Preferences</span>
             </div>
-
-            {excludeSubmenuOpen && (
-              <div className={subWrapClass}>
-                <div
-                  onClick={() => handleSubMenuClick("ViewMyList")}
-                  className={subRowClass(isActive("ViewMyList"))}
-                >
-                  View My Preferences
-                </div>
-                <div
-                  onClick={() => handleSubMenuClick("AddMoreItems")}
-                  className={subRowClass(isActive("AddMoreItems"), true)}
-                >
-                  Update My Preferences
-                </div>
-              </div>
-            )}
           </li>
         )}
 

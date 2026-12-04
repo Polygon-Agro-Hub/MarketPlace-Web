@@ -54,9 +54,7 @@ export default function AccountPage() {
           {selectedMenu === "ViewMyList" && (
             <ViewMyList setSelectedMenu={setSelectedMenu} />
           )}
-          {selectedMenu === "AddMoreItems" && (
-            <AddMoreItems setSelectedMenu={setSelectedMenu} />
-          )}
+          {selectedMenu === "AddMoreItems" && <AddMoreItems />}
           {selectedMenu === "deleteAccount" && (
             <DeleteAccount
               onBack={() => setSelectedMenu("personalDetails")}
