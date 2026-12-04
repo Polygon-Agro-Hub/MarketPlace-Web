@@ -18,33 +18,25 @@ const GuestLoginPopup = ({
   if (!isOpen || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed top-0 left-0 w-full h-full bg-black/50 flex items-center justify-center z-[9999]">
-      <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4 relative">
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 cursor-pointer"
-          aria-label="Close login prompt"
-        >
-          <svg
-            className="w-6 h-6"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 px-3 py-6"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="guest-login-title"
+        className="w-full max-w-[600px] rounded-[26px] bg-white px-6 py-12 text-center sm:px-12 sm:pb-[50px] sm:pt-16"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="mb-9">
+          <h2
+            id="guest-login-title"
+            className="mb-6 text-[26px] font-normal leading-tight text-black"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
-        <div className="text-center mb-6">
-          <h2 className="text-xl font-bold text-[#000000] mb-4">
-            Welcome, Guest! <span className="text-3xl">👋</span>
+            Welcome, Guest! <span className="text-2xl">👋🏻</span>
           </h2>
-          <p className="text-[#8492A3] text-base leading-relaxed">
+          <p className="text-[21px] leading-8 text-[#8492A3]">
             We&apos;re excited to have you here!
             <br />
             To unlock the best experience,
@@ -52,18 +44,18 @@ const GuestLoginPopup = ({
             please log in or create a new account.
           </p>
         </div>
-        <div className="flex justify-center space-x-4">
+        <div className="flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-7">
           <button
             type="button"
             onClick={onRegister}
-            className="py-3 px-6 max-w-32 flex-1 rounded-2xl bg-[#EDE1FF] text-[#3E206D] text-sm sm:text-base font-semibold hover:bg-[#DCC7FF] transition-colors cursor-pointer"
+            className="h-14 w-full max-w-[148px] rounded-full bg-[#FFF0ED] text-[21px] font-medium text-[#FF5635] shadow-[0_3px_5px_rgba(0,0,0,0.16)] transition-colors hover:bg-[#FFE5DF] cursor-pointer"
           >
             Register
           </button>
           <button
             type="button"
             onClick={onLogin}
-            className="py-3 px-6 max-w-32 flex-1 rounded-2xl bg-[#3E206D] text-white font-semibold hover:bg-[#2D1A4F] text-sm sm:text-base transition-colors cursor-pointer"
+            className="h-14 w-full max-w-[148px] rounded-full bg-[#FF5635] text-[21px] font-medium text-white shadow-[0_3px_5px_rgba(0,0,0,0.16)] transition-colors hover:bg-[#F24E2C] cursor-pointer"
           >
             Login
           </button>
