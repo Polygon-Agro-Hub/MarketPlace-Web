@@ -7,7 +7,7 @@ import {
   resetAndSearch,
   clearSearch,
 } from "@/store/slices/searchSlice";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, useRef } from "react";
 import Loading from "@/components/loadings/loading";
 import PackageSlider from "@/components/home/PackageSlider";
 import AdditionalInformation from "@/components/home/AdditionalInformation";
@@ -19,7 +19,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { X } from "lucide-react";
-import { useRef } from "react";
 import animationData from "../../public/noResults.json";
 
 interface Package {
@@ -73,9 +72,11 @@ function HomeContent() {
   const [data, setData] = useState<{ message: string } | null>(null);
   const [productData, setProductData] = useState<Package[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isSearchLoading, setIsSearchLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("fruits");
   const [localSearchInput, setLocalSearchInput] = useState("");
+  const activeSearchRequests = useRef(0);
 
   const router = useRouter();
 
@@ -168,6 +169,12 @@ function HomeContent() {
 
   // FIXED: Better API call handling
   async function fetchAllPackages(search?: string) {
+    const isSearchRequest = Boolean(search?.trim());
+    if (isSearchRequest) {
+      activeSearchRequests.current += 1;
+      setIsSearchLoading(true);
+    }
+
     try {
       // IMPORTANT: Handle undefined/empty search properly
       const searchParam = search && search.trim() ? search.trim() : undefined;
@@ -187,6 +194,11 @@ function HomeContent() {
       setError("Failed to fetch packages");
       setProductData([]);
       dispatch(setPackageResults(false));
+    } finally {
+      if (isSearchRequest) {
+        activeSearchRequests.current -= 1;
+        setIsSearchLoading(activeSearchRequests.current > 0);
+      }
     }
   }
 
@@ -467,7 +479,18 @@ function HomeContent() {
           </div>
 
           <div className={`flex-1 ${isSearchActive ? "mt-6" : "mt-0"}`}>
-            {isSearchActive && !hasPackageResults && !hasCategoryResults ? (
+            {isSearchActive && isSearchLoading ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex flex-col items-center justify-center gap-3 py-16"
+              >
+                <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-[#3E206D]" />
+                <p className="text-sm text-[#46536a]">
+                  Searching for &quot;{searchTerm}&quot;...
+                </p>
+              </div>
+            ) : isSearchActive && !hasPackageResults && !hasCategoryResults ? (
               <NoSearchResults />
             ) : (
               <div className="space-y-6">
