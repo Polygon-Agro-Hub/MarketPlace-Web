@@ -51,15 +51,22 @@ const CATEGORIES = [
   "Spices",
 ];
 
+/** Maximum number of items a user can mark as "Exclude" */
+const MAX_EXCLUDED_ITEMS = 5;
+const EXCLUDE_LIMIT_MESSAGE = `You can exclude a maximum of ${MAX_EXCLUDED_ITEMS} items. Remove one to exclude another.`;
+
 /* ── Segmented Include / Exclude control ── */
 const SegmentedToggle = ({
   value,
   onChange,
   name,
+  excludeLocked = false,
 }: {
   value: Preference;
   onChange: (v: Preference) => void;
   name: string;
+  /** True when the exclude limit is reached and this item isn't excluded yet */
+  excludeLocked?: boolean;
 }) => (
   <div className="flex items-center rounded-xl border border-[#E4E1F5] bg-[#F8F7FF] p-[3px] flex-shrink-0">
     <button
@@ -77,11 +84,15 @@ const SegmentedToggle = ({
     <button
       onClick={() => onChange(value === "exclude" ? "none" : "exclude")}
       aria-label={`Exclude ${name}`}
-      className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer
+      aria-disabled={excludeLocked}
+      title={excludeLocked ? EXCLUDE_LIMIT_MESSAGE : undefined}
+      className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors
         ${
           value === "exclude"
-            ? "bg-[#EF4444] text-white shadow-sm"
-            : "text-[#374151] hover:bg-white"
+            ? "bg-[#EF4444] text-white shadow-sm cursor-pointer"
+            : excludeLocked
+              ? "text-[#9CA3AF] opacity-60 cursor-not-allowed"
+              : "text-[#374151] hover:bg-white cursor-pointer"
         }`}
     >
       <FiX size={11} /> Exclude
@@ -105,6 +116,14 @@ const UpdatePreferences = () => {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeTab, setActiveTab] = useState("All Produce");
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [limitMessage, setLimitMessage] = useState<string | null>(null);
+
+  // Hide the "max excluded" notice after a few seconds
+  useEffect(() => {
+    if (!limitMessage) return;
+    const t = setTimeout(() => setLimitMessage(null), 4000);
+    return () => clearTimeout(t);
+  }, [limitMessage]);
 
   // Debounce the search box so we don't hit the API on every keystroke
   useEffect(() => {
@@ -221,8 +240,27 @@ const UpdatePreferences = () => {
     };
   }, [authToken, baseline, activeTab, debouncedSearch]);
 
+  // Total excluded = items loaded so far that are toggled "exclude"
+  // + saved exclusions that haven't been loaded into the list yet (other tabs/searches)
+  const loadedNames = new Set(items.map((i) => i.displayName));
+  const excludedCount =
+    items.filter((i) => i.excludeToggle === "exclude").length +
+    (baseline
+      ? Array.from(baseline.excluded).filter((n) => !loadedNames.has(n)).length
+      : 0);
+  const isExcludeLimitReached = excludedCount >= MAX_EXCLUDED_ITEMS;
+
   // One control holds all three states, so choosing one clears the other
   const setPreference = (displayName: string, value: Preference) => {
+    if (value === "exclude") {
+      const current = items.find((i) => i.displayName === displayName);
+      const alreadyExcluded = current?.excludeToggle === "exclude";
+      if (!alreadyExcluded && isExcludeLimitReached) {
+        setLimitMessage(EXCLUDE_LIMIT_MESSAGE);
+        return;
+      }
+    }
+    setLimitMessage(null);
     setItems((prev) =>
       prev.map((item) =>
         item.displayName !== displayName
@@ -238,6 +276,14 @@ const UpdatePreferences = () => {
 
   const handleSave = async () => {
     if (!authToken) return;
+    // Safety net: never save more than the allowed number of exclusions
+    const addsExclusions = items.some(
+      (i) => i.excludeToggle === "exclude" && i.excludeOriginal !== "exclude",
+    );
+    if (addsExclusions && excludedCount > MAX_EXCLUDED_ITEMS) {
+      setLimitMessage(EXCLUDE_LIMIT_MESSAGE);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -370,6 +416,15 @@ const UpdatePreferences = () => {
                 Please mark any items you&apos;re allergic to or prefer not to
                 have as &ldquo;Exclude.&rdquo;
               </p>
+              <p
+                className={`mt-1.5 inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+                  isExcludeLimitReached
+                    ? "bg-[#FEE2E2] text-[#DC2626]"
+                    : "bg-[#F8F7FF] text-[#4B5563]"
+                }`}
+              >
+                Excluded: {excludedCount}/{MAX_EXCLUDED_ITEMS}
+              </p>
             </div>
           </div>
         </div>
@@ -420,6 +475,17 @@ const UpdatePreferences = () => {
           <p className="mb-3 text-center text-sm text-red-500">{error}</p>
         )}
 
+        {/* Exclude limit notice */}
+        {limitMessage && (
+          <div
+            role="alert"
+            className="mb-3 flex items-center gap-2 rounded-xl border border-[#FBCACA] bg-[#FFF6F6] px-4 py-2.5 text-[13px] font-medium text-[#DC2626]"
+          >
+            <FiSlash size={14} className="flex-shrink-0" />
+            {limitMessage}
+          </div>
+        )}
+
         {/* Items grid */}
         {!loading && filteredItems.length > 0 && (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -451,6 +517,7 @@ const UpdatePreferences = () => {
                   <SegmentedToggle
                     value={value}
                     name={item.displayName}
+                    excludeLocked={isExcludeLimitReached && value !== "exclude"}
                     onChange={(v) => setPreference(item.displayName, v)}
                   />
                 </div>
