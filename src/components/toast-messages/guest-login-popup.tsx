@@ -2,6 +2,7 @@
 
 import { createPortal } from "react-dom";
 import { useState } from "react";
+import { X } from "lucide-react";
 import MainLoginComponent from "@/components/main-login-component/MainLoginComponent";
 
 type GuestLoginPopupProps = {
@@ -33,9 +34,17 @@ const GuestLoginPopup = ({ isOpen, onClose }: GuestLoginPopupProps) => {
               role="dialog"
               aria-modal="true"
               aria-labelledby="guest-login-title"
-              className="w-full max-w-[600px] rounded-[26px] bg-white px-6 py-12 text-center sm:px-12 sm:pb-[50px] sm:pt-16"
+              className="relative w-full max-w-[600px] rounded-[26px] bg-white px-6 py-12 text-center sm:px-12 sm:pb-[50px] sm:pt-16"
               onClick={(event) => event.stopPropagation()}
             >
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close login prompt"
+                className="absolute right-4 top-4 rounded-full p-2 text-[#8492A3] transition-colors hover:bg-[#F5F5F5] hover:text-black"
+              >
+                <X size={22} />
+              </button>
               <div className="mb-9">
                 <h2
                   id="guest-login-title"
