@@ -479,7 +479,7 @@ useEffect(() => {
       <div className="bg-[#171d27] px-4 py-2 text-white md:px-7">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 text-[11px] md:justify-start md:text-sm">
           <span className="flex items-center gap-2 whitespace-nowrap">
-            <span className="text-emerald-400" aria-hidden="true">●</span>
+            <span className="text-[#FBBF24]" aria-hidden="true">●</span>
             <span>Call us for any query or help</span>
           </span>
           <a
@@ -495,7 +495,7 @@ useEffect(() => {
       <header className="bg-white px-3 py-3 shadow-sm md:px-5 md:py-4">
         {/* min-h-12 keeps the header the same height before and after login
             (the profile pill is 48px); sticky bars below rely on a fixed top offset */}
-        <div className="mx-auto flex min-h-12 max-w-[1600px] items-center gap-3 md:gap-6">
+        <div className="relative mx-auto flex min-h-12 max-w-[1600px] items-center gap-3 md:gap-6">
           <Link href={homeUrl} className="shrink-0">
             <Image
               src={glogo}
@@ -517,7 +517,7 @@ useEffect(() => {
           )}
 
           {!isMobile && (
-            <div className="mx-auto hidden min-w-0 w-full max-w-2xl flex-1 md:block">
+            <div className="mx-auto hidden min-w-0 w-full max-w-[480px] flex-1 md:block lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[min(38vw,480px)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:flex-none">
               <form onSubmit={handleSearchSubmit}>
                 <div className="relative">
                   <input
@@ -536,7 +536,7 @@ useEffect(() => {
                     <button
                       type="button"
                       onClick={handleResetSearch}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#3E206D]"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-[#3E206D]"
                       aria-label="Clear search"
                     >
                       <X size={16} />
@@ -626,7 +626,7 @@ useEffect(() => {
                 <button
                   type="button"
                   onClick={handleResetSearch}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#3E206D]"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-[#3E206D]"
                   aria-label="Clear search"
                 >
                   <X size={16} />
@@ -882,7 +882,7 @@ useEffect(() => {
                     <button
                       type="button"
                       onClick={handleResetSearch}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#3E206D] hover:opacity-70 transition-opacity"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-[#3E206D] hover:opacity-70 transition-opacity"
                     >
                       <X size={16} className="cursor-pointer" />
                     </button>

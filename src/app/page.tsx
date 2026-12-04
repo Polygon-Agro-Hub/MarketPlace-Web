@@ -7,7 +7,7 @@ import {
   resetAndSearch,
   clearSearch,
 } from "@/store/slices/searchSlice";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, useRef } from "react";
 import Loading from "@/components/loadings/loading";
 import PackageSlider from "@/components/home/PackageSlider";
 import AdditionalInformation from "@/components/home/AdditionalInformation";
@@ -19,8 +19,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { X } from "lucide-react";
-import { useRef } from "react";
 import animationData from "../../public/noResults.json";
+import Loader from "@/components/loader-spinner/Loader";
 
 interface Package {
   id: number;
@@ -73,9 +73,11 @@ function HomeContent() {
   const [data, setData] = useState<{ message: string } | null>(null);
   const [productData, setProductData] = useState<Package[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isSearchLoading, setIsSearchLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("fruits");
   const [localSearchInput, setLocalSearchInput] = useState("");
+  const activeSearchRequests = useRef(0);
 
   const router = useRouter();
 
@@ -168,6 +170,12 @@ function HomeContent() {
 
   // FIXED: Better API call handling
   async function fetchAllPackages(search?: string) {
+    const isSearchRequest = Boolean(search?.trim());
+    if (isSearchRequest) {
+      activeSearchRequests.current += 1;
+      setIsSearchLoading(true);
+    }
+
     try {
       // IMPORTANT: Handle undefined/empty search properly
       const searchParam = search && search.trim() ? search.trim() : undefined;
@@ -187,12 +195,13 @@ function HomeContent() {
       setError("Failed to fetch packages");
       setProductData([]);
       dispatch(setPackageResults(false));
+    } finally {
+      if (isSearchRequest) {
+        activeSearchRequests.current -= 1;
+        setIsSearchLoading(activeSearchRequests.current > 0);
+      }
     }
   }
-
-  const handleShowLoginPopup = () => {
-    router.push("/signin");
-  };
 
   const NoSearchResults = () => {
     const animationContainer = useRef<HTMLDivElement>(null);
@@ -419,6 +428,7 @@ function HomeContent() {
 
   return (
     <>
+      <Loader isVisible={isSearchLoading} portal />
       <Suspense fallback={<SearchParamsLoader />}>
         <SearchParamsHandler onSearchFromUrl={handleSearchFromUrl} />
       </Suspense>
@@ -480,10 +490,7 @@ function HomeContent() {
                     <div className="text-red-500 text-center py-4">{error}</div>
                   ) : (
                     <div className="w-full px-4 sm:px-6 lg:px-8">
-                      <PackageSlider
-                        productData={productData}
-                        onShowLoginPopup={handleShowLoginPopup}
-                      />
+                      <PackageSlider productData={productData} />
                     </div>
                   ))}
 
