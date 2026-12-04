@@ -185,10 +185,10 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </div>
         </li>
 
-        {/* Order History - display only (no function yet) */}
-        <li>
-          <div className={rowClass(false)}>
-            <FaHistory className={iconClass(false)} />
+        {/* Order History */}
+        <li onClick={() => handleMenuClick("orderHistory")}>
+          <div className={rowClass(isActive("orderHistory"))}>
+            <FaHistory className={iconClass(isActive("orderHistory"))} />
             <span className={labelClass}>Order History</span>
           </div>
         </li>

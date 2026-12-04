@@ -492,7 +492,7 @@ const UpdatePreferences = () => {
                     : "cursor-not-allowed opacity-50"
                 }`}
             >
-              {saving ? "Saving..." : "Save"}
+              {saving ? "Updating..." : "Update My Preferences"}
               {!saving && <span aria-hidden>→</span>}
             </button>
           </div>

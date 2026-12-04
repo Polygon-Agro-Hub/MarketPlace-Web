@@ -301,6 +301,8 @@ useEffect(() => {
     return user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
   };
   const homeUrl = getHomeUrl();
+  // The section-links bar only belongs on the retail / wholesale home pages
+  const isHomePage = pathname === "/" || pathname === "/wholesale/home";
 
   const handleSectionNavigation = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -491,7 +493,9 @@ useEffect(() => {
       </div>
 
       <header className="bg-white px-3 py-3 shadow-sm md:px-5 md:py-4">
-        <div className="mx-auto flex max-w-[1600px] items-center gap-3 md:gap-6">
+        {/* min-h-12 keeps the header the same height before and after login
+            (the profile pill is 48px); sticky bars below rely on a fixed top offset */}
+        <div className="mx-auto flex min-h-12 max-w-[1600px] items-center gap-3 md:gap-6">
           <Link href={homeUrl} className="shrink-0">
             <Image
               src={glogo}
@@ -948,6 +952,8 @@ useEffect(() => {
         </div>
       </header>
 
+      {/* Home-page section links (Fresh produce / How it works / ...) — home pages only */}
+      {isHomePage && (
       <nav className="bg-white px-2 md:px-6">
         <div className="mx-auto flex min-h-10 max-w-[1600px] items-center gap-2 overflow-x-auto px-2 text-[11px] font-semibold md:gap-6 md:text-sm">
           <a
@@ -1003,6 +1009,7 @@ useEffect(() => {
         </div>
         <div className="-mx-4 h-[3px] bg-gradient-to-r from-[#F5F5F5] via-[#F5F5F5] to-[#F5F5F5] sm:-mx-6" />
       </nav>
+      )}
 
       {isMobile && isMenuOpen && (
         <div className="relative flex w-full justify-end mobile-menu-container">

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import LeftSidebar from "@/components/profile/LeftSidebar";
 import PersonalDetailsForm from "@/components/profile/PersonalDetailsForm";
 import BillingDetailsForm from "@/components/profile/BillingDetailsForm";
@@ -10,11 +10,23 @@ import AddMoreItems from "@/components/profile/AddMoreItems";
 import DeleteAccount from "@/components/profile/DeleteAccount";
 import { useRouter } from 'next/navigation';
 import CardDetails from "@/components/profile/CardDetails";
+import OrderHistory from "@/components/profile/OrderHistory";
+
+// Tabs that can be opened directly with /account?tab=<key>
+const LINKABLE_TABS = ["orderHistory"];
 
 export default function AccountPage() {
   const [selectedMenu, setSelectedMenu] = useState("personalDetails");
   const [isRightContentVisible, setIsRightContentVisible] = useState(true);
   const router = useRouter();
+
+  // Open a tab from the URL (e.g. /history/order forwards to ?tab=orderHistory)
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab && LINKABLE_TABS.includes(tab)) {
+      setSelectedMenu(tab);
+    }
+  }, []);
 
   const handleComplaintIconClick = (isOpen: boolean) => {
     if (window.innerWidth < 768) {
@@ -50,6 +62,7 @@ export default function AccountPage() {
           {selectedMenu === "reportComplaint" && <ReportComplaintForm />}
           {selectedMenu === "ComplaintHistory" && <ComplaintsHistory />}
           {selectedMenu === "cardDetails" && <CardDetails />}
+          {selectedMenu === "orderHistory" && <OrderHistory />}
           {selectedMenu === "ExcludedItemList" && <ViewMyList />}
           {selectedMenu === "ViewMyList" && (
             <ViewMyList setSelectedMenu={setSelectedMenu} />

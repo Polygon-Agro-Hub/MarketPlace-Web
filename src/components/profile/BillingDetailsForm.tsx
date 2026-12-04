@@ -741,7 +741,7 @@ const BillingDetailsForm = () => {
   ];
 
   const buildingTypeOptions = [
-    { value: "house", label: "House" },
+    { value: "house", label: "House / Industrial Building" },
     { value: "apartment", label: "Apartment" },
   ].filter((o) => !(isWholesale && !selectedAddressId && o.value === "apartment"));
 
@@ -1656,9 +1656,9 @@ const BillingDetailsForm = () => {
               errors={errors}
               options={
                 isWholesale
-                  ? [{ value: "house", label: "House" }]
+                  ? [{ value: "house", label: "House / Industrial Building" }]
                   : [
-                    { value: "house", label: "House" },
+                    { value: "house", label: "House / Industrial Building" },
                     { value: "apartment", label: "Apartment" },
                   ]
               }
