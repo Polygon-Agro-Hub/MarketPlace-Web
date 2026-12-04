@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
+import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -14,6 +15,7 @@ import { getPackageDetails } from "@/services/product-service";
 import { useViewport } from "./hooks/useViewport";
 import SuccessPopup from "../../components/toast-messages/success-message";
 import ErrorPopup from "../../components/toast-messages/error-message";
+import GuestLoginPopup from "@/components/toast-messages/guest-login-popup";
 
 interface Package {
   id: number;
@@ -24,7 +26,6 @@ interface Package {
 
 interface packagesProps {
   productData: Package[];
-  onShowLoginPopup: () => void;
 }
 
 const NextArrow = (props: any) => {
@@ -53,10 +54,8 @@ const PrevArrow = (props: any) => {
   );
 };
 
-const PackageSlider: React.FC<packagesProps> = ({
-  productData,
-  onShowLoginPopup,
-}) => {
+const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
+  const router = useRouter();
   const { isMobile } = useViewport();
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(
     null,
@@ -68,6 +67,7 @@ const PackageSlider: React.FC<packagesProps> = ({
   const [successMessage, setSuccessMessage] = useState("");
   const [showError, setShowError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [showLoginPopup, setShowLoginPopup] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -75,6 +75,20 @@ const PackageSlider: React.FC<packagesProps> = ({
 
   const handlePackageAddToCartStart = () => {
     setShowLoading(true);
+  };
+
+  const handleShowLoginPopup = () => {
+    setShowLoginPopup(true);
+  };
+
+  const handleLoginClick = () => {
+    setShowLoginPopup(false);
+    router.push("/signin");
+  };
+
+  const handleRegisterClick = () => {
+    setShowLoginPopup(false);
+    router.push("/signup");
   };
 
   const handlePackageAddToCartSuccess = (message: string) => {
@@ -313,10 +327,18 @@ const PackageSlider: React.FC<packagesProps> = ({
           onAddToCartError={handlePackageAddToCartError}
           isLoadingDetails={isLoadingDetails}
           errorDetails={errorDetails}
-          onShowLoginPopup={onShowLoginPopup}
+          onShowLoginPopup={handleShowLoginPopup}
         />
       </div>
     </div>
+  );
+  const guestLoginPopup = (
+    <GuestLoginPopup
+      isOpen={showLoginPopup}
+      onClose={() => setShowLoginPopup(false)}
+      onLogin={handleLoginClick}
+      onRegister={handleRegisterClick}
+    />
   );
 
   // If we have very few items, render them without slider
@@ -344,7 +366,7 @@ const PackageSlider: React.FC<packagesProps> = ({
                   onAddToCartSuccess={handlePackageAddToCartSuccess}
                   onAddToCartError={handlePackageAddToCartError}
                   isLoadingDetails={false}
-                  onShowLoginPopup={onShowLoginPopup}
+                  onShowLoginPopup={handleShowLoginPopup}
                 />
               </div>
             </div>
@@ -352,6 +374,7 @@ const PackageSlider: React.FC<packagesProps> = ({
         </div>
 
         {packageDetailsPopup}
+        {guestLoginPopup}
 
         <PurpleLoadingPopup isVisible={showLoading} />
         <SuccessPopup
@@ -398,7 +421,7 @@ const PackageSlider: React.FC<packagesProps> = ({
                     onAddToCartSuccess={handlePackageAddToCartSuccess}
                     onAddToCartError={handlePackageAddToCartError}
                     isLoadingDetails={false}
-                    onShowLoginPopup={onShowLoginPopup}
+                    onShowLoginPopup={handleShowLoginPopup}
                   />
                 </div>
               </div>
@@ -408,6 +431,7 @@ const PackageSlider: React.FC<packagesProps> = ({
       </div>
 
       {packageDetailsPopup}
+      {guestLoginPopup}
 
       <PurpleLoadingPopup isVisible={showLoading} />
 

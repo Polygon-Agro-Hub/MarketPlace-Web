@@ -190,10 +190,6 @@ function HomeContent() {
     }
   }
 
-  const handleShowLoginPopup = () => {
-    router.push("/signin");
-  };
-
   const NoSearchResults = () => {
     const animationContainer = useRef<HTMLDivElement>(null);
     const isLoadedRef = useRef(false);
@@ -480,10 +476,7 @@ function HomeContent() {
                     <div className="text-red-500 text-center py-4">{error}</div>
                   ) : (
                     <div className="w-full px-4 sm:px-6 lg:px-8">
-                      <PackageSlider
-                        productData={productData}
-                        onShowLoginPopup={handleShowLoginPopup}
-                      />
+                      <PackageSlider productData={productData} />
                     </div>
                   ))}
 
