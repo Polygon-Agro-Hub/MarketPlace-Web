@@ -477,7 +477,7 @@ useEffect(() => {
       <div className="bg-[#171d27] px-4 py-2 text-white md:px-7">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 text-[11px] md:justify-start md:text-sm">
           <span className="flex items-center gap-2 whitespace-nowrap">
-            <span className="text-emerald-400" aria-hidden="true">●</span>
+            <span className="text-[#FBBF24]" aria-hidden="true">●</span>
             <span>Call us for any query or help</span>
           </span>
           <a
