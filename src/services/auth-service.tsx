@@ -250,6 +250,7 @@ interface UpdateProfilePayload {
     companyName?: string;
     companyPhoneCode?: string;
     companyPhone?: string;
+    nic?: string;
   };
   profilePic: File | null;
 }
@@ -658,63 +659,77 @@ export const sendOTP = async (
   }
 };
 
+type SendOtpOptions = {
+  message?: string;
+  source?: string;
+  email?: string;
+  isUpdate?: boolean;      // true = profile update flow, false/undefined = registration
+  isEmailChange?: boolean; // true = `email` is a NEW address the OTP must go to
+  // Current account values, shown as the "Existing ..." line in update emails
+  existingEmail?: string;
+  existingPhoneCode?: string;
+  existingPhoneNumber?: string;
+};
+
+/**
+ * Sends the OTP by email (backend: /auth/send-otp-email), whatever the country code.
+ * Used for foreign numbers, and for email-address changes in the profile.
+ */
+export const sendOTPByEmail = async (
+  phoneNumber: string,
+  countryCode: string,
+  options?: SendOtpOptions,
+): Promise<OTPServiceResponse> => {
+  const emailTarget = options?.email;
+
+  if (!emailTarget) {
+    console.error("❌ No email provided for email OTP");
+    throw new Error(
+      "Email address is required to send OTP for international numbers.",
+    );
+  }
+
+  try {
+    const response = await axios.post("/auth/send-otp-email", {
+      email: emailTarget,
+      phoneNumber: phoneNumber.replace(/\s+/g, ""),
+      phoneCode: countryCode,
+      isUpdate: options?.isUpdate ?? false,
+      isEmailChange: options?.isEmailChange ?? false,
+      existingEmail: options?.existingEmail,
+      existingPhoneCode: options?.existingPhoneCode,
+      existingPhoneNumber: options?.existingPhoneNumber,
+    });
+
+    const resData = response.data;
+
+    if (resData.status && resData.referenceId) {
+      emailOtpReferenceIds.add(resData.referenceId);
+      return { referenceId: resData.referenceId };
+    }
+
+    throw new Error(resData.message || "Failed to send OTP email.");
+  } catch (error: any) {
+    console.error("❌ Email OTP error:", error);
+    console.error("❌ Error response:", error.response?.data);
+    if (error.response) {
+      throw new Error(
+        error.response.data?.message ||
+        `Failed to send OTP email (${error.response.status})`,
+      );
+    }
+    throw new Error(error.message || "Failed to send OTP email");
+  }
+};
+
 export const sendOTPInSignup = async (
   phoneNumber: string,
   countryCode: string,
-  options?: {
-    message?: string;
-    source?: string;
-    email?: string;
-    isUpdate?: boolean;      // true = profile update flow, false/undefined = registration
-    isEmailChange?: boolean; // true = `email` is a NEW address the OTP must go to
-    // Current account values, shown as the "Existing ..." line in update emails
-    existingEmail?: string;
-    existingPhoneCode?: string;
-    existingPhoneNumber?: string;
-  },
+  options?: SendOtpOptions,
 ): Promise<OTPServiceResponse> => {
   // ── Foreign numbers: OTP goes to email ──────────────────────────────────
   if (countryCode !== "+94") {
-    const emailTarget = options?.email;
-
-    if (!emailTarget) {
-      console.error("❌ No email provided for international number");
-      throw new Error(
-        "Email address is required to send OTP for international numbers.",
-      );
-    }
-
-    try {
-      const response = await axios.post("/auth/send-otp-email", {
-        email: emailTarget,
-        phoneNumber: phoneNumber.replace(/\s+/g, ""),
-        phoneCode: countryCode,
-        isUpdate: options?.isUpdate ?? false,
-        isEmailChange: options?.isEmailChange ?? false,
-        existingEmail: options?.existingEmail,
-        existingPhoneCode: options?.existingPhoneCode,
-        existingPhoneNumber: options?.existingPhoneNumber,
-      });
-
-      const resData = response.data;
-
-      if (resData.status && resData.referenceId) {
-        emailOtpReferenceIds.add(resData.referenceId);
-        return { referenceId: resData.referenceId };
-      }
-
-      throw new Error(resData.message || "Failed to send OTP email.");
-    } catch (error: any) {
-      console.error("❌ Email OTP error:", error);
-      console.error("❌ Error response:", error.response?.data);
-      if (error.response) {
-        throw new Error(
-          error.response.data?.message ||
-          `Failed to send OTP email (${error.response.status})`,
-        );
-      }
-      throw new Error(error.message || "Failed to send OTP email");
-    }
+    return sendOTPByEmail(phoneNumber, countryCode, options);
   }
 
   // ── +94 numbers: OTP goes via SMS (flags don't apply here) ──────────────
@@ -943,6 +958,10 @@ export const updateProfile = async (
 
     if (payload.data.companyPhone) {
       formData.append("companyPhone", payload.data.companyPhone);
+    }
+
+    if (payload.data.nic) {
+      formData.append("nic", payload.data.nic);
     }
 
     if (payload.profilePic) {
