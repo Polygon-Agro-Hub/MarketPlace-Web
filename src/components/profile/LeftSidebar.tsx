@@ -238,7 +238,7 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
         <li onClick={() => handleMenuClick("ComplaintHistory")}>
           <div className={rowClass(isActive("ComplaintHistory"))}>
             <FaTrash className={iconClass(isActive("ComplaintHistory"))} />
-            <span className={labelClass}>View Complaint Historyt</span>
+            <span className={labelClass}>View Complaint History</span>
           </div>
         </li>
 
