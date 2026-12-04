@@ -7,7 +7,13 @@ import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useRouter } from "next/navigation";
 import { RootState } from "@/store";
-import { ArrowRight, Check, Clock, Package, ShoppingBag } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Clock,
+  Package,
+  ShoppingBag,
+} from "lucide-react";
 import Image from "next/image";
 
 interface Slide {
@@ -48,9 +54,56 @@ const TopBanner: React.FC = () => {
 
   useEffect(() => {
     document.body.style.margin = "0";
-    getBannerDetails();
+    let cancelled = false;
+
+    const loadBanners = async () => {
+      try {
+        setLoading(true);
+        const data = await getRetaildBanners();
+        if (cancelled) return;
+
+        let formattedSlides: Slide[] = (
+          Array.isArray(data?.slides) ? data.slides : []
+        )
+          .filter(
+            (slide: any) =>
+              slide &&
+              typeof slide.image === "string" &&
+              slide.image.trim().length > 0,
+          )
+          .map((slide: any) => ({
+            id: slide.id,
+            imageUrl: slide.image,
+            details: slide.details,
+            type: slide.type,
+            indexId: slide.indexId,
+          }));
+
+        if (buyerType) {
+          formattedSlides = formattedSlides.filter(
+            (slide) => slide.type === buyerType,
+          );
+        }
+
+        formattedSlides.sort((a, b) => a.indexId - b.indexId);
+        setCurrentIndex(0);
+        setSlides(formattedSlides);
+        setError(null);
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Error fetching banners:", err);
+        setCurrentIndex(0);
+        setSlides([]);
+        setError("Failed to load banners");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void loadBanners();
 
     return () => {
+      cancelled = true;
       document.body.style.margin = "";
     };
   }, [buyerType]);
@@ -95,42 +148,6 @@ const TopBanner: React.FC = () => {
     return () => clearInterval(id);
   }, [orderNotification]);
 
-  async function getBannerDetails() {
-    try {
-      setLoading(true);
-      const data = await getRetaildBanners();
-
-      if (data && data.slides) {
-        let formattedSlides = data.slides.map((slide: any) => ({
-          id: slide.id,
-          imageUrl: slide.image,
-          details: slide.details,
-          type: slide.type,
-          indexId: slide.indexId,
-        }));
-
-        if (buyerType) {
-          formattedSlides = formattedSlides.filter(
-            (slide: Slide) => slide.type === buyerType,
-          );
-        }
-
-        formattedSlides.sort((a: Slide, b: Slide) => a.indexId - b.indexId);
-
-        setSlides(formattedSlides);
-        setError(null);
-      } else {
-        setSlides([]);
-      }
-    } catch (err) {
-      console.error("Error fetching banners:", err);
-      setError("Failed to load banners");
-      setSlides([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
     if (slides.length <= 1) return;
 
@@ -141,25 +158,19 @@ const TopBanner: React.FC = () => {
     return () => clearInterval(interval);
   }, [slides]);
 
-  useEffect(() => {
-    setCurrentIndex(0);
-  }, [slides]);
-
   if (loading) {
     return (
-      <div className="flex justify-center py-8">
-        <div className="animate-pulse">Loading slides...</div>
-      </div>
+      <div className="w-full aspect-[3/2] animate-pulse bg-gray-200 md:aspect-[2/1] lg:aspect-[8/3]" />
     );
   }
 
   if (error) {
-    return <div className="text-red-600 text-center py-4">{error}</div>;
+    return <div className="py-4 text-center text-red-600">{error}</div>;
   }
 
   if (!slides.length) {
     return (
-      <div className="text-center py-4 text-gray-500">
+      <div className="py-4 text-center text-gray-500">
         {buyerType
           ? `No banners available for ${buyerType} users`
           : "No banners available"}
@@ -167,15 +178,15 @@ const TopBanner: React.FC = () => {
     );
   }
 
-  const currentSlide = slides[currentIndex];
+  const currentSlide = slides[currentIndex] ?? slides[0];
 
   return (
-    <div className="w-full flex flex-col">
-      <div className="relative w-full" style={{ aspectRatio: "8 / 3" }}>
+    <div className="flex w-full flex-col">
+      <div className="relative w-full overflow-hidden">
         <img
           src={currentSlide.imageUrl}
           alt={currentSlide.details || "Slide image"}
-          className="w-full h-full object-fill"
+          className="block h-auto w-full"
           loading="lazy"
           onError={(e) => {
             console.error("Image failed to load:", currentSlide.imageUrl);
@@ -185,10 +196,11 @@ const TopBanner: React.FC = () => {
 
         {orderNotification && showOrderPopup && (
           <div
-            className="absolute top-3 right-3 sm:top-6 sm:right-6 z-10
-                       w-[190px] sm:w-[280px] md:w-[340px] lg:w-[400px]
-                       rounded-2xl sm:rounded-3xl bg-[#1C2536] shadow-xl
-                       p-2.5 sm:p-4"
+            className="absolute top-2 right-2 sm:top-6 sm:right-6 z-10
+           w-[min(210px,calc(100%-1rem))] sm:w-[280px] md:w-[340px] lg:w-[400px]
+           max-w-[calc(100%-1rem)]
+           rounded-2xl sm:rounded-3xl bg-[#1C2536] shadow-xl
+           p-2.5 sm:p-4"
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-2">
@@ -216,7 +228,12 @@ const TopBanner: React.FC = () => {
               aria-hidden="true"
               className="mt-3 hidden items-center gap-3 rounded-xl bg-[#EFE4FF] px-3 py-3 sm:flex"
             >
-              <Image src="/images/delivery_box_parcel.png" alt="Package" width={32} height={32} />
+              <Image
+                src="/images/delivery_box_parcel.png"
+                alt="Package"
+                width={32}
+                height={32}
+              />
 
               <div className="relative flex flex-1 items-start">
                 {/* connecting line */}
@@ -274,22 +291,22 @@ const TopBanner: React.FC = () => {
         )}
       </div>
 
-      {slides.length > 1 && (
-        <div className="flex justify-center mt-3 sm:mt-4 space-x-2">
+      {/* {slides.length > 1 && (
+        <div className="flex h-5 items-center justify-center gap-2 mt-2 sm:mt-3">
           {slides.map((slide, idx) => (
             <button
               key={slide.id}
               onClick={() => setCurrentIndex(idx)}
               className={`rounded-full transition-all duration-200 ${
                 idx === currentIndex
-                  ? "bg-[#3E206D] w-3 h-3 sm:w-4 sm:h-4"
-                  : "bg-gray-300 hover:bg-gray-400 w-2 h-2 sm:w-3 sm:h-3"
+                  ? "bg-[#3E206D] w-2.5 h-2.5 sm:w-3 sm:h-3"
+                  : "bg-gray-300 hover:bg-gray-400 w-2 h-2 sm:w-2.5 sm:h-2.5"
               }`}
               aria-label={`Go to slide ${idx + 1}`}
             />
           ))}
         </div>
-      )}
+      )} */}
     </div>
   );
 };

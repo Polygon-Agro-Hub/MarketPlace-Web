@@ -21,7 +21,7 @@ export default function MainLayout({
   return (
     <>
       {isHeaderLoaded ? <Header /> : <HeaderSkeleton />}
-      <main className="pt-20 md:pt-[126px]">{children}</main>
+      <main className="pt-[90px] md:pt-[150px]">{children}</main>
       <Footer />
     </>
   )
