@@ -141,7 +141,7 @@ const DeleteAccount: React.FC<DeleteAccountProps> = ({
 
             <div className="px-6 py-4">
                 {/* Go back */}
-                <button
+                {/* <button
                     type="button"
                     onClick={onBack}
                     disabled={deleted}
@@ -149,7 +149,7 @@ const DeleteAccount: React.FC<DeleteAccountProps> = ({
                 >
                     <FaAngleLeft className="text-[12px]" />
                     <span className="underline">Go Back</span>
-                </button>
+                </button> */}
 
                 {/* Icon */}
                 <div className="flex flex-col items-center mt-4">
@@ -237,7 +237,7 @@ const DeleteAccount: React.FC<DeleteAccountProps> = ({
                                 <button
                                     type="button"
                                     onClick={handleClearBalance}
-                                    className="bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[16px] font-medium rounded-[6px] px-6 py-[10px] shadow-md cursor-pointer"
+                                    className="bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[16px] font-medium rounded-[100px] px-6 py-[10px] shadow-md cursor-pointer"
                                 >
                                     Clear Negative Credit Balance
                                 </button>
@@ -283,7 +283,7 @@ const DeleteAccount: React.FC<DeleteAccountProps> = ({
                                     type="button"
                                     onClick={onBack}
                                     disabled={submitting || deleted}
-                                    className="bg-[#F1F2F4] text-[#6B7280] text-[16px] rounded-[6px] px-6 py-[10px] shadow-sm cursor-pointer hover:bg-[#E5E7EB] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="bg-[#F1F2F4] text-[#6B7280] text-[16px] rounded-3xl px-6 py-[10px] shadow-sm cursor-pointer hover:bg-[#E5E7EB] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     Cancel
                                 </button>
@@ -291,8 +291,8 @@ const DeleteAccount: React.FC<DeleteAccountProps> = ({
                                     type="button"
                                     onClick={handleDelete}
                                     disabled={!isMatch || submitting || deleted}
-                                    className={`text-white text-[16px] font-medium rounded-[6px] px-8 py-[10px] cursor-pointer transition-colors ${isMatch && !submitting && !deleted
-                                            ? "bg-[#DC2626] hover:bg-[#B91C1C] cursor-pointer"
+                                    className={`text-white text-[16px] font-medium rounded-3xl px-8 py-[10px] cursor-pointer transition-colors ${isMatch && !submitting && !deleted
+                                            ? "bg-[#FF6338] hover:bg-[#B91C1C] cursor-pointer"
                                             : "bg-[#A8A8A8] cursor-not-allowed"
                                         }`}
                                 >

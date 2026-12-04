@@ -184,7 +184,7 @@ const ComplaintsHistory = () => {
   }, [loadComplaints]);
 
   return (
-    <div className="relative min-h-screen bg-[#F9FAFB] py-6 px-4 sm:px-6">
+    <div className="relative min-h-screen py-6 px-4 sm:px-6">
       <Loader isVisible={loading || filterLoading} />
 
       <div className="w-full max-w-5xl mx-auto">
