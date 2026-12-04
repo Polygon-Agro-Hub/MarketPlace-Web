@@ -13,7 +13,10 @@ import {
 import { FaLocationDot } from "react-icons/fa6";
 import { FiLogOut } from "react-icons/fi";
 import { useRouter } from "next/navigation";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
+import { createPortal } from "react-dom";
+import { logout } from "@/store/slices/authSlice";
+import { clearCart } from "@/store/slices/cartSlice";
 
 interface LeftSidebarProps {
   selectedMenu: string;
@@ -40,6 +43,16 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const [complaintSubmenuOpen, setComplaintSubmenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
   const router = useRouter();
+  const dispatch = useDispatch();
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  // Clear the session + cart, then send the user to the logged-out landing page
+  const confirmLogout = () => {
+    setShowLogoutModal(false);
+    dispatch(logout());
+    dispatch(clearCart());
+    router.replace("/");
+  };
 
   const buyerType = useSelector(
     (state: RootState) => state.auth.user?.buyerType,
@@ -232,13 +245,59 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
         </li>
       </ul>
 
-      {/* Logout - display only (no function yet) */}
+      {/* Logout */}
       <div className="pt-3 border-t border-[#E4E1F5]">
-        <div className="flex items-center justify-center md:justify-start gap-2 w-full px-2 md:px-3 py-2 rounded-[12px] text-[#E4001A] cursor-pointer">
+        <button
+          type="button"
+          onClick={() => setShowLogoutModal(true)}
+          className="flex items-center justify-center md:justify-start gap-2 w-full px-2 md:px-3 py-2 rounded-[12px] text-[#E4001A] hover:bg-[#FFF1F2] transition-colors cursor-pointer"
+          aria-label="Logout"
+        >
           <FiLogOut className="shrink-0 text-[15px]" />
           <span className="hidden md:inline font-medium text-[15px] lg:text-[16px]">Logout</span>
-        </div>
+        </button>
       </div>
+
+      {showLogoutModal &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 px-4"
+            onClick={() => setShowLogoutModal(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="logout-dialog-title"
+              className="w-full max-w-[440px] rounded-[24px] bg-white px-6 py-9 sm:px-10 text-center shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <p
+                id="logout-dialog-title"
+                className="text-[16px] md:text-[18px] font-medium text-[#111827] mb-7"
+              >
+                Are you sure you want to logout?
+              </p>
+              <div className="flex justify-center gap-4 sm:gap-6">
+                <button
+                  type="button"
+                  onClick={() => setShowLogoutModal(false)}
+                  className="min-w-[110px] sm:min-w-[122px] h-[44px] px-6 rounded-full bg-[#97A6BA] text-white text-[14px] md:text-[16px] font-medium shadow-[0_6px_14px_rgba(151,166,186,0.45)] hover:bg-[#8696AB] transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmLogout}
+                  className="min-w-[110px] sm:min-w-[122px] h-[44px] px-6 rounded-full bg-[#E4001A] text-white text-[14px] md:text-[16px] font-medium shadow-[0_6px_14px_rgba(228,0,26,0.3)] hover:bg-[#C70017] transition-colors cursor-pointer"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </aside>
   );
 };

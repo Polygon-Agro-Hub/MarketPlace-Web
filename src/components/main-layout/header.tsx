@@ -567,7 +567,7 @@ useEffect(() => {
             </button>
 
             {isAuthenticated() && (
-              <div className="group relative">
+              <div className="relative">
                 <Link
                   href="/account"
                   className="flex h-10 items-center gap-2 rounded-full border-0 p-0 text-[#171d27] md:h-12 md:border md:py-1 md:pl-1 md:pr-4"
@@ -586,15 +586,6 @@ useEffect(() => {
                     {[user?.firstName, user?.lastName].filter(Boolean).join(" ")}
                   </span>
                 </Link>
-                <div className="invisible absolute right-0 top-full z-[70] pt-2 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                  <Link
-                    href="/logout"
-                    onClick={handleLogout}
-                    className="block min-w-32 rounded-lg border border-[#e5e7eb] bg-white px-4 py-3 text-sm font-medium text-[#171d27] shadow-lg hover:bg-[#f8f8fc]"
-                  >
-                    Logout
-                  </Link>
-                </div>
               </div>
             )}
 
