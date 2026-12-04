@@ -491,7 +491,7 @@ useEffect(() => {
       </div>
 
       <header className="bg-white px-3 py-3 shadow-sm md:px-5 md:py-4">
-        <div className="mx-auto flex max-w-[1600px] items-center gap-3 md:gap-6">
+        <div className="relative mx-auto flex max-w-[1600px] items-center gap-3 md:gap-6">
           <Link href={homeUrl} className="shrink-0">
             <Image
               src={glogo}
@@ -513,7 +513,7 @@ useEffect(() => {
           )}
 
           {!isMobile && (
-            <div className="mx-auto hidden min-w-0 w-full max-w-2xl flex-1 md:block">
+            <div className="mx-auto hidden min-w-0 w-full max-w-[480px] flex-1 md:block lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[min(38vw,480px)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:flex-none">
               <form onSubmit={handleSearchSubmit}>
                 <div className="relative">
                   <input
