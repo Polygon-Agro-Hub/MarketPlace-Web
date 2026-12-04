@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import NextImage from "next/image";
 import { RootState } from "@/store";
 import Loader from "@/components/loader-spinner/Loader";
-import Logo from "../../../../public/POLYGON LOGO26.png";
+import Logo from "../../../../public/images/POLYGON LOGO26.png";
 import { getPostInvoice } from "@/services/retail-order-service";
 import {
   PostInvoiceData,
