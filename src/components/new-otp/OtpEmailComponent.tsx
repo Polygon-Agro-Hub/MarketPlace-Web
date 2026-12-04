@@ -15,12 +15,12 @@ import {
   Truck,
 } from "lucide-react";
 import { verifyResetOtp } from "@/services/auth-service";
-import { Roboto } from "next/font/google";
+// import { Roboto } from "next/font/google";
 
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
+// const roboto = Roboto({
+//   subsets: ["latin"],
+//   weight: ["400", "500", "700"],
+// });
 
 const OTP_LENGTH = 5;
 
@@ -274,7 +274,7 @@ const OtpEmailComponent: React.FC<OtpEmailComponentProps> = ({
         </div>
 
         {/* ===== Right OTP panel ===== */}
-        <div className="relative order-1 flex shrink-0 flex-col px-5 pt-5 font-[Roboto,Inter,sans-serif] sm:px-8 md:order-2 md:min-h-0 md:min-w-0 md:flex-1 md:shrink md:overflow-y-auto md:pb-8 md:pt-8 lg:px-10">
+        <div className="relative order-1 flex shrink-0 flex-col px-5 pt-5 sm:px-8 md:order-2 md:min-h-0 md:min-w-0 md:flex-1 md:shrink md:overflow-y-auto md:pb-8 md:pt-8 lg:px-10">
           {/* Top bar */}
           <div className="flex items-center justify-between pb-4">
             <button
@@ -300,13 +300,13 @@ const OtpEmailComponent: React.FC<OtpEmailComponentProps> = ({
           {/* OTP form */}
           <div className="flex-1 pb-6 pt-8 md:pb-0">
             <h1
-              className={`${roboto.className} text-[30px] font-[700] leading-tight tracking-tight text-[#111827] md:text-[34px]`}
+              className={`text-[30px] font-[700] leading-tight tracking-tight text-[#111827] md:text-[34px]`}
             >
               Verify your email address
             </h1>
 
             <p
-              className={`${roboto.className} mt-3 text-[14px] text-[#4B5563] md:text-base`}
+              className={`mt-3 text-[14px] text-[#4B5563] md:text-base`}
             >
               We&apos;ve sent a 5-digit OTP via <strong>Email</strong> to:
             </p>

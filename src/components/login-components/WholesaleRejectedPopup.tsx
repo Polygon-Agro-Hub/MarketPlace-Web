@@ -12,12 +12,12 @@ import {
 } from "lucide-react";
 import { resubmitWholesaleBr, WholesaleStatusInfo } from "@/services/auth-service";
 import { formatReviewDate } from "./wholesaleUtils";
-import { Roboto } from "next/font/google";
+// import { Roboto } from "next/font/google";
 
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
+// const roboto = Roboto({
+//   subsets: ["latin"],
+//   weight: ["400", "500", "700"],
+// });
 
 const BR_ALLOWED_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const BR_MAX_SIZE = 10 * 1024 * 1024;
@@ -124,12 +124,12 @@ export default function WholesaleRejectedPopup({
           </div>
 
           <h3
-            className={`${roboto.className} mt-6 text-center text-[24px] font-bold text-[#111827]`}
+            className={`mt-6 text-center text-[24px] font-bold text-[#111827]`}
           >
             Verification Unsuccessful!
           </h3>
           <p
-            className={`${roboto.className} mt-3 text-center text-[14px] leading-relaxed text-slate-600`}
+            className={`mt-3 text-center text-[14px] leading-relaxed text-slate-600`}
           >
             Your wholesale account application could not be approved due to
             issues found with the submitted documentation. Please review the
@@ -140,12 +140,12 @@ export default function WholesaleRejectedPopup({
           <div className="mt-6 space-y-4 rounded-2xl border border-[#E4DFF7] bg-white p-5">
             <div className="flex items-center justify-between">
               <span
-                className={`${roboto.className} text-[12px] font-medium text-slate-600`}
+                className={`text-[12px] font-medium text-slate-600`}
               >
                 Review Status
               </span>
               <span
-                className={`${roboto.className} flex items-center gap-2 rounded-full border border-[#FF6232] bg-white px-3 py-1 text-[12px] font-semibold text-[#FF6232]`}
+                className={`flex items-center gap-2 rounded-full border border-[#FF6232] bg-white px-3 py-1 text-[12px] font-semibold text-[#FF6232]`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#FF6232]" />
                 Action Required
@@ -153,24 +153,24 @@ export default function WholesaleRejectedPopup({
             </div>
             <div className="flex items-center justify-between">
               <span
-                className={`${roboto.className} text-[12px] font-medium text-slate-600`}
+                className={`text-[12px] font-medium text-slate-600`}
               >
                 Reviewed Date
               </span>
               <span
-                className={`${roboto.className} text-[12px] font-semibold text-black`}
+                className={`text-[12px] font-semibold text-black`}
               >
                 {formatReviewDate(info.reviewedAt)}
               </span>
             </div>
             <div className="flex items-center justify-between gap-4">
               <span
-                className={`${roboto.className} flex-shrink-0 text-[12px] font-medium text-slate-600`}
+                className={`flex-shrink-0 text-[12px] font-medium text-slate-600`}
               >
                 Submitted Document
               </span>
               <span
-                className={`${roboto.className} flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-[#15896B]`}
+                className={`flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-[#15896B]`}
               >
                 <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
                 <span className="truncate">
@@ -183,7 +183,7 @@ export default function WholesaleRejectedPopup({
           {/* Upload card */}
           <div className="mt-4 rounded-2xl border border-[#E4DFF7] bg-white p-5">
             <span
-              className={`${roboto.className} block text-[13px] font-medium uppercase tracking-wide text-[#111827]`}
+              className={`block text-[13px] font-medium uppercase tracking-wide text-[#111827]`}
             >
               Business Registration (BR)
             </span>
@@ -219,13 +219,13 @@ export default function WholesaleRejectedPopup({
                   <Upload className="h-5 w-5 text-[#FF6232]" />
                 </span>
                 <span
-                  className={`${roboto.className} mt-1 text-[14px] text-slate-700`}
+                  className={`mt-1 text-[14px] text-slate-700`}
                 >
                   <span className="font-bold text-[#FF6232]">Click to browse</span>{" "}
                   or drag and drop
                 </span>
                 <span
-                  className={`${roboto.className} text-[12px] text-slate-600`}
+                  className={`text-[12px] text-slate-600`}
                 >
                   Supported formats: JPG, PNG, or PDF (Max 10MB)
                 </span>
@@ -254,12 +254,12 @@ export default function WholesaleRejectedPopup({
 
                 <div className="min-w-0 flex-1">
                   <p
-                    className={`${roboto.className} truncate text-[14px] font-bold text-[#111827]`}
+                    className={`truncate text-[14px] font-bold text-[#111827]`}
                   >
                     {file.name}
                   </p>
                   <span
-                    className={`${roboto.className} text-[12px] text-slate-500`}
+                    className={`text-[12px] text-slate-500`}
                   >
                     {(file.size / (1024 * 1024)).toFixed(1)} MB •{" "}
                     {file.type === "application/pdf"
@@ -281,7 +281,7 @@ export default function WholesaleRejectedPopup({
             )}
 
             {error && (
-              <p className={`${roboto.className} mt-3 text-[12px] text-red-600`}>
+              <p className={`mt-3 text-[12px] text-red-600`}>
                 {error}
               </p>
             )}
@@ -291,7 +291,7 @@ export default function WholesaleRejectedPopup({
             type="button"
             onClick={handleResubmit}
             disabled={!canSubmit}
-            className={`${roboto.className} mt-5 flex w-full items-center justify-center gap-2 rounded-full py-4 text-xl font-semibold transition-colors ${
+            className={`mt-5 flex w-full items-center justify-center gap-2 rounded-full py-4 text-xl font-semibold transition-colors ${
               canSubmit
                 ? "cursor-pointer bg-[#FF6232] text-white hover:bg-[#e8561f]"
                 : "cursor-not-allowed bg-[#E5E7EB] text-[#94A3B8]"

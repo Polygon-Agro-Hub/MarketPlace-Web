@@ -12,7 +12,7 @@ import {
   ShoppingBag,
   Truck,
 } from "lucide-react";
-import { Roboto } from "next/font/google";
+// import { Roboto } from "next/font/google";
 import {
   sendResetEmail,
   sendOTP,
@@ -24,10 +24,10 @@ import OtpMainComponent from "@/components/new-otp/OtpMainComponent";
 import OtpEmailComponent from "@/components/new-otp/OtpEmailComponent";
 import ResetPassword from "@/components/new-forgot-password/ResetPassword";
 
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
+// const roboto = Roboto({
+//   subsets: ["latin"],
+//   weight: ["400", "500", "700"],
+// });
 
 const COUNTRIES = [
   { code: "LK", dialCode: "+94", name: "Sri Lanka" },
@@ -44,9 +44,9 @@ const FEATURES = [
   { id: 3, label: "Follow your next delivery", Icon: Truck },
 ];
 
-const inputBase = `${roboto.className} h-[52px] w-full rounded-full border bg-[#FAF9FF] px-6 text-[15px] text-[#111827] outline-none transition placeholder:text-[#6B7280] focus:border-[#FF6232] focus:ring-4 focus:ring-[#FF6232]/20 disabled:opacity-60`;
+const inputBase = `h-[52px] w-full rounded-full border bg-[#FAF9FF] px-6 text-[15px] text-[#111827] outline-none transition placeholder:text-[#6B7280] focus:border-[#FF6232] focus:ring-4 focus:ring-[#FF6232]/20 disabled:opacity-60`;
 
-const labelClass = `${roboto.className} mb-2 block text-[13px] font-semibold text-[#111827]`;
+const labelClass = `mb-2 block text-[13px] font-semibold text-[#111827]`;
 
 interface NewForgotPasswordProps {
   /** Called by "Back to Log in". Defaults to routing to /signin. */
@@ -430,7 +430,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
             <button
               type="button"
               onClick={handleBack}
-              className={`${roboto.className} inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#4B5563] transition hover:text-[#111827] focus:outline-none md:text-base`}
+              className={`inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#4B5563] transition hover:text-[#111827] focus:outline-none md:text-base`}
             >
               <ArrowLeft size={18} />
               Back to Log in
@@ -450,13 +450,13 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
           {/* Form (rounded bordered card on mobile) */}
           <div className="mt-4 rounded-[28px] border border-[#DDD6FE] p-5 md:mt-0 md:flex-1 md:rounded-none md:border-0 md:p-0 md:pt-6">
             <h1
-              className={`${roboto.className} text-[26px] font-bold leading-tight tracking-tight text-[#111827] md:text-[34px]`}
+              className={`text-[26px] font-bold leading-tight tracking-tight text-[#111827] md:text-[34px]`}
             >
               Let&apos;s get you back in.
             </h1>
 
             <p
-              className={`${roboto.className} mt-2 text-[14px] text-[#4B5563] md:text-base`}
+              className={`mt-2 text-[14px] text-[#4B5563] md:text-base`}
             >
               Forgotten passwords happen. We&apos;ll help you get started again
               in seconds.
@@ -464,7 +464,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
 
             {/* Recovery method toggle */}
             <p
-              className={`${roboto.className} mb-2 mt-5 text-[14px] font-medium text-[#4B5563]`}
+              className={`mb-2 mt-5 text-[14px] font-medium text-[#4B5563]`}
             >
               Choose Recovery Method
             </p>
@@ -477,7 +477,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
                 role="tab"
                 aria-selected={resetMethod === "email"}
                 onClick={() => setResetMethod("email")}
-                className={`${roboto.className} flex h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full text-[15px] font-medium transition-colors ${
+                className={`flex h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full text-[15px] font-medium transition-colors ${
                   resetMethod === "email"
                     ? "bg-[#111827] font-bold text-white"
                     : "text-[#4B5563]"
@@ -499,7 +499,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
                 role="tab"
                 aria-selected={resetMethod === "sms"}
                 onClick={() => setResetMethod("sms")}
-                className={`${roboto.className} flex h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full text-[15px] font-medium transition-colors ${
+                className={`flex h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full text-[15px] font-medium transition-colors ${
                   resetMethod === "sms"
                     ? "bg-[#111827] font-bold text-white"
                     : "text-[#4B5563]"
@@ -535,7 +535,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
                   />
                   {emailError && (
                     <p
-                      className={`${roboto.className} mt-2 px-4 text-[12px] text-red-500`}
+                      className={`mt-2 px-4 text-[12px] text-red-500`}
                     >
                       {emailError}
                     </p>
@@ -561,7 +561,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
                   />
                   {phoneError && (
                     <p
-                      className={`${roboto.className} mt-2 px-4 text-[12px] text-red-500`}
+                      className={`mt-2 px-4 text-[12px] text-red-500`}
                     >
                       {phoneError}
                     </p>
@@ -569,7 +569,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
                 </>
               )}
               <p
-                className={`${roboto.className} mt-2 px-4 text-[12px] text-[#6B7280]`}
+                className={`mt-2 px-4 text-[12px] text-[#6B7280]`}
               >
                 {resetMethod === "email"
                   ? "Use the email associated with your account."
@@ -581,7 +581,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
             <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#FF6232]/50 bg-[#FFF5F2] px-4 py-3">
               <span className="mt-[7px] h-2 w-2 flex-shrink-0 rounded-full bg-[#FF6232]" />
               <p
-                className={`${roboto.className} text-[13px] leading-relaxed text-[#111827]`}
+                className={`text-[13px] leading-relaxed text-[#111827]`}
               >
                 We&apos;ll send an OTP to verify your identity and reset your
                 password.
@@ -593,7 +593,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
               type="button"
               onClick={handleReset}
               disabled={buttonDisabled}
-              className={`${roboto.className} mt-5 flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6232] text-[16px] font-semibold text-white shadow-[0_8px_20px_rgba(255,98,50,0.3)] transition-all hover:bg-[#e8561f] disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-[#94A3B8] disabled:shadow-none md:h-[56px] md:text-[17px]`}
+              className={`mt-5 flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6232] text-[16px] font-semibold text-white shadow-[0_8px_20px_rgba(255,98,50,0.3)] transition-all hover:bg-[#e8561f] disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-[#94A3B8] disabled:shadow-none md:h-[56px] md:text-[17px]`}
             >
               {buttonText}
               {showArrow && <ArrowRight size={18} />}

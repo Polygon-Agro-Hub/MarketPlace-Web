@@ -3,17 +3,17 @@ import React from "react";
 import { Hourglass, CheckCircle2, ShieldCheck } from "lucide-react";
 import { WholesaleStatusInfo } from "@/services/auth-service";
 import { formatReviewDate } from "./wholesaleUtils";
-import { Plus_Jakarta_Sans, Roboto } from "next/font/google";
+// import { Plus_Jakarta_Sans, Roboto } from "next/font/google";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
+// const jakarta = Plus_Jakarta_Sans({
+//   subsets: ["latin"],
+//   weight: ["400", "500", "600", "700", "800"],
+// });
 
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
+// const roboto = Roboto({
+//   subsets: ["latin"],
+//   weight: ["400", "500", "700"],
+// });
 
 interface Props {
   isOpen: boolean;
@@ -68,12 +68,12 @@ export default function WholesalePendingPopup({
         </div>
 
         <h3
-          className={`${roboto.className} mt-8 text-center text-[24px] font-bold text-[#111827]`}
+          className={`mt-8 text-center text-[24px] font-bold text-[#111827]`}
         >
           Wholesale Verification Pending
         </h3>
         <p
-          className={`${roboto.className} mt-3 text-center text-[14px] leading-relaxed text-slate-600`}
+          className={`mt-3 text-center text-[14px] leading-relaxed text-slate-600`}
         >
           Your wholesale account registration and business documents are
           currently being verified by our team. This process typically takes
@@ -83,12 +83,12 @@ export default function WholesalePendingPopup({
         <div className="mt-8 space-y-4 rounded-2xl border border-[#E4DFF7] bg-white p-5">
           <div className="flex items-center justify-between">
             <span
-              className={`${roboto.className} text-[12px] font-medium text-slate-600`}
+              className={`text-[12px] font-medium text-slate-600`}
             >
               Review Status
             </span>
             <span
-              className={`${roboto.className} flex items-center gap-2 rounded-full border border-[#FF6232] bg-white px-3 py-1 text-[12px] font-semibold text-[#FF6232]`}
+              className={`flex items-center gap-2 rounded-full border border-[#FF6232] bg-white px-3 py-1 text-[12px] font-semibold text-[#FF6232]`}
             >
               <span className="h-2 w-2 rounded-full bg-[#FF6232]" />
               Pending Approval
@@ -96,24 +96,24 @@ export default function WholesalePendingPopup({
           </div>
           <div className="flex items-center justify-between">
             <span
-              className={`${roboto.className} text-[12px] font-medium text-slate-600`}
+              className={`text-[12px] font-medium text-slate-600`}
             >
               Submitted Date
             </span>
             <span
-              className={`${roboto.className} text-[12px] font-semibold text-black`}
+              className={`text-[12px] font-semibold text-black`}
             >
               {formatReviewDate(info.submittedAt)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <span
-              className={`${roboto.className} flex-shrink-0 text-[12px] font-medium text-slate-600`}
+              className={`flex-shrink-0 text-[12px] font-medium text-slate-600`}
             >
               Submitted Document
             </span>
             <span
-              className={`${roboto.className} flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-[#15896B]`}
+              className={`flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-[#15896B]`}
             >
               <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
               <span className="truncate">
@@ -126,7 +126,7 @@ export default function WholesalePendingPopup({
         <button
           type="button"
           onClick={onClose}
-          className="${roboto.className} mt-6 w-full cursor-pointer rounded-full bg-[#FF6232] py-4 text-[20px] font-semibold text-white transition-colors hover:bg-[#e8561f]"
+          className="mt-6 w-full cursor-pointer rounded-full bg-[#FF6232] py-4 text-[20px] font-semibold text-white transition-colors hover:bg-[#e8561f]"
         >
           Got it, check back later
         </button>
