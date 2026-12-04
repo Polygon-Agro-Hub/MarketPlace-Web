@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { FaAngleDown } from 'react-icons/fa';
 import { RootState } from '@/store';
@@ -8,7 +8,9 @@ import { fetchComplaints } from '@/services/auth-service';
 import EmptyComplaints from '../complaints/No-complaint';
 import Select, { ActionMeta, SingleValue } from 'react-select';
 import Loader from '@/components/loader-spinner/Loader';
-
+import { Mail, X } from 'lucide-react';
+import ReportComplaintForm from './reportComplaint';
+// 👇 Import your form component
 
 interface Complaint {
   id: string;
@@ -25,11 +27,10 @@ interface Complaint {
   replyTime?: string | null;
 }
 
-// Define filter options for react-select
 const filterOptions = [
-  { value: 'This Month', label: 'This Month' },
-  { value: 'Last Month', label: 'Last Month' },
-  { value: 'Last 3 Months', label: 'Last 3 Months' },
+  { value: 'This Month', label: 'This month' },
+  { value: 'Last Month', label: 'Last month' },
+  { value: 'Last 3 Months', label: 'Last 3 months' },
   { value: 'All', label: 'All' },
 ];
 
@@ -40,6 +41,9 @@ const ComplaintsHistory = () => {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState('This Month');
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
+
+  // 👇 New state for the report complaint popup
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   const { token, user } = useSelector((state: RootState) => state.auth);
   const userId = user?.id;
@@ -53,7 +57,7 @@ const ComplaintsHistory = () => {
 
     const getComplaints = async () => {
       const startTime = Date.now();
-      const minimumLoadTime = 2500; // 2.5 seconds minimum loader time
+      const minimumLoadTime = 2500;
 
       try {
         setLoading(true);
@@ -76,13 +80,9 @@ const ComplaintsHistory = () => {
     getComplaints();
   }, [userId, token]);
 
-
   useEffect(() => {
     if (selectedComplaint) {
-      window.scrollTo({
-        top: 0,
-        behavior: 'smooth',
-      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [selectedComplaint]);
 
@@ -125,14 +125,14 @@ const ComplaintsHistory = () => {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
-      timeZone: 'Asia/Colombo'
+      timeZone: 'Asia/Colombo',
     });
 
     const formattedTime = date.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: true,
-      timeZone: 'Asia/Colombo'
+      timeZone: 'Asia/Colombo',
     });
 
     return `${formattedDate} at ${formattedTime}`;
@@ -140,7 +140,7 @@ const ComplaintsHistory = () => {
 
   const handleFilterChange = (
     newValue: SingleValue<{ value: string; label: string }>,
-    actionMeta: ActionMeta<{ value: string; label: string }>
+    _actionMeta: ActionMeta<{ value: string; label: string }>
   ): void => {
     if (newValue) {
       setFilterLoading(true);
@@ -152,199 +152,265 @@ const ComplaintsHistory = () => {
     }
   };
 
+  const loadComplaints = useCallback(async () => {
+    if (!userId || !token) {
+      setError('Please log in to view complaints');
+      setLoading(false);
+      return;
+    }
+
+    const startTime = Date.now();
+    const minimumLoadTime = 2500;
+
+    try {
+      setLoading(true);
+      const fetchedComplaints = await fetchComplaints({ userId, token });
+      setComplaints(fetchedComplaints);
+      setError(null);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+      setError(errorMessage);
+    } finally {
+      const elapsedTime = Date.now() - startTime;
+      const remainingTime = Math.max(0, minimumLoadTime - elapsedTime);
+      setTimeout(() => {
+        setLoading(false);
+      }, remainingTime);
+    }
+  }, [userId, token]);
+
+  useEffect(() => {
+    loadComplaints();
+  }, [loadComplaints]);
 
   return (
-    <div className="relative z-10 px-4 sm:px-6 min-h-screen bg-white blur-effect py-4">
+    <div className="relative min-h-screen bg-[#F9FAFB] py-6 px-4 sm:px-6">
       <Loader isVisible={loading || filterLoading} />
-      <div
-        className={`relative z-10 ${selectedComplaint ? 'bg-white' : 'bg-white'
-          } blur-effect`}
-      >
-        <h2 className="font-medium text-[14px] text-base md:text-[17.5px]">
-          Complaints History
-        </h2>
-        <p className="text-[12px] md:text-[16px] text-[#626D76] mb-3">
-          A complaint will be visible once the complaint status is closed.
-        </p>
-        <div className="border-t border-[#BDBDBD] mb-4 sm:mb-6 mt-2" />
 
-        {/* Reply Modal Inside First Div */}
-        {selectedComplaint && (
-          <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60">
-            <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-[560px] mt-36">
-              <div className="flex flex-col items-center">
-                <img
-                  src="/icons/reply.png"
-                  alt="Reply Icon"
-                  className="w-8 h-8 mb-2"
-                />
-                <h3 className="text-lg font-semibold mb-4">Reply for your complaint</h3>
+      <div className="w-full max-w-5xl mx-auto">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+          <h2 className="font-semibold text-xl md:text-2xl text-gray-900">Complaints</h2>
 
-                {/* Scrollable content area — fixed height, scrolls if content overflows */}
-                <div className="w-full border border-gray-300 rounded-md p-4 mb-4 max-h-60 overflow-y-auto">
-                  <p className="text-sm mb-2">
-                    Dear {selectedComplaint.customerName || 'Customer'},
-                  </p>
-                  <p className="text-sm mb-4 whitespace-pre-wrap">
-                    {selectedComplaint.reply || 'No reply available yet.'}
-                  </p>
-                  <p className="text-sm">Sincerely,</p>
-                  <p className="text-sm">Polygon Customer Support Team</p>
-                  <p className="text-sm">
-                    {formatReplyTime(selectedComplaint.replyTime)}
-                  </p>
-                </div>
+          {/* 👇 Added onClick to open the modal */}
+          <button
+            onClick={() => setIsReportModalOpen(true)}
+            className="flex items-center gap-2 bg-[#FF5722] hover:bg-[#E64A19] text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
+          >
+            <span className="text-lg leading-none">+</span> Report a New Complaint
+          </button>
+        </div>
 
-                <button
-                  onClick={handleGoBack}
-                  className="w-24 h-9 text-sm text-gray-700 rounded-lg cursor-pointer hover:bg-gray-300"
-                  style={{ backgroundColor: '#F3F4F7' }}
-                >
-                  Go Back
-                </button>
-              </div>
-            </div>
+        {/* Filter Row */}
+        <div className="flex flex-row justify-between items-center mb-6 rounded-xl px-2">
+          <div className="text-sm md:text-base font-semibold text-gray-900">
+            All ({String(filteredComplaints.length).padStart(2, '0')})
           </div>
-        )}
 
-        <div className="w-full max-w-7xl mx-auto relative">
-          <div className="relative z-25">
-            <div className="flex flex-row justify-between items-center mb-4 sm:mb-6">
-              <div className="text-[14px] text-base md:text-[18px] font-bold">
-                All ({String(filteredComplaints.length).padStart(2, '0')})
-              </div>
-              <div className="relative w-[140px] sm:w-[144px]">
-                <Select
-                  instanceId="complaints-history-filter"
-                  options={filterOptions}
-                  value={filterOptions.find((option) => option.value === filter)}
-                  onChange={handleFilterChange}
-                  className="text-xs sm:text-sm text-black"
-                  isSearchable={false}
-                  styles={{
-                    control: (base) => ({
-                      ...base,
-                      border: '1px solid #CECECE',
-                      borderRadius: '0.25rem',
-                      height: '36px',
-                      backgroundColor: '#F3F3F3',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      textAlign: 'center',
+          <div className="relative w-[130px] sm:w-[150px]">
+            <Select
+              instanceId="complaints-history-filter"
+              options={filterOptions}
+              value={filterOptions.find((option) => option.value === filter)}
+              onChange={handleFilterChange}
+              className="text-sm text-black"
+              isSearchable={false}
+              menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
+              menuPosition="fixed"
+              styles={{
+                control: (base) => ({
+                  ...base,
+                  border: 'none',
+                  borderRadius: '9999px',
+                  minHeight: '36px',
+                  backgroundColor: '#F3F4F6',
+                  cursor: 'pointer',
+                  boxShadow: 'none',
+                  padding: '0 8px',
+                  ':hover': { backgroundColor: '#E5E7EB' },
+                }),
+                option: (base, { isFocused }) => ({
+                  ...base,
+                  cursor: 'pointer',
+                  backgroundColor: isFocused ? '#F3F4F6' : 'white',
+                  color: '#374151',
+                  padding: '8px 12px',
+                }),
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({
+                  ...base,
+                  marginTop: '4px',
+                  borderRadius: '12px',
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                  zIndex: 9999,
+                  overflow: 'hidden',
+                }),
+                singleValue: (base) => ({
+                  ...base,
+                  color: '#374151',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                }),
+                dropdownIndicator: (base) => ({
+                  ...base,
+                  color: '#6B7280',
+                  padding: '0 4px',
+                }),
+                valueContainer: (base) => ({
+                  ...base,
+                  padding: '0 4px',
+                  justifyContent: 'center',
+                }),
+                indicatorsContainer: (base) => ({
+                  ...base,
+                  paddingRight: '4px',
+                }),
+              }}
+              components={{
+                DropdownIndicator: () => <FaAngleDown className="text-[#6B7280] text-sm" />,
+                IndicatorSeparator: () => null,
+              }}
+            />
+          </div>
+        </div>
 
-                      paddingRight: '1.5rem',
-                      boxShadow: 'none',
-                      ':hover': {
-                        borderColor: '#3E206D',
-                        backgroundColor: '#F3F4F6',
-                      },
-                    }),
-                    option: (base, { isFocused }) => ({
-                      ...base,
-                      cursor: 'pointer',
-                      backgroundColor: isFocused ? '#F3F4F6' : 'white',
-                      color: '#000000',
-                      textAlign: 'center',
-                      padding: '8px 12px',
-                    }),
-                    menu: (base) => ({
-                      ...base,
-                      marginTop: '0',
-                      borderRadius: '0.25rem',
-                      textAlign: 'center',
-                      width: '100%',
-                    }),
-                    singleValue: (base) => ({
-                      ...base,
-                      textAlign: 'center',
-                      width: '100%',
-                      color: '#000000',
-                    }),
-                    dropdownIndicator: (base) => ({
-                      ...base,
-                      color: '#6B7280',
-                      paddingRight: '8px',
-                    }),
-                  }}
-                  components={{
-                    DropdownIndicator: () => (
-                      <FaAngleDown className="text-[#6B7280] text-xs sm:text-sm" />
-                    ),
-                    IndicatorSeparator: () => null,
-                  }}
-                />
-              </div>
-            </div>
+        {/* Complaints List */}
+        <div>
+          {loading && <div className="text-center text-sm text-[#626D76]">Loading complaints...</div>}
+          {!loading && !filterLoading && error && (
+            <div className="text-center text-sm text-red-600">Error: {error}</div>
+          )}
+          {!loading && !filterLoading && !error && filteredComplaints.length === 0 && (
+            <EmptyComplaints />
+          )}
 
-            {loading && <div className="text-center text-sm text-[#626D76]">Loading complaints...</div>}
-            {!loading && !filterLoading && error && <div className="text-center text-sm text-red-600">Error: {error}</div>}
-            {!loading && !filterLoading && !error && filteredComplaints.length === 0 && <EmptyComplaints />}
-            {!loading && !filterLoading && !error && filteredComplaints.length > 0 && (
-              <div className="space-y-4">
-                {filteredComplaints.map((complaint) => (
-                  <div key={complaint.id} className="border border-[#CECECE] rounded-lg p-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                      <div className="flex flex-col items-start">
-                        <div className="text-[12px] md:text-[16px] text-[#626D76] font-medium">Complaint ID:</div>
-                        <div className="text-[12px] md:text-[16px]">#{complaint.id}</div>
+          {!loading && !filterLoading && !error && filteredComplaints.length > 0 && (
+            <div className="space-y-5">
+              {filteredComplaints.map((complaint) => (
+                <div
+                  key={complaint.id}
+                  className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-sm"
+                >
+                  <div className="flex flex-col lg:flex-row justify-between items-start gap-4 mb-4">
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-4 w-full lg:w-auto">
+                      <div className="flex flex-col">
+                        <span className="text-[13px] text-[#9CA3AF] mb-1">Complaint ID:</span>
+                        <span className="text-[14px] font-semibold text-gray-900">#{complaint.id}</span>
                       </div>
-                      <div className="flex flex-col items-start">
-                        <div className="text-[12px] md:text-[16px] text-[#626D76] font-medium">Category:</div>
-                        <div className="text-[12px] md:text-[16px] break-all max-w-full">{complaint.category}</div>
+                      <div className="flex flex-col">
+                        <span className="text-[13px] text-[#9CA3AF] mb-1">Category:</span>
+                        <span className="text-[14px] font-medium text-gray-800">{complaint.category}</span>
                       </div>
-                      <div className="flex flex-col items-start">
-                        <div className="text-[12px] md:text-[16px] text-[#626D76] font-medium">Date:</div>
-                        <div className="text-[12px] md:text-[16px]">{complaint.date}</div>
-                      </div>
-                      <div className="flex flex-col justify-center sm:items-center">
-                        <div className="flex items-center">
-                          <span
-                            className={`min-w-[80px] sm:min-w-[120px] text-center px-2 py-1 rounded-full text-[12px] md:text-[16px] ${complaint.status === 'Closed'
-                              ? 'bg-[#EDE1FF] text-[#3E206D]'
-                              : complaint.status === 'Opened'
-                                ? 'bg-[#CFE1FF] text-[#3B82F6]'
-                                : 'bg-gray-200 text-gray-800'
-                              }`}
-                          >
-                            {complaint.status || 'Unknown'}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex flex-col justify-center sm:items-center">
-                        {complaint.status === 'Closed' && (
-                          <button
-                            onClick={() => handleViewReply(complaint)}
-                            className="w-20 sm:w-28 h-8 sm:h-9 text-[12px] md:text-[16px] rounded-lg text-white cursor-pointer bg-[#3E206D] hover:bg-[#341a5a]"
-                          >
-                            View Reply
-                          </button>
-                        )}
+                      <div className="flex flex-col">
+                        <span className="text-[13px] text-[#9CA3AF] mb-1">Date:</span>
+                        <span className="text-[14px] font-medium text-gray-800">{complaint.date}</span>
                       </div>
                     </div>
-                    <div className="border-t border-[#BDBDBD] w-full my-3 sm:my-4" />
-                    <p className="text-[12px] md:text-[16px] text-[#626D76] mb-3">{complaint.description}</p>
-                    <div className="flex gap-2 flex-wrap">
-                      {complaint.images.length > 0 ? (
-                        complaint.images.map((image, index) => (
-                          <img
-                            key={`${complaint.id}-image-${index}`}
-                            src={image}
-                            alt={`Complaint ${complaint.id} image ${index + 1}`}
-                            className="w-14 sm:w-16 h-14 sm:h-16 object-cover rounded-md"
-                          />
-                        ))
-                      ) : (
-                        <p className="text-[12px] md:text-[16px] text-[#626D76]"></p>
+
+                    <div className="flex items-center gap-3 self-end lg:self-start mt-2 lg:mt-0">
+                      <span
+                        className={`px-4 py-1.5 rounded-full text-sm font-medium ${complaint.status === 'Closed'
+                            ? 'bg-[#FFEDE5] text-[#FF5722]'
+                            : complaint.status === 'Opened'
+                              ? 'bg-[#E5F0FF] text-[#3B82F6]'
+                              : 'bg-gray-200 text-gray-800'
+                          }`}
+                      >
+                        {complaint.status || 'Unknown'}
+                      </span>
+
+                      {complaint.status === 'Closed' && (
+                        <button
+                          onClick={() => handleViewReply(complaint)}
+                          className="px-4 py-1.5 text-sm rounded-full text-white cursor-pointer bg-[#FF5722] hover:bg-[#E64A19] transition-colors"
+                        >
+                          View Reply
+                        </button>
                       )}
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
+
+                  <p className="text-[14px] text-[#4B5563] leading-relaxed mb-4">
+                    {complaint.description}
+                  </p>
+
+                  <div className="flex gap-3 flex-wrap">
+                    {complaint.images.length > 0 &&
+                      complaint.images.map((image, index) => (
+                        <img
+                          key={`${complaint.id}-image-${index}`}
+                          src={image}
+                          alt={`Complaint ${complaint.id} image ${index + 1}`}
+                          className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-md border border-gray-200"
+                        />
+                      ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Reply Modal */}
+      {selectedComplaint && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+          <div className="bg-white p-6 rounded-xl shadow-lg w-full max-w-[560px]">
+            <div className="flex flex-col items-center">
+              <Mail color="#FF6338" size="26px" />
+              <h3 className="text-lg font-semibold mb-4 text-gray-900">Reply for your complaint</h3>
+
+              <div className="w-full border border-gray-200 bg-gray-50 rounded-lg p-5 mb-6 max-h-[40vh] font-[400] overflow-y-auto">
+                <p className="text-sm text-[#1F2937] mb-3">
+                  Dear {selectedComplaint.customerName || 'Customer'},
+                </p>
+                <p className="text-sm text-[#1F2937] mb-6 whitespace-pre-wrap leading-relaxed">
+                  {selectedComplaint.reply || 'No reply available yet.'}
+                </p>
+                <p className="text-sm text-[#1F2937]">Sincerely,</p>
+                <p className="text-sm text-[#1F2937] font-medium">Polygon Customer Support Team</p>
+                <p className="text-xs text-[#1F2937] mt-2">
+                  {formatReplyTime(selectedComplaint.replyTime)}
+                </p>
+              </div>
+
+              <button
+                onClick={handleGoBack}
+                className="w-28 h-10 text-sm font-medium text-white rounded-2xl cursor-pointer hover:bg-gray-200 transition-colors"
+                style={{ backgroundColor: '#596477' }}
+              >
+                Go Back
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 👇 Report Complaint Modal */}
+      {isReportModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+          <div className="relative bg-white rounded-xl shadow-lg w-full max-w-[600px] max-h-[90vh] overflow-y-auto">
+            {/* Close Button */}
+            <button
+              onClick={() => setIsReportModalOpen(false)}
+              className="absolute top-4 right-4 p-1 rounded-full text-gray-500 hover:bg-gray-100 transition-colors"
+              aria-label="Close"
+            >
+              <X size={20} />
+            </button>
+
+            {/* 👇 Replace with your actual form component.
+                Make sure your form accepts an `onClose` prop to close the popup after submit. */}
+            <ReportComplaintForm
+              onClose={() => setIsReportModalOpen(false)}
+              onSuccess={() => {
+                setIsReportModalOpen(false); // close popup
+                loadComplaints();             // re-fetch backend data
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
