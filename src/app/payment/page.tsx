@@ -1158,9 +1158,13 @@ const Page: React.FC = () => {
                   placeholder="Type Code"
                   value={couponCode}
                   onChange={(e) => {
-                    setCouponCode(e.target.value);
+                    setCouponCode(e.target.value.toUpperCase());
                     if (couponError) setCouponError("");
                   }}
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={25}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !isCouponApplied && !couponValidationLoading) {
                       e.preventDefault();
