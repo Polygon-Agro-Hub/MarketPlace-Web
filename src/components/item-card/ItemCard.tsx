@@ -483,16 +483,6 @@ const ItemCard = ({
     setUnit(selectedUnit);
   };
 
-  const handleLoginClick = () => {
-    setShowLoginPopup(false);
-    router.push("/signin");
-  };
-
-  const handleRegisterClick = () => {
-    setShowLoginPopup(false);
-    router.push("/signup");
-  };
-
   const Tooltip = () => {
     if ((!showTooltip && !isHovering) || !isInCart) return null;
     return (
@@ -996,8 +986,6 @@ const ItemCard = ({
       <GuestLoginPopup
         isOpen={showLoginPopup}
         onClose={() => setShowLoginPopup(false)}
-        onLogin={handleLoginClick}
-        onRegister={handleRegisterClick}
       />
     </div>
   );

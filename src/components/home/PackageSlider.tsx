@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
-import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -55,7 +54,6 @@ const PrevArrow = (props: any) => {
 };
 
 const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
-  const router = useRouter();
   const { isMobile } = useViewport();
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(
     null,
@@ -79,16 +77,6 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
 
   const handleShowLoginPopup = () => {
     setShowLoginPopup(true);
-  };
-
-  const handleLoginClick = () => {
-    setShowLoginPopup(false);
-    router.push("/signin");
-  };
-
-  const handleRegisterClick = () => {
-    setShowLoginPopup(false);
-    router.push("/signup");
   };
 
   const handlePackageAddToCartSuccess = (message: string) => {
@@ -336,8 +324,6 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
     <GuestLoginPopup
       isOpen={showLoginPopup}
       onClose={() => setShowLoginPopup(false)}
-      onLogin={handleLoginClick}
-      onRegister={handleRegisterClick}
     />
   );
 
