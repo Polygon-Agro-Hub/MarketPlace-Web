@@ -204,15 +204,15 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
         )}
 
         {/* Polygon Wallet - display only (no function yet) */}
-        <li>
+        {/* <li>
           <div className={rowClass(false)}>
             <FaWallet className={iconClass(false)} />
             <span className={labelClass}>Polygon Wallet</span>
           </div>
-        </li>
+        </li> */}
 
         {/* Complaints */}
-        <li className="relative">
+        {/* <li className="relative">
           <div onClick={handleComplaintClick} className={rowClass(isComplaintSectionActive)}>
             <FaExclamationTriangle className={iconClass(isComplaintSectionActive)} />
             <span className={labelClass}>Complaints</span>
@@ -234,6 +234,12 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
               </div>
             </div>
           )}
+        </li> */}
+        <li onClick={() => handleMenuClick("ComplaintHistory")}>
+          <div className={rowClass(isActive("ComplaintHistory"))}>
+            <FaTrash className={iconClass(isActive("ComplaintHistory"))} />
+            <span className={labelClass}>View Complaint History</span>
+          </div>
         </li>
 
         {/* Delete Account */}

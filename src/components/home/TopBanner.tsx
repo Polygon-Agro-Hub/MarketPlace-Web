@@ -205,7 +205,7 @@ const TopBanner: React.FC = () => {
             {/* Header */}
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-start gap-2 sm:gap-3">
-                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#A66BFF] sm:mt-1.5 sm:h-3 sm:w-3" />
+                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#FF6338] sm:mt-1.5 sm:h-3 sm:w-3" />
                 <div className="min-w-0">
                   <p className="truncate text-[11px] font-bold text-white sm:text-base md:text-lg">
                     Ready To Confirm
@@ -216,8 +216,8 @@ const TopBanner: React.FC = () => {
                 </div>
               </div>
 
-              <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#EFE4FF] px-1.5 py-0.5 text-[8px] font-medium text-[#1C2536] sm:px-2.5 sm:py-1 sm:text-xs">
-                <span className="flex h-3 w-3 items-center justify-center rounded-full bg-[#3E206D] sm:h-4 sm:w-4">
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#FFF6F4] px-1.5 py-0.5 text-[8px] font-medium text-[#1C2536] sm:px-2.5 sm:py-1 sm:text-xs">
+                <span className="flex h-3 w-3 items-center justify-center rounded-full bg-[#FF6338] sm:h-4 sm:w-4">
                   <Clock className="h-2 w-2 text-white sm:h-2.5 sm:w-2.5" />
                 </span>
                 {formatTimeAgo(orderNotification.visibleSince)}
@@ -226,7 +226,7 @@ const TopBanner: React.FC = () => {
 
             <div
               aria-hidden="true"
-              className="mt-3 hidden items-center gap-3 rounded-xl bg-[#EFE4FF] px-3 py-3 sm:flex"
+              className="mt-3 hidden items-center gap-3 rounded-xl bg-[#FFF6F4] px-3 py-3 sm:flex"
             >
               <Image
                 src="/images/delivery_box_parcel.png"
@@ -240,7 +240,7 @@ const TopBanner: React.FC = () => {
                 <span className="absolute left-[16%] right-[16%] top-3 h-px bg-gray-500" />
 
                 <div className="relative z-10 flex w-1/3 flex-col items-center gap-1">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#3E206D]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FF6338]">
                     <Check className="h-3.5 w-3.5 text-white" strokeWidth={3} />
                   </span>
                   <span className="text-center text-[9px] leading-tight text-gray-700">
@@ -277,8 +277,8 @@ const TopBanner: React.FC = () => {
                   `/order-confirmation?processedOrderId=${orderNotification.processOrderId}`,
                 )
               }
-              className="mt-2 flex w-full cursor-pointer items-center justify-between rounded-xl
-                         bg-gradient-to-r from-[#3E206D] to-[#6D2DC4] px-3 py-2 text-[11px] font-bold
+              className="mt-2 flex w-full cursor-pointer items-center justify-between rounded-[100px]
+                         bg-gradient-to-r from-[#FF6338] to-[#FF914D] px-3 py-2 text-[11px] font-bold
                          text-white transition hover:brightness-110
                          focus:outline-none focus-visible:ring-2 focus-visible:ring-white
                          sm:mt-3 sm:px-5 sm:py-3 sm:text-base md:text-lg"

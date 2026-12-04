@@ -260,7 +260,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
         <button
           type="button"
           onClick={onCancel}
-          className="w-full cursor-pointer shadow-md rounded-lg border border-red-500 bg-white py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+          className="w-full cursor-pointer shadow-md rounded-[100px] border border-red-500 bg-white py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
         >
           Cancel My Order
         </button>
@@ -268,7 +268,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
           type="button"
           onClick={onConfirm}
           disabled={submitting}
-          className="flex w-full cursor-pointer shadow-md items-center justify-center gap-1.5 rounded-lg bg-[#3E206D] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2f1854] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+          className="flex w-full cursor-pointer shadow-md items-center justify-center gap-1.5 rounded-[100px] bg-[#FF6338] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2f1854] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {submitting ? "Processing..." : "Confirm & Accept My Order"}
           {!submitting && <ArrowRight className="h-4 w-4" />}
