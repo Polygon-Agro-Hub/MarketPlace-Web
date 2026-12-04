@@ -20,6 +20,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { X } from "lucide-react";
 import animationData from "../../public/noResults.json";
+import Loader from "@/components/loader-spinner/Loader";
 
 interface Package {
   id: number;
@@ -427,6 +428,7 @@ function HomeContent() {
 
   return (
     <>
+      <Loader isVisible={isSearchLoading} portal />
       <Suspense fallback={<SearchParamsLoader />}>
         <SearchParamsHandler onSearchFromUrl={handleSearchFromUrl} />
       </Suspense>
@@ -479,18 +481,7 @@ function HomeContent() {
           </div>
 
           <div className={`flex-1 ${isSearchActive ? "mt-6" : "mt-0"}`}>
-            {isSearchActive && isSearchLoading ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="flex flex-col items-center justify-center gap-3 py-16"
-              >
-                <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-[#3E206D]" />
-                <p className="text-sm text-[#46536a]">
-                  Searching for &quot;{searchTerm}&quot;...
-                </p>
-              </div>
-            ) : isSearchActive && !hasPackageResults && !hasCategoryResults ? (
+            {isSearchActive && !hasPackageResults && !hasCategoryResults ? (
               <NoSearchResults />
             ) : (
               <div className="space-y-6">
