@@ -389,15 +389,26 @@ export const submitOrderToBackend = async (
       );
 
       const responseData = error.response?.data;
+
       if (responseData?.code === "ITEMS_UNAVAILABLE") {
         const codedError: any = new Error(responseData.error || "Some Items No Longer Available!");
         codedError.code = "ITEMS_UNAVAILABLE";
         throw codedError;
       }
 
+      // Any other coded business error (COUPON_DISABLED, COUPON_EXPIRED, ...):
+      // keep the backend message and code, with no prefix
+      if (responseData?.code) {
+        const codedError: any = new Error(
+          responseData.message || responseData.error || "Order submission failed. Please try again."
+        );
+        codedError.code = responseData.code;
+        throw codedError;
+      }
+
       const errorMessage =
-        error.response?.data?.error ||
-        error.response?.data?.message ||
+        responseData?.error ||
+        responseData?.message ||
         error.message;
       throw new Error(`Order submission failed: ${errorMessage}`);
     }
@@ -657,6 +668,8 @@ export const validateCoupon = async (
   deliveryMethod: string,
 ): Promise<CouponValidationResponse> => {
   try {
+
+
     const response = await axios.post(
       "/retail-order/check-coupon-avalability",
       {
