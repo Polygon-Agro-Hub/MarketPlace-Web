@@ -15,7 +15,7 @@ const LoaderOverlay: React.FC<{ overlayClassName: string }> = ({ overlayClassNam
     data-loader-overlay="true"
     className={`fixed inset-0 z-50 flex items-center justify-center bg-opacity-50 backdrop-blur-sm ${overlayClassName}`}
   >
-    <div className="w-16 h-16 border-4 border-t-[#3E206D] border-gray-200 rounded-full animate-spin"></div>
+    <div className="w-16 h-16 border-4 border-t-[#FF5635] border-gray-200 rounded-full animate-spin"></div>
   </div>
 );
 

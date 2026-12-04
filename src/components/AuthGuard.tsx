@@ -16,7 +16,8 @@ interface AuthGuardProps {
 export default function AuthGuard({ 
   children, 
   requireAuth = true,
-  redirectTo = '/signin' 
+  // '/signin' page no longer exists (login is a modal) — send users to the landing page
+  redirectTo = '/'
 }: AuthGuardProps) {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
