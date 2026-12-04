@@ -277,17 +277,29 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
         </p>
       </div>
 
-      <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl bg-[#897a77] px-5 py-5 text-white sm:flex-row sm:items-center sm:px-7 sm:py-6">
-        <div>
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/80">
+      <div className="relative isolate mb-6 flex min-h-[104px] flex-col justify-center gap-4 overflow-hidden rounded-[14px] bg-[#897a77] px-6 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-7">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 480 104"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[48%] sm:block"
+        >
+          <polygon
+            points="150,0 480,0 480,104 292,104 238,68 336,17"
+            fill="white"
+            fillOpacity="0.1"
+          />
+        </svg>
+        <div className="relative z-10 min-w-0">
+          <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-white/85">
             Everyday, made easier
           </p>
-          <p className="text-xl font-semibold sm:text-2xl">
+          <p className="text-xl font-semibold leading-tight sm:text-2xl">
             One good basket.{" "}
             <span className="font-serif italic">Plenty of good meals.</span>
           </p>
         </div>
-        <p className="max-w-sm text-xs leading-relaxed text-white/90 sm:text-sm">
+        <p className="relative z-10 max-w-sm text-xs leading-relaxed text-white/90 sm:w-[360px] sm:shrink-0 sm:text-[11px]">
           See what&apos;s inside each basket before adding. Pick the mix that
           suits your kitchen, your week and your appetite.
         </p>
