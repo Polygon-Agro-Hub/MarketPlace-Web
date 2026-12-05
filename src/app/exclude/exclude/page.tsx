@@ -22,6 +22,7 @@ import CustomizationItemTile, {
   SelectionAction,
   SelectionStatus,
 } from "@/components/customize-mani-components/CustomizationItemTile";
+import ErrorPopup from "@/components/toast-messages/error-message";
 // import { Roboto } from "next/font/google";
 interface SuggestedItem {
   displayName: string;
@@ -66,6 +67,7 @@ export default function ExcludeItems() {
   const [saving, setSaving] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showExcludeLimitPopup, setShowExcludeLimitPopup] = useState(false);
   const isSearching = searchQuery.trim().length > 0;
 
   const getStatus = (displayName: string): SelectionStatus =>
@@ -165,9 +167,26 @@ export default function ExcludeItems() {
   // ── Selection (one handler for both Include / Exclude) ────────────
   // Clicking the active option clears it; clicking the other option switches.
   const handleSelect = (displayName: string, action: SelectionAction) => {
+    const current = selections[displayName] ?? originals[displayName] ?? "none";
+    const next: SelectionStatus = current === action ? "none" : action;
+
+    if (next === "exclude" && current !== "exclude") {
+      const allNames = new Set([
+        ...Object.keys(originals),
+        ...Object.keys(selections),
+      ]);
+      const excludedCount = [...allNames].filter(
+        (name) => (selections[name] ?? originals[name] ?? "none") === "exclude",
+      ).length;
+
+      if (excludedCount >= 5) {
+        setShowExcludeLimitPopup(true);
+        return;
+      }
+    }
+
+    setError(null);
     setSelections((prev) => {
-      const current = prev[displayName] ?? originals[displayName] ?? "none";
-      const next: SelectionStatus = current === action ? "none" : action;
       return { ...prev, [displayName]: next };
     });
   };
@@ -485,6 +504,12 @@ export default function ExcludeItems() {
       <CustomizationHelpModal
         isOpen={showHelp}
         onClose={() => setShowHelp(false)}
+      />
+      <ErrorPopup
+        isVisible={showExcludeLimitPopup}
+        onClose={() => setShowExcludeLimitPopup(false)}
+        title="Selection Limit Reached"
+        description="You can exclude a maximum of 5 items."
       />
     </div>
   );
