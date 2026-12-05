@@ -119,6 +119,10 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
         (option) => option.value === selectedValue,
     );
 
+    const getFlagUrl = (countryCode: string): string => {
+        return `https://flagcdn.com/24x18/${countryCode.toLowerCase()}.png`;
+    };
+
     return (
         <div className="relative ">
             <button
@@ -147,7 +151,7 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
             </button>
 
             {isOpen && (
-                <div className="absolute left-0 top-full z-50 mt-1 max-h-60 w-[140px] overflow-y-auto rounded-md border border-[#E4E1F5] bg-white shadow-lg">
+                <div className="absolute left-0 top-full z-50 mt-1 max-h-60 w-auto overflow-y-auto rounded-md border border-[#E4E1F5] bg-white shadow-lg">
                     {countryOptions.map((option) => (
                         <button
                             key={option.value}
@@ -161,8 +165,12 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
                                 : "text-gray-900"
                                 }`}
                         >
-                            <span className="whitespace-nowrap text-sm font-medium">
-                                {option.label}
+                            <span className="whitespace-nowrap text-sm font-medium flex flex-row items-center gap-2">
+                                <img
+                                    src={getFlagUrl(option.countryName === "Sri Lanka" ? "LK" : option.countryName === "Vietnam" ? "VN" : option.countryName === "Cambodia" ? "KH" : option.countryName === "Bangladesh" ? "BD" : option.countryName === "India" ? "IN" : option.countryName === "Netherlands" ? "NL" : "" )}
+                                    className="h-[18px] w-[24px] flex-shrink-0 rounded-sm object-cover"
+                                    loading="lazy"
+                                />   {option.label}
                             </span>
                         </button>
                     ))}

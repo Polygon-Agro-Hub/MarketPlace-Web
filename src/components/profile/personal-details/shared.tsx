@@ -10,7 +10,7 @@ export const cardTitleClass = 'font-semibold text-[14px] md:text-[17.5px] text-[
 export const cardSubTitleClass = 'text-[12px] md:text-[14px] text-[#4B5563] mt-0.5';
 export const labelClass = 'block text-[12px] md:text-[14px] font-medium text-[#111827] mb-1.5';
 export const fieldBase =
-  'h-[42px] w-full rounded-full border border-[#E4E1F5] bg-[#F8F7FF] px-4 text-xs sm:text-sm text-[#111827] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#FF6232]';
+  'h-[42px] w-full rounded-full border border-[#E4E1F5] bg-[#F8F7FF] px-4 text-xs sm:text-sm text-[#111827] outline-none transition placeholder:text-[#8787AC] focus:border-[#FF6232]';
 export const fieldReadOnly = `${fieldBase} cursor-not-allowed focus:border-[#E4E1F5]`;
 export const codeBoxClass = 'w-[78px] sm:w-[84px] shrink-0';
 export const gridClass = 'grid grid-cols-1 md:grid-cols-2 gap-x-4 lg:gap-x-5 gap-y-4 mt-5';

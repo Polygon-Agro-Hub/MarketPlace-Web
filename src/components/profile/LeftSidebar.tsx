@@ -10,7 +10,7 @@ import {
   FaShoppingBag,
   FaWallet,
 } from "react-icons/fa";
-import { FaLocationDot } from "react-icons/fa6";
+import { FaLocationDot, FaTriangleExclamation } from "react-icons/fa6";
 import { FiLogOut } from "react-icons/fi";
 import { useRouter } from "next/navigation";
 import { useSelector, useDispatch } from "react-redux";
@@ -237,7 +237,7 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
         </li> */}
         <li onClick={() => handleMenuClick("ComplaintHistory")}>
           <div className={rowClass(isActive("ComplaintHistory"))}>
-            <FaTrash className={iconClass(isActive("ComplaintHistory"))} />
+            <FaTriangleExclamation className={iconClass(isActive("ComplaintHistory"))} />
             <span className={labelClass}>View Complaint History</span>
           </div>
         </li>
