@@ -783,7 +783,7 @@ const ItemCard = ({
                       }
                       className={
                         homeCategoryStyle
-                          ? `flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#171d27] text-white hover:bg-[#303946] ${
+                          ? `flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-full bg-[#171d27] text-white hover:bg-[#303946] ${
                               quantity <= getMinQuantity() ? "opacity-100" : ""
                             }`
                           : `flex-none px-2 py-1 bg-[#3E206D] text-white font-bold rounded-l-md hover:bg-purple-800 cursor-pointer ${
@@ -816,7 +816,7 @@ const ItemCard = ({
                       aria-label="Increase quantity"
                       className={
                         homeCategoryStyle
-                          ? "flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#171d27] text-white hover:bg-[#303946]"
+                          ? "flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-full bg-[#171d27] text-white hover:bg-[#303946]"
                           : "flex-none px-2 py-1 bg-[#3E206D] text-white font-bold rounded-r-md hover:bg-purple-800 cursor-pointer"
                       }
                     >
