@@ -522,7 +522,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
           <input
             type="text"
             name="email"
-            placeholder="947XXXXXXXX / you@gmail.com"
+            placeholder="+947XXXXXXXX / you@gmail.com"
             className={`w-full h-12 px-5 rounded-full border bg-[#F7F5FF] text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#FF6A3A] ${
               emailError ? "border-red-500" : "border-[#E3DDF7]"
             }`}
