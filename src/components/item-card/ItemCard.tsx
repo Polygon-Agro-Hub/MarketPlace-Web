@@ -2,6 +2,7 @@
 
 import Image, { StaticImageData } from "next/image";
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import GuestLoginPopup from "@/components/toast-messages/guest-login-popup";
 import { productAddToCart } from "@/services/product-service";
@@ -507,12 +508,13 @@ const ItemCard = ({
 
   return (
     <div
-      className={`group relative w-full h-full flex flex-col items-center transition-all duration-300 ease-out cursor-default ${
+      className={`group relative w-full h-full flex flex-col items-center transition-all duration-300 ease-out cursor-default hover:z-30 ${
         homeCategoryStyle
           ? "min-h-[290px] rounded-t-[64px] rounded-b-[28px] border border-transparent bg-white shadow-sm hover:-translate-y-1.5 hover:border-[#e4e7f2] hover:shadow-[0_14px_30px_-12px_rgba(23,29,39,0.25)] sm:min-h-[310px] sm:rounded-t-[80px] sm:rounded-b-[32px] lg:min-h-[330px] lg:rounded-t-[96px] lg:rounded-b-[36px]"
           : "rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md md:rounded-3xl"
       }`}
     >
+      <Tooltip />
       {error && (
         <div className="absolute top-0 left-0 right-0 bg-red-100 text-red-700 text-xs p-1 text-center z-30 rounded-t-xl md:rounded-t-3xl">
           {error}
@@ -954,34 +956,38 @@ const ItemCard = ({
         </div>
       </div>
 
-      {homeCategoryStyle && cartToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-6 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-[#171d27] px-5 py-2.5 text-sm font-semibold text-white shadow-lg sm:text-base"
-        >
-          <CheckCircle2
-            size={17}
-            className="shrink-0 fill-white text-[#171d27]"
-          />
-          <span>
-            {cartToast === "added"
-              ? "Added to Cart"
-              : cartToast === "removed"
-                ? "Removed from Cart"
-                : "Cart Updated"}
-          </span>
-          {cartToast !== "removed" && (
-            <button
-              type="button"
-              onClick={() => router.push("/cart")}
-              className="font-semibold text-[#ff8c00] hover:text-[#ffad33]"
-            >
-              View Cart
-            </button>
-          )}
-        </div>
-      )}
+      {homeCategoryStyle &&
+        cartToast &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-6 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-[#171d27] px-5 py-2.5 text-sm font-semibold text-white shadow-lg sm:text-base"
+          >
+            <CheckCircle2
+              size={17}
+              className="shrink-0 fill-white text-[#171d27]"
+            />
+            <span>
+              {cartToast === "added"
+                ? "Added to Cart"
+                : cartToast === "removed"
+                  ? "Removed from Cart"
+                  : "Cart Updated"}
+            </span>
+            {cartToast !== "removed" && (
+              <button
+                type="button"
+                onClick={() => router.push("/cart")}
+                className="font-semibold text-[#ff8c00] hover:text-[#ffad33]"
+              >
+                View Cart
+              </button>
+            )}
+          </div>,
+          document.body,
+        )}
 
       <GuestLoginPopup
         isOpen={showLoginPopup}
