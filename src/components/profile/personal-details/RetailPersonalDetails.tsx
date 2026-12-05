@@ -82,7 +82,6 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
               <PhoneCodeDropdown
                 selectedValue={p.countryCodeValue}
                 className={phoneCodeDropdownClass}
-                showFlags={false}
                 onSelect={(value) => {
                   setValue('countryCode', value, { shouldValidate: true });
                   trigger('phoneNumber');
