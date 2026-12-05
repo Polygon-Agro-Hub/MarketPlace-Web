@@ -1394,9 +1394,7 @@ export default function NewSignUp({
                 name="agreeToTerms"
                 checked={formData.agreeToTerms}
                 onChange={handleChange}
-                className={`h-4 w-4 flex-shrink-0 cursor-pointer accent-black ${
-                  errors.agreeToTerms ? "outline outline-1 outline-red-500" : ""
-                }`}
+                className="h-4 w-4 flex-shrink-0 cursor-pointer accent-black"
               />
               <label
                 htmlFor="terms"
