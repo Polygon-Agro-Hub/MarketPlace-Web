@@ -553,7 +553,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
                     value={phoneInput}
                     onChange={handlePhoneChange}
                     onKeyDown={(e) => e.key === "Enter" && handleReset()}
-                    placeholder="Enter your Mobile Number (e.g. 947XXXXXXXX)"
+                    placeholder="Mobile Number (e.g. 947XXXXXXXX)"
                     disabled={isSendingOTP}
                     className={`${inputBase} ${
                       phoneError ? "border-red-500" : "border-[#DDD6FE]"

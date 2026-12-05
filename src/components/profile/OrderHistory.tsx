@@ -1018,7 +1018,7 @@ function OrderDetailView({
         {/* Ordered items */}
         <div className="mt-6 overflow-hidden rounded-[14px] border border-[#E5E7EB] text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
-            <span className="text-xs sm:text-[13px] font-medium text-[#111827]">Ordered Items</span>
+            <span className="text-xs sm:text-[13px] font-bold text-[#111827]">Ordered Items</span>
             <span className="text-sm sm:text-base font-semibold text-[#FF6232]">
               Total Price : Rs. {totalPrice}
             </span>
@@ -1027,7 +1027,7 @@ function OrderDetailView({
           {order.familyPackItems?.map((pack, packIndex) => (
             <React.Fragment key={packIndex}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
-                <span className="font-medium text-[#111827]">
+                <span className="font-bold text-[#111827]">
                   {pack.name} (
                   {String(
                     pack.items?.reduce(
@@ -1056,7 +1056,7 @@ function OrderDetailView({
           {order.additionalItems && order.additionalItems.length > 0 && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
-                <span className="font-medium text-[#111827]">
+                <span className="font-bold text-[#111827]">
                   Additional Items (
                   {String(order.additionalItems.length ?? 0).padStart(2, "0")}{" "}
                   Item{order.additionalItems.length > 1 ? "s" : ""})

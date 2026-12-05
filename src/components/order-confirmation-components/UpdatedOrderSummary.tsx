@@ -178,7 +178,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
         </span>
         <span
           className={`text-xl font-bold ${
-            showRemainingLabel ? "text-[#3E206D]" : "text-[#0F172A]"
+            showRemainingLabel ? "text-[#161C26]" : "text-[#0F172A]"
           }`}
         >
           {formatMoney(total)}
@@ -268,7 +268,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
           type="button"
           onClick={onConfirm}
           disabled={submitting}
-          className="flex w-full cursor-pointer shadow-md items-center justify-center gap-1.5 rounded-[100px] bg-[#FF6338] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2f1854] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+          className="flex w-full cursor-pointer shadow-md items-center justify-center gap-1.5 rounded-[100px] bg-[#FF6338] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#FF6340] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {submitting ? "Processing..." : "Confirm & Accept My Order"}
           {!submitting && <ArrowRight className="h-4 w-4" />}
