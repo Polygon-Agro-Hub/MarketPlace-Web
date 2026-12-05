@@ -893,7 +893,7 @@ const ItemCard = ({
                         ? `Add ${name} to cart`
                         : undefined
                     }
-                    className={
+                    className={`${
                       homeCategoryStyle
                         ? showQuantitySelector
                           ? "absolute -bottom-4 left-1/2 flex min-h-9 min-w-24 -translate-x-1/2 items-center justify-center rounded-full bg-[#171d27] px-3 text-xs font-medium text-white shadow-md disabled:opacity-50"
@@ -908,7 +908,7 @@ const ItemCard = ({
                                 ? "bg-purple-900 text-white hover:bg-purple-800 cursor-pointer hover:shadow-md hover:shadow-purple-300"
                                 : "bg-white border border-[#D7D7D7] text-gray-400 hover:bg-[#3E206D] hover:text-white cursor-pointer shadow-[0px_1px_0px_0px_#D7D7D7] hover:shadow-md hover:shadow-purple-300"
                           } ${isLoading ? "opacity-50 cursor-not-allowed" : ""}`
-                    }
+                    } ${isLoading ? "z-50" : ""}`}
                   >
                     {homeCategoryStyle && !showQuantitySelector ? (
                       <Plus size={22} />
