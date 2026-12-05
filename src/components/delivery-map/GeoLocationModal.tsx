@@ -349,7 +349,7 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
 
                     {/* Actions - Hide when viewOnly is true */}
                     {!viewOnly && (
-                        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 bg-[#F8F7FF] px-4 sm:px-5 py-3 sm:py-4 border-t border-[#E4E1F5] flex-shrink-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 bg-[#F8F7FF] px-4 sm:px-5 py-3 sm:py-4 border-t border-[#E4E1F5] flex-shrink-0">
                             <button
                                 type="button"
                                 onClick={handleGetCurrentLocation}
