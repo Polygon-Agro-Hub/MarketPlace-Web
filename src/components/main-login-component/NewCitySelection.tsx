@@ -111,14 +111,15 @@ export default function CitySelection({
 
   const handleSearch = useCallback(
     (value: string) => {
-      setSearchTerm(value);
+      const sanitizedValue = value.replace(/[^\p{L}\p{M}\p{N}\s'-]/gu, "");
+      setSearchTerm(sanitizedValue);
       setSelectedCity(null);
       setStatus("idle");
       setHasSearched(false);
 
       if (debounceRef.current) clearTimeout(debounceRef.current);
 
-      if (!value.trim()) {
+      if (!sanitizedValue.trim()) {
         setResults(allCities);
         setIsDropdownOpen(allCities.length > 0);
         setIsSearching(false);
@@ -130,7 +131,7 @@ export default function CitySelection({
 
       debounceRef.current = setTimeout(async () => {
         try {
-          const cities = await searchCities(value);
+          const cities = await searchCities(sanitizedValue);
           setResults(cities);
           setHasSearched(true);
           if (cities.length === 0) setStatus("not-found");
