@@ -368,7 +368,7 @@ export default function ExcludeItems() {
       {/* Tabs + search */}
       <div className="mt-5 flex flex-col gap-3 rounded-xl bg-[#F8F8FF] p-2 md:flex-row md:items-center md:justify-between">
         <div
-          className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-1 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="tablist"
         >
           {TABS.map((tab) => (
@@ -381,7 +381,7 @@ export default function ExcludeItems() {
               onClick={() => setActiveTab(tab)}
               className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] md:px-3.5 md:text-[16px] font-medium transition-colors disabled:cursor-not-allowed ${
                 activeTab === tab
-                  ? "bg-white text-[#0F172A] font-semibold shadow-sm"
+                  ? "bg-white text-[#0F172A] font-semibold shadow-[0_2px_6px_rgba(15,23,42,0.14)]"
                   : "text-[#475569] hover:text-[#0F172A]"
               }`}
             >
