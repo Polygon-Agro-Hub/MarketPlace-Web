@@ -375,11 +375,12 @@ export default function ExcludeItems() {
           <FiSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
           <input
             type="text"
-            placeholder="Search produce (e.g. Corn, Ginger)"
+            placeholder="Search produce (e.g. Corn, Ginger)..."
+            title="Search produce (e.g. Corn, Ginger)"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search products"
-            className="w-full rounded-full border border-[#E4E1F5] bg-white py-2 pl-10 pr-9 text-[12px] md:text-[14px] text-[#0F172A] placeholder-[#94A3B8] outline-none focus:border-[#3E206D]"
+            className="w-full rounded-full border border-[#E4E1F5] bg-white py-2 pl-10 pr-9 text-[12px] md:text-[14px] text-[#0F172A] placeholder:text-ellipsis placeholder-[#94A3B8] outline-none focus:border-[#3E206D]"
           />
           {searchQuery && (
             <button
