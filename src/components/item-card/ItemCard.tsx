@@ -320,54 +320,9 @@ const ItemCard = ({
       return;
     }
 
-    if (isInCart && !(homeCategoryStyle && buyerType !== "Wholesale")) {
+    if (isInCart && !homeCategoryStyle) {
       setShowTooltip(true);
       setTimeout(() => setShowTooltip(false), 2000);
-      return;
-    }
-
-    if (buyerType === "Wholesale") {
-      try {
-        setIsLoading(true);
-        setError(null);
-
-        const parsedStartValue =
-          typeof startValue === "string" ? parseFloat(startValue) : startValue;
-
-        let apiQuantity: number;
-        let apiUnit: "kg" | "g";
-
-        if (unitType?.toLowerCase() === "kg") {
-          // Send as kg directly
-          apiQuantity = parsedStartValue;
-          apiUnit = "kg";
-        } else {
-          // Convert kg to grams (API always sends startValue in kg)
-          apiQuantity = parsedStartValue * 1000;
-          apiUnit = "g";
-        }
-
-        const productData = {
-          mpItemId: id,
-          quantityType: apiUnit,
-          quantity: apiQuantity,
-        };
-
-        await productAddToCart(productData, token);
-        try {
-          const cartInfo = await getCartInfo(token);
-          dispatch(updateCartInfo(cartInfo));
-        } catch (cartError) {
-          console.error("Error fetching cart info:", cartError);
-        }
-        setAddedToCart(true);
-        setIsInCart(true);
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setIsLoading(false);
-        setTimeout(() => setAddedToCart(false), 2000);
-      }
       return;
     }
 
@@ -402,6 +357,57 @@ const ItemCard = ({
         } finally {
           setIsLoading(false);
         }
+      }
+      return;
+    }
+
+    if (buyerType === "Wholesale") {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const parsedStartValue =
+          typeof startValue === "string" ? parseFloat(startValue) : startValue;
+
+        let apiQuantity: number;
+        let apiUnit: "kg" | "g";
+
+        if (unitType?.toLowerCase() === "kg") {
+          // Send as kg directly
+          apiQuantity = parsedStartValue;
+          apiUnit = "kg";
+        } else {
+          // Convert kg to grams (API always sends startValue in kg)
+          apiQuantity = parsedStartValue * 1000;
+          apiUnit = "g";
+        }
+
+        const productData = {
+          mpItemId: id,
+          quantityType: apiUnit,
+          quantity: apiQuantity,
+        };
+
+        await productAddToCart(productData, token);
+        setIsInCart(true);
+        if (homeCategoryStyle) {
+          setShowQuantitySelector(true);
+          showCartToast("added");
+          await syncCartState();
+        } else {
+          try {
+            const cartInfo = await getCartInfo(token);
+            dispatch(updateCartInfo(cartInfo));
+          } catch (cartError) {
+            console.error("Error fetching cart info:", cartError);
+          }
+          setAddedToCart(true);
+          setTimeout(() => setAddedToCart(false), 2000);
+        }
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
       }
       return;
     }
@@ -679,7 +685,6 @@ const ItemCard = ({
           {token &&
             user &&
             showQuantitySelector &&
-            buyerType !== "Wholesale" &&
             (!isInCart || homeCategoryStyle) && (
               <div className="w-full flex flex-col items-center gap-2">
                 {/* Inline discount pill — mobile only, replaces corner badge when selector is open */}
