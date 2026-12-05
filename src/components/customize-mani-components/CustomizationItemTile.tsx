@@ -38,7 +38,10 @@ export default function CustomizationItemTile({
             e.currentTarget.src = "/images/fallback.png";
           }}
         />
-        <span className="truncate text-[13px] sm:text-[15px] font-semibold text-[#0F172A]">
+        <span
+          title={displayName}
+          className="truncate text-[13px] sm:text-[15px] font-semibold text-[#0F172A]"
+        >
           {displayName}
         </span>
       </div>

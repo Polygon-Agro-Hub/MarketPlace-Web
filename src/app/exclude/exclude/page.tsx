@@ -225,7 +225,28 @@ export default function ExcludeItems() {
         await excludeItems(toExclude, authToken);
       }
 
-      router.push("/exclude/summary");
+      const statusResponse = await updateUserStatus(authToken);
+      if (!statusResponse.status) {
+        setError(statusResponse.message || "Failed to update user status.");
+        setTimeout(() => setError(null), 4000);
+        return;
+      }
+
+      const { isDashUser, isPswUpdateed, isMarketPlaceUser, buyerType } =
+        user || {};
+
+      if (isDashUser === 1 && isPswUpdateed === 0) {
+        router.push("/dash-password-update");
+      } else if (
+        (isDashUser === 1 && isPswUpdateed === 1) ||
+        (isMarketPlaceUser === 1 && isDashUser === 0)
+      ) {
+        if (buyerType === "Retail") router.push("/");
+        else if (buyerType === "Wholesale") router.push("/wholesale/home");
+        else router.push("/signin");
+      } else {
+        router.push("/signin");
+      }
     } catch (err: any) {
       setError(err.message || "Failed to save preferences");
       setTimeout(() => setError(null), 4000);
@@ -375,6 +396,7 @@ export default function ExcludeItems() {
             <button
               key={tab}
               type="button"
+              title={tab}
               role="tab"
               aria-selected={activeTab === tab}
               disabled={saving || skipping}
