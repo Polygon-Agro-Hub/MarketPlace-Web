@@ -281,7 +281,7 @@ const ComplaintsHistory = () => {
             <div className="text-center text-sm text-red-600">Error: {error}</div>
           )}
           {!loading && !filterLoading && !error && filteredComplaints.length === 0 && (
-            <EmptyComplaints />
+            <EmptyComplaints onReportClick={() => setIsReportModalOpen(true)}/>
           )}
 
           {!loading && !filterLoading && !error && filteredComplaints.length > 0 && (
@@ -309,10 +309,10 @@ const ComplaintsHistory = () => {
 
                     <div className="flex items-center gap-3 self-end lg:self-start mt-2 lg:mt-0">
                       <span
-                        className={`px-4 py-1.5 rounded-full text-sm font-medium ${complaint.status === 'Closed'
-                            ? 'bg-[#FFEDE5] text-[#FF5722]'
+                        className={`px-6 py-1.5 rounded-full text-sm font-medium ${complaint.status === 'Closed'
+                            ? 'bg-[#FFE0D7] text-[#FF6338]'
                             : complaint.status === 'Opened'
-                              ? 'bg-[#E5F0FF] text-[#3B82F6]'
+                              ? 'bg-[#DBEAFE] text-[#3B82F6]'
                               : 'bg-gray-200 text-gray-800'
                           }`}
                       >
@@ -322,7 +322,7 @@ const ComplaintsHistory = () => {
                       {complaint.status === 'Closed' && (
                         <button
                           onClick={() => handleViewReply(complaint)}
-                          className="px-4 py-1.5 text-sm rounded-full text-white cursor-pointer bg-[#FF5722] hover:bg-[#E64A19] transition-colors"
+                          className="px-4 py-1.5 text-sm rounded-full text-white cursor-pointer bg-[#FF5722] hover:bg-[#E64A19] transition-colors whitespace-nowrap"
                         >
                           View Reply
                         </button>
@@ -330,7 +330,7 @@ const ComplaintsHistory = () => {
                     </div>
                   </div>
 
-                  <p className="text-[14px] text-[#4B5563] leading-relaxed mb-4">
+                  <p className="text-[14px] text-[#4B5563]  whitespace-pre-wrap leading-relaxed mb-4">
                     {complaint.description}
                   </p>
 

@@ -131,9 +131,8 @@ const PriceRow: React.FC<{
   green?: boolean;
 }> = ({ label, value, bold, green }) => (
   <div
-    className={`flex items-center justify-between text-[13px] ${
-      green ? "text-green-600" : "text-gray-900"
-    } ${bold ? "font-semibold" : ""}`}
+    className={`flex items-center justify-between text-[13px] ${green ? "text-green-600" : "text-gray-900"
+      } ${bold ? "font-semibold" : ""}`}
   >
     <span className={green || bold ? "" : "text-gray-700"}>{label}</span>
     <span>{value}</span>
@@ -195,9 +194,8 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${
-          show ? "opacity-100" : "opacity-0"
-        }`}
+        className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${show ? "opacity-100" : "opacity-0"
+          }`}
       />
 
       {/* Drawer */}
@@ -205,9 +203,8 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="view-order-title"
-        className={`absolute right-0 top-0 h-full w-full max-w-[600px] overflow-y-auto bg-white shadow-2xl transition-transform duration-300 ${
-          show ? "translate-x-0" : "translate-x-full"
-        }`}
+        className={`absolute right-0 top-0 h-full w-full max-w-[600px] overflow-y-auto bg-white shadow-2xl transition-transform duration-300 ${show ? "translate-x-0" : "translate-x-full"
+          }`}
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-3 px-6 py-5">
@@ -267,19 +264,19 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
                       lines={
                         address.buildingType === "Apartment"
                           ? [
-                              ["No", address.buildingNo],
-                              ["Name", address.buildingName],
-                              ["Flat", address.unitNo],
-                              ["Floor", address.floorNo],
-                              ["House No", address.houseNo],
-                              ["Street Name", address.streetName],
-                              ["City", address.city],
-                            ]
+                            ["No", address.buildingNo],
+                            ["Name", address.buildingName],
+                            ["Flat", address.unitNo],
+                            ["Floor", address.floorNo],
+                            ["House No", address.houseNo],
+                            ["Street Name", address.streetName],
+                            ["City", address.city],
+                          ]
                           : [
-                              ["House No", address.houseNo],
-                              ["Street Name", address.streetName],
-                              ["City", address.city],
-                            ]
+                            ["House No", address.houseNo],
+                            ["Street Name", address.streetName],
+                            ["City", address.city],
+                          ]
                       }
                     />
                   </>
@@ -329,7 +326,7 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
               <div key={pkg.id} className="border-t border-gray-200">
                 <div className="flex items-center justify-between px-5 py-3.5 text-[13px]">
                   <span className="text-gray-900">
-                    {pkg.name} ({pad2(pkg.items.length)} Items)
+                    {pkg.name} ({pad2(pkg.items.length)} {pkg.items.length === 1 ? 'Item' : 'Items'})
                   </span>
                   <span className="font-bold text-[#3E206D]">
                     {formatMoney(pkg.price)}
@@ -351,7 +348,7 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
                 <div className="flex items-center justify-between gap-2 px-5 py-3.5 text-[13px]">
                   <span className="text-gray-900">
                     Additional Items ({pad2(details.additionalItems.length)}{" "}
-                    Items)
+                    {details.additionalItems.length === 1 ? "Item" : "Items"})
                   </span>
                   <span className="flex items-center gap-3 text-right">
                     {details.itemsSaved > 0 && (

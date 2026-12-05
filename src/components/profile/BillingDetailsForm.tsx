@@ -393,7 +393,7 @@ const CityDropdown = ({
             }
           }}
           placeholder={placeholder}
-          className="flex-1 min-w-0 text-[12px] md:text-[14px] text-[#111827] placeholder:text-[#9CA3AF] bg-transparent border-none outline-none disabled:cursor-not-allowed"
+          className="flex-1 min-w-0 text-[12px] md:text-[14px] placeholder:text-[#8787AC] text-[#111827] placeholder:text-[#8787AC] bg-transparent border-none outline-none disabled:cursor-not-allowed"
         />
 
         {!disabled && (
@@ -1394,14 +1394,16 @@ const BillingDetailsForm = () => {
       <SuccessPopup
         isVisible={showSuccessPopup}
         onClose={() => setShowSuccessPopup(false)}
-        title="Billing details saved successfully!"
+        title="Sucessful!"
+        description="Your billing details have been saved successfully."
         duration={3000}
       />
 
       <SuccessPopup
         isVisible={showDeleteSuccessPopup}
         onClose={() => setShowDeleteSuccessPopup(false)}
-        title="Address deleted successfully!"
+        title="Sucessful!"
+        description="Your address has been deleted successfully."
         duration={3000}
       />
 
@@ -1563,17 +1565,17 @@ const BillingDetailsForm = () => {
         onSubmit={handleSubmit(onSubmit)}
         className={isEditingAddress ? "bg-white" : "hidden"}
       >
-        <h2 className={`${cardTitleClass} border-b border-[#E4E1F5] pb-4`}>
+        <h3 className={`${cardTitleClass} border-b border-[#E4E1F5] pb-4`}>
           {selectedAddressId ? "Edit Address" : "Save a New Address"}
-        </h2>
+        </h3>
 
         <button
           type="button"
           onClick={() => setShowGoBackConfirm(true)}
-          className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[#111827] underline underline-offset-2 cursor-pointer"
+          className="mt-3 sm:mt-4 inline-flex items-center gap-0.5 sm:gap-1 text-xs sm:text-sm font-medium text-[#111827] underline underline-offset-2 cursor-pointer"
           aria-label="Go back"
         >
-          <ChevronLeft size={16} strokeWidth={2.5} />
+          <ChevronLeft size={14} strokeWidth={2.5} className="sm:w-4 sm:h-4" />
           <span>Go Back</span>
         </button>
 

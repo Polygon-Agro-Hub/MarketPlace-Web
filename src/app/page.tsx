@@ -19,7 +19,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { X } from "lucide-react";
-import animationData from "../../public/noResults.json";
 import Loader from "@/components/loader-spinner/Loader";
 
 interface Package {
@@ -204,82 +203,23 @@ function HomeContent() {
   }
 
   const NoSearchResults = () => {
-    const animationContainer = useRef<HTMLDivElement>(null);
-    const isLoadedRef = useRef(false);
-
-    useEffect(() => {
-      let animationInstance: any = null;
-
-      const loadAnimation = async () => {
-        try {
-          if (isLoadedRef.current || !animationContainer.current) return;
-
-          animationContainer.current.innerHTML = "";
-          isLoadedRef.current = true;
-
-          const lottie = await import("lottie-web");
-
-          animationInstance = lottie.default.loadAnimation({
-            container: animationContainer.current,
-            renderer: "svg",
-            loop: true,
-            autoplay: true,
-            animationData: animationData,
-          });
-
-          setTimeout(() => {
-            if (animationContainer.current) {
-              const svgElements =
-                animationContainer.current.querySelectorAll("svg");
-              if (svgElements.length > 1) {
-                for (let i = 1; i < svgElements.length; i++) {
-                  svgElements[i].remove();
-                }
-              }
-            }
-          }, 100);
-        } catch (error) {
-          console.error("Error loading Lottie animation:", error);
-          isLoadedRef.current = false;
-        }
-      };
-
-      loadAnimation();
-
-      return () => {
-        if (animationInstance) {
-          animationInstance.destroy();
-        }
-        if (animationContainer.current) {
-          animationContainer.current.innerHTML = "";
-        }
-        isLoadedRef.current = false;
-      };
-    }, []);
-
     return (
-      <div className="w-full flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8 mt-8">
-        <div className="flex flex-col items-center justify-center text-center max-w-md w-full">
-          <div className="w-48 h-48 mb-4 flex items-center justify-center">
-            <div
-              ref={animationContainer}
-              className="w-full h-full"
-              style={{
-                maxWidth: "200px",
-                maxHeight: "200px",
-                overflow: "hidden",
-              }}
-            />
+      <div className="flex w-full justify-center px-4 pb-8 pt-8 sm:px-6 lg:px-8">
+        <div className="flex w-full max-w-md flex-col items-center text-center">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#FFF1EC]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF5B35] text-base font-bold leading-none text-white">
+              ?
+            </span>
           </div>
-          <h3 className="text-xl font-semibold text-gray-600 mb-2">
-            No Results Found
+          <h3 className="mb-2 text-lg font-semibold text-[#161C26]">
+            No Results found
           </h3>
-          <p className="text-gray-500 mb-4">
-            Sorry, we couldn't find any products matching "{searchTerm}"
+          <p className="mb-4 text-sm leading-5 text-[#475469]">
+            {`Sorry, we couldn't find any products matching "${searchTerm}"`}
           </p>
           <button
             onClick={handleResetSearch}
-            className="px-6 py-2 bg-[#3E206D] text-white rounded-lg hover:bg-[#2D1850] transition-colors cursor-pointer"
+            className="cursor-pointer rounded-full bg-[#FF5B35] px-8 py-2.5 text-sm font-semibold leading-5 text-white transition-colors hover:bg-[#F4512C]"
           >
             Clear Search
           </button>

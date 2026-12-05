@@ -35,7 +35,7 @@ export const TITLE_OPTIONS = [
 
 export const BUILDING_TYPE_OPTIONS = [
   { value: "Apartment", label: "Apartment" },
-  { value: "House", label: "House" },
+  { value: "House", label: "House or Industrial Building" },
 ];
 
 export const parseDateStr = (dateStr: string): Date => {

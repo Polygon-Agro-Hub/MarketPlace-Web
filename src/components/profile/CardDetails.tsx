@@ -19,6 +19,9 @@ const CardDetails = () => {
     const [loading, setLoading] = React.useState(true);
     const [busy, setBusy] = React.useState(false);
     const [error, setError] = React.useState('');
+    
+    // State to control the custom confirmation modal
+    const [isRemoveModalOpen, setIsRemoveModalOpen] = React.useState(false);
 
     React.useEffect(() => {
         // Coming back from the gateway with the browser back button restores the
@@ -87,9 +90,16 @@ const CardDetails = () => {
         }
     };
 
-    const handleRemoveCard = async () => {
+    // Opens the custom confirmation modal instead of using window.confirm
+    const handleRemoveCard = () => {
         if (!token) return;
-        if (!window.confirm('Remove this card?')) return;
+        setIsRemoveModalOpen(true);
+    };
+
+    // Actual removal logic, called when the user clicks "Remove" in the modal
+    const confirmRemoveCard = async () => {
+        if (!token) return;
+        setIsRemoveModalOpen(false);
         setBusy(true);
         setError('');
         try {
@@ -128,6 +138,34 @@ const CardDetails = () => {
                     <EmptyCardDetails onAddCard={handleAddCard} busy={busy} />
                 )}
             </div>
+
+            {/* Custom Confirmation Modal */}
+            {isRemoveModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+                    <div className="w-full max-w-[420px] rounded-3xl bg-white px-6 py-10 shadow-xl flex flex-col items-center">
+                        <h3 className="text-center text-[22px] font-semibold text-[#111827] leading-tight mb-8">
+                            Are you sure you want to remove<br />this card?
+                        </h3>
+                        
+                        <div className="flex w-full items-center justify-center gap-4">
+                            <button
+                                type="button"
+                                onClick={() => setIsRemoveModalOpen(false)}
+                                className="w-full sm:w-[140px] rounded-full bg-[#B0B7C3] py-3 text-[16px] font-medium text-white hover:bg-[#9CA3AF] transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={confirmRemoveCard}
+                                className="w-full sm:w-[140px] rounded-full bg-[#E41F1F] py-3 text-[16px] font-medium text-white hover:bg-[#C81A1A] transition-colors"
+                            >
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

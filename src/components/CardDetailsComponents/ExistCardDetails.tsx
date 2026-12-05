@@ -140,7 +140,7 @@ const ExistCardDetails = ({ card, onRemoveCard, removing = false }: Props) => {
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="w-5 h-5 sm:w-6 sm:h-6 text-[#111827] flex-shrink-0 mt-0.5"
+            className="w-4 h-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 text-[#111827] flex-shrink-0 mt-[2px] sm:mt-0.5"
           >
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             <path d="M9 12l2 2 4-4" />
@@ -161,7 +161,7 @@ const ExistCardDetails = ({ card, onRemoveCard, removing = false }: Props) => {
           <button
             onClick={onRemoveCard}
             disabled={removing}
-            className="inline-flex items-center gap-2 bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm sm:text-base font-medium rounded-lg px-4 py-2.5 sm:px-5 sm:py-3 shadow-[0_6px_16px_rgba(220,38,38,0.25)] transition-colors duration-200 cursor-pointer"
+            className="inline-flex items-center gap-2 bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm sm:text-base font-medium rounded-[100px] px-4 py-2.5 sm:px-5 sm:py-3 shadow-[0_6px_16px_rgba(220,38,38,0.25)] transition-colors duration-200 cursor-pointer"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

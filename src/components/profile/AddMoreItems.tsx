@@ -73,10 +73,9 @@ const SegmentedToggle = ({
       onClick={() => onChange(value === "include" ? "none" : "include")}
       aria-label={`Include ${name}`}
       className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer
-        ${
-          value === "include"
-            ? "bg-[#10B981] text-white shadow-sm"
-            : "text-[#374151] hover:bg-white"
+        ${value === "include"
+          ? "bg-[#10B981] text-white shadow-sm"
+          : "text-[#374151] hover:bg-white"
         }`}
     >
       <FiCheck size={11} /> Include
@@ -87,12 +86,11 @@ const SegmentedToggle = ({
       aria-disabled={excludeLocked}
       title={excludeLocked ? EXCLUDE_LIMIT_MESSAGE : undefined}
       className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors
-        ${
-          value === "exclude"
-            ? "bg-[#EF4444] text-white shadow-sm cursor-pointer"
-            : excludeLocked
-              ? "text-[#9CA3AF] opacity-60 cursor-not-allowed"
-              : "text-[#374151] hover:bg-white cursor-pointer"
+        ${value === "exclude"
+          ? "bg-[#EF4444] text-white shadow-sm cursor-pointer"
+          : excludeLocked
+            ? "text-[#9CA3AF] opacity-60 cursor-not-allowed"
+            : "text-[#374151] hover:bg-white cursor-pointer"
         }`}
     >
       <FiX size={11} /> Exclude
@@ -266,10 +264,10 @@ const UpdatePreferences = () => {
         item.displayName !== displayName
           ? item
           : {
-              ...item,
-              includeToggle: value === "include" ? "include" : "none",
-              excludeToggle: value === "exclude" ? "exclude" : "none",
-            },
+            ...item,
+            includeToggle: value === "include" ? "include" : "none",
+            excludeToggle: value === "exclude" ? "exclude" : "none",
+          },
       ),
     );
   };
@@ -390,8 +388,8 @@ const UpdatePreferences = () => {
         {/* Info cards */}
         <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="flex items-start gap-3 rounded-2xl border border-[#D9F5E8] bg-gradient-to-br from-[#F4FDF9] to-white p-4 shadow-[0_6px_20px_rgba(16,185,129,0.06)]">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-[#BBF0D6] bg-[#E7F8F0] text-[#10B981]">
-              <FiHeart size={16} />
+            <div className="flex h-8 w-8 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-lg sm:rounded-xl border border-[#BBF0D6] bg-[#E7F8F0] text-[#10B981]">
+              <FiHeart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
             <div>
               <p className="text-[14px] font-semibold text-[#0F172A]">
@@ -405,8 +403,8 @@ const UpdatePreferences = () => {
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-2xl border border-[#FBDADD] bg-gradient-to-br from-[#FFF6F6] to-white p-4 shadow-[0_6px_20px_rgba(239,68,68,0.06)]">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-[#FBCACA] bg-[#FEEDED] text-[#EF4444]">
-              <FiSlash size={16} />
+            <div className="flex h-8 w-8 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-xl border border-[#FBCACA] bg-[#FEEDED] text-[#EF4444]">
+              <FiSlash className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
             <div>
               <p className="text-[14px] font-semibold text-[#0F172A]">
@@ -417,11 +415,10 @@ const UpdatePreferences = () => {
                 have as &ldquo;Exclude.&rdquo;
               </p>
               <p
-                className={`mt-1.5 inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
-                  isExcludeLimitReached
+                className={`mt-1.5 inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${isExcludeLimitReached
                     ? "bg-[#FEE2E2] text-[#DC2626]"
                     : "bg-[#F8F7FF] text-[#4B5563]"
-                }`}
+                  }`}
               >
                 Excluded: {excludedCount}/{MAX_EXCLUDED_ITEMS}
               </p>
@@ -437,10 +434,9 @@ const UpdatePreferences = () => {
                 key={cat}
                 onClick={() => setActiveTab(cat)}
                 className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] font-medium transition-colors cursor-pointer
-                  ${
-                    activeTab === cat
-                      ? "bg-white text-[#0F172A] font-semibold shadow-sm"
-                      : "text-[#4B5563] hover:bg-white/60"
+                  ${activeTab === cat
+                    ? "bg-white text-[#0F172A] font-semibold shadow-sm"
+                    : "text-[#4B5563] hover:bg-white/60"
                   }`}
               >
                 {cat}
@@ -553,10 +549,9 @@ const UpdatePreferences = () => {
               disabled={!hasChanges || saving}
               aria-label="Save preferences"
               className={`mt-8 flex items-center gap-2 rounded-full bg-[#FF6232] px-8 py-3 text-[14px] font-semibold text-white shadow-[0_6px_16px_rgba(255,98,50,0.28)] transition-opacity
-                ${
-                  hasChanges && !saving
-                    ? "cursor-pointer hover:opacity-90"
-                    : "cursor-not-allowed opacity-50"
+                ${hasChanges && !saving
+                  ? "cursor-pointer hover:opacity-90"
+                  : "cursor-not-allowed opacity-50"
                 }`}
             >
               {saving ? "Updating..." : "Update My Preferences"}

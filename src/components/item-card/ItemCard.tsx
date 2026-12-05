@@ -2,6 +2,7 @@
 
 import Image, { StaticImageData } from "next/image";
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import GuestLoginPopup from "@/components/toast-messages/guest-login-popup";
 import { productAddToCart } from "@/services/product-service";
@@ -319,54 +320,9 @@ const ItemCard = ({
       return;
     }
 
-    if (isInCart && !(homeCategoryStyle && buyerType !== "Wholesale")) {
+    if (isInCart && !homeCategoryStyle) {
       setShowTooltip(true);
       setTimeout(() => setShowTooltip(false), 2000);
-      return;
-    }
-
-    if (buyerType === "Wholesale") {
-      try {
-        setIsLoading(true);
-        setError(null);
-
-        const parsedStartValue =
-          typeof startValue === "string" ? parseFloat(startValue) : startValue;
-
-        let apiQuantity: number;
-        let apiUnit: "kg" | "g";
-
-        if (unitType?.toLowerCase() === "kg") {
-          // Send as kg directly
-          apiQuantity = parsedStartValue;
-          apiUnit = "kg";
-        } else {
-          // Convert kg to grams (API always sends startValue in kg)
-          apiQuantity = parsedStartValue * 1000;
-          apiUnit = "g";
-        }
-
-        const productData = {
-          mpItemId: id,
-          quantityType: apiUnit,
-          quantity: apiQuantity,
-        };
-
-        await productAddToCart(productData, token);
-        try {
-          const cartInfo = await getCartInfo(token);
-          dispatch(updateCartInfo(cartInfo));
-        } catch (cartError) {
-          console.error("Error fetching cart info:", cartError);
-        }
-        setAddedToCart(true);
-        setIsInCart(true);
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setIsLoading(false);
-        setTimeout(() => setAddedToCart(false), 2000);
-      }
       return;
     }
 
@@ -401,6 +357,57 @@ const ItemCard = ({
         } finally {
           setIsLoading(false);
         }
+      }
+      return;
+    }
+
+    if (buyerType === "Wholesale") {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const parsedStartValue =
+          typeof startValue === "string" ? parseFloat(startValue) : startValue;
+
+        let apiQuantity: number;
+        let apiUnit: "kg" | "g";
+
+        if (unitType?.toLowerCase() === "kg") {
+          // Send as kg directly
+          apiQuantity = parsedStartValue;
+          apiUnit = "kg";
+        } else {
+          // Convert kg to grams (API always sends startValue in kg)
+          apiQuantity = parsedStartValue * 1000;
+          apiUnit = "g";
+        }
+
+        const productData = {
+          mpItemId: id,
+          quantityType: apiUnit,
+          quantity: apiQuantity,
+        };
+
+        await productAddToCart(productData, token);
+        setIsInCart(true);
+        if (homeCategoryStyle) {
+          setShowQuantitySelector(true);
+          showCartToast("added");
+          await syncCartState();
+        } else {
+          try {
+            const cartInfo = await getCartInfo(token);
+            dispatch(updateCartInfo(cartInfo));
+          } catch (cartError) {
+            console.error("Error fetching cart info:", cartError);
+          }
+          setAddedToCart(true);
+          setTimeout(() => setAddedToCart(false), 2000);
+        }
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
       }
       return;
     }
@@ -507,12 +514,13 @@ const ItemCard = ({
 
   return (
     <div
-      className={`group relative w-full h-full flex flex-col items-center transition-all duration-300 ease-out cursor-default ${
+      className={`group relative w-full h-full flex flex-col items-center transition-all duration-300 ease-out cursor-default hover:z-30 ${
         homeCategoryStyle
           ? "min-h-[290px] rounded-t-[64px] rounded-b-[28px] border border-transparent bg-white shadow-sm hover:-translate-y-1.5 hover:border-[#e4e7f2] hover:shadow-[0_14px_30px_-12px_rgba(23,29,39,0.25)] sm:min-h-[310px] sm:rounded-t-[80px] sm:rounded-b-[32px] lg:min-h-[330px] lg:rounded-t-[96px] lg:rounded-b-[36px]"
           : "rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md md:rounded-3xl"
       }`}
     >
+      <Tooltip />
       {error && (
         <div className="absolute top-0 left-0 right-0 bg-red-100 text-red-700 text-xs p-1 text-center z-30 rounded-t-xl md:rounded-t-3xl">
           {error}
@@ -520,8 +528,14 @@ const ItemCard = ({
       )}
 
       {isLoading && (
-        <div className="absolute inset-0 bg-white rounded-xl md:rounded-3xl bg-opacity-80 flex items-center justify-center z-40">
-          <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-purple-500"></div>
+        <div
+          className={`absolute inset-0 flex items-center justify-center bg-white bg-opacity-80 z-40 ${
+            homeCategoryStyle
+              ? "rounded-t-[64px] rounded-b-[28px] sm:rounded-t-[80px] sm:rounded-b-[32px] lg:rounded-t-[96px] lg:rounded-b-[36px]"
+              : "rounded-xl md:rounded-3xl"
+          }`}
+        >
+          <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-[#ff7900]"></div>
         </div>
       )}
 
@@ -671,7 +685,6 @@ const ItemCard = ({
           {token &&
             user &&
             showQuantitySelector &&
-            buyerType !== "Wholesale" &&
             (!isInCart || homeCategoryStyle) && (
               <div className="w-full flex flex-col items-center gap-2">
                 {/* Inline discount pill — mobile only, replaces corner badge when selector is open */}
@@ -775,7 +788,7 @@ const ItemCard = ({
                       }
                       className={
                         homeCategoryStyle
-                          ? `flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#171d27] text-white hover:bg-[#303946] ${
+                          ? `flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-full bg-[#171d27] text-white hover:bg-[#303946] ${
                               quantity <= getMinQuantity() ? "opacity-100" : ""
                             }`
                           : `flex-none px-2 py-1 bg-[#3E206D] text-white font-bold rounded-l-md hover:bg-purple-800 cursor-pointer ${
@@ -808,7 +821,7 @@ const ItemCard = ({
                       aria-label="Increase quantity"
                       className={
                         homeCategoryStyle
-                          ? "flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#171d27] text-white hover:bg-[#303946]"
+                          ? "flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-full bg-[#171d27] text-white hover:bg-[#303946]"
                           : "flex-none px-2 py-1 bg-[#3E206D] text-white font-bold rounded-r-md hover:bg-purple-800 cursor-pointer"
                       }
                     >
@@ -891,7 +904,7 @@ const ItemCard = ({
                         ? `Add ${name} to cart`
                         : undefined
                     }
-                    className={
+                    className={`${
                       homeCategoryStyle
                         ? showQuantitySelector
                           ? "absolute -bottom-4 left-1/2 flex min-h-9 min-w-24 -translate-x-1/2 items-center justify-center rounded-full bg-[#171d27] px-3 text-xs font-medium text-white shadow-md disabled:opacity-50"
@@ -906,7 +919,7 @@ const ItemCard = ({
                                 ? "bg-purple-900 text-white hover:bg-purple-800 cursor-pointer hover:shadow-md hover:shadow-purple-300"
                                 : "bg-white border border-[#D7D7D7] text-gray-400 hover:bg-[#3E206D] hover:text-white cursor-pointer shadow-[0px_1px_0px_0px_#D7D7D7] hover:shadow-md hover:shadow-purple-300"
                           } ${isLoading ? "opacity-50 cursor-not-allowed" : ""}`
-                    }
+                    } ${isLoading ? "z-50" : ""}`}
                   >
                     {homeCategoryStyle && !showQuantitySelector ? (
                       <Plus size={22} />
@@ -954,34 +967,38 @@ const ItemCard = ({
         </div>
       </div>
 
-      {homeCategoryStyle && cartToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-6 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-[#171d27] px-5 py-2.5 text-sm font-semibold text-white shadow-lg sm:text-base"
-        >
-          <CheckCircle2
-            size={17}
-            className="shrink-0 fill-white text-[#171d27]"
-          />
-          <span>
-            {cartToast === "added"
-              ? "Added to Cart"
-              : cartToast === "removed"
-                ? "Removed from Cart"
-                : "Cart Updated"}
-          </span>
-          {cartToast !== "removed" && (
-            <button
-              type="button"
-              onClick={() => router.push("/cart")}
-              className="font-semibold text-[#ff8c00] hover:text-[#ffad33]"
-            >
-              View Cart
-            </button>
-          )}
-        </div>
-      )}
+      {homeCategoryStyle &&
+        cartToast &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-6 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-[#171d27] px-5 py-2.5 text-sm font-semibold text-white shadow-lg sm:text-base"
+          >
+            <CheckCircle2
+              size={17}
+              className="shrink-0 fill-white text-[#171d27]"
+            />
+            <span>
+              {cartToast === "added"
+                ? "Added to Cart"
+                : cartToast === "removed"
+                  ? "Removed from Cart"
+                  : "Cart Updated"}
+            </span>
+            {cartToast !== "removed" && (
+              <button
+                type="button"
+                onClick={() => router.push("/cart")}
+                className="font-semibold text-[#ff8c00] hover:text-[#ffad33]"
+              >
+                View Cart
+              </button>
+            )}
+          </div>,
+          document.body,
+        )}
 
       <GuestLoginPopup
         isOpen={showLoginPopup}

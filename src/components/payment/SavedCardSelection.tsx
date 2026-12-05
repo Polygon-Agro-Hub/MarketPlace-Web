@@ -16,7 +16,7 @@ type Props = {
 
 const Radio = ({ checked }: { checked: boolean }) => (
   <span
-    className={`flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full border-2 ${checked ? "border-[#3E206D] bg-[#3E206D]" : "border-gray-300 bg-white"
+    className={`flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full border-2 ${checked ? "border-[#FF6338] bg-[#FF6338]" : "border-gray-300 bg-white"
       }`}
   >
     {checked && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
@@ -134,7 +134,7 @@ const SavedCardSelection: React.FC<Props> = ({
               tabIndex={0}
               onClick={() => onChange("saved")}
               onKeyDown={selectOnKey("saved")}
-              className={`cursor-pointer rounded-xl border-2 p-4 transition-colors sm:p-5 ${value === "saved" ? "border-[#3E206D] bg-[#F7F5FD]" : "border-gray-200 bg-white"
+              className={`cursor-pointer rounded-xl border-2 p-4 transition-colors sm:p-5 ${value === "saved" ? "border-[#FF6338] bg-orange-50" : "border-gray-200 bg-white"
                 }`}
             >
               <div className="flex items-center justify-between gap-3">
@@ -224,7 +224,7 @@ const SavedCardSelection: React.FC<Props> = ({
             onClick={() => onChange("new")}
             onKeyDown={selectOnKey("new")}
             className={`cursor-pointer rounded-xl border-2 p-4 transition-colors sm:p-5 ${value === "new"
-                ? "border-[#3E206D] bg-white"
+                ? "bg-orange-50 border-[#FF6338]"
                 : "border-gray-200 bg-white"
               }`}
           >

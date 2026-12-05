@@ -303,14 +303,14 @@ export default function NewSignUp({
 
     const isPassport = formData.docType === "PASS";
     const isValid = isPassport
-      ? /^[A-Z0-9]{6,12}$/.test(nic)
+      ? /^[A-Z0-9]{6,}$/.test(nic)
       : /^(\d{9}V|\d{12})$/.test(nic);
 
     setErrors((prev) => {
       const newErrors = { ...prev };
       if (!isValid) {
         newErrors.nicNumber = isPassport
-          ? "Enter a valid Passport ID (6-12 letters/numbers)"
+          ? "Enter a valid Passport ID (at least 6 letters/numbers)"
           : nic.includes("V")
             ? "NIC must be 9 digits followed by V"
             : "NIC must be exactly 12 digits";
@@ -398,8 +398,7 @@ export default function NewSignUp({
       if (formData.docType === "PASS") {
         processedValue = value
           .toUpperCase()
-          .replace(/[^A-Z0-9]/g, "")
-          .slice(0, 12);
+          .replace(/[^A-Z0-9]/g, "");
       } else {
         const raw = value.toUpperCase().replace(/[^0-9V]/g, "");
         const hasV = raw.includes("V");
@@ -505,9 +504,9 @@ export default function NewSignUp({
           ? "Passport ID is required"
           : "NIC number is required";
     } else if (formData.docType === "PASS") {
-      if (!/^[A-Z0-9]{6,12}$/.test(formData.nicNumber)) {
+      if (!/^[A-Z0-9]{6,}$/.test(formData.nicNumber)) {
         newErrors.nicNumber =
-          "Enter a valid Passport ID (6-12 letters/numbers)";
+          "Enter a valid Passport ID (at least 6 letters/numbers)";
       }
     } else if (!/^(\d{9}V|\d{12})$/.test(formData.nicNumber)) {
       newErrors.nicNumber = "Enter a valid NIC (9 digits + V, or 12 digits)";
@@ -1239,7 +1238,7 @@ export default function NewSignUp({
               </div>
 
               <div className="flex items-start gap-2 md:gap-3">
-                <div className="w-[96px] flex-shrink-0 md:w-[110px]">
+                <div className="w-[96px] flex-shrink-0 md:w-[100px]">
                   <PhoneCodeDropdown
                     selectedValue={formData.companyPhoneCode}
                     onSelect={(value) => {
@@ -1252,7 +1251,7 @@ export default function NewSignUp({
                         formData.companyPhoneNumber,
                       );
                     }}
-                    className="cursor-pointer !rounded-full"
+                    className="cursor-pointer !h-11 !rounded-full !border-[#DDD6FE] !bg-[#F7F5FF]"
                   />
                 </div>
 
@@ -1278,7 +1277,7 @@ export default function NewSignUp({
                         },
                       } as React.ChangeEvent<HTMLInputElement>);
                     }}
-                    placeholder="Company Phone Number (e.g. XXXXXXXXX)"
+                    placeholder="Company Number"
                     className={`${PILL_INPUT} truncate placeholder:text-xs sm:placeholder:text-sm md:placeholder:text-base ${getInputClass("companyPhoneNumber")}`}
                     maxLength={getMaxPhoneLength(formData.companyPhoneCode)}
                   />
@@ -1394,9 +1393,7 @@ export default function NewSignUp({
                 name="agreeToTerms"
                 checked={formData.agreeToTerms}
                 onChange={handleChange}
-                className={`h-4 w-4 flex-shrink-0 cursor-pointer accent-black ${
-                  errors.agreeToTerms ? "outline outline-1 outline-red-500" : ""
-                }`}
+                className="h-4 w-4 flex-shrink-0 cursor-pointer accent-black"
               />
               <label
                 htmlFor="terms"

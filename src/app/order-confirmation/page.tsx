@@ -325,9 +325,10 @@ const OrderConfirmationContent = () => {
         portal
       />
       {/* Status pill */}
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">
-        <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-        Order Status: {order.statusLabel}
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2">
+        <span className="h-2 w-2 rounded-full bg-[#FF6338]" />
+        {/* Order Status: {order.statusLabel} */}
+        <p className="text-[#475469] font-[600] text-[14px]">Order Status: Pending Review</p>
       </span>
 
       {/* Heading */}

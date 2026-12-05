@@ -212,7 +212,7 @@ export default function CategoryFilterWholesale() {
     `shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition-colors sm:px-6 sm:text-base cursor-pointer ${
       active
         ? "border-[#ff603d] bg-[#ff603d] text-white"
-        : "border-[#e1ddf5] bg-white text-[#34343b] hover:border-[#ff9a80]"
+        : "border-[#e1ddf5] bg-gray-100 text-[#34343b] hover:border-[#ff9a80]"
     }`;
 
   const tileClass = (active: boolean) =>
@@ -377,7 +377,7 @@ export default function CategoryFilterWholesale() {
           >
             {loading ? (
               <div className="flex items-center justify-center py-10">
-                <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-[#3E206D]"></div>
+                <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-orange-500"></div>
               </div>
             ) : error ? (
               <div className="flex items-center justify-center py-10">

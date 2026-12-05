@@ -16,14 +16,9 @@ export const countries: PhoneCode[] = [
     { code: "NL", dialCode: "+31", name: "Netherlands" },
 ];
 
-const getFlagUrl = (countryCode: string): string => {
-    return `https://flagcdn.com/24x18/${countryCode.toLowerCase()}.png`;
-};
-
 export const countryOptions = countries.map((country) => ({
     value: country.dialCode,
     label: country.dialCode,
-    flag: getFlagUrl(country.code),
     countryName: country.name,
 }));
 
@@ -112,42 +107,36 @@ interface PhoneCodeDropdownProps {
     selectedValue: string;
     onSelect: (value: string) => void;
     className?: string;
-    /** Show country flags in the option list (default true) */
-    showFlags?: boolean;
 }
 
 const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
     selectedValue,
     onSelect,
     className = "",
-    showFlags = true,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const selectedOption = countryOptions.find(
         (option) => option.value === selectedValue,
     );
 
+    const getFlagUrl = (countryCode: string): string => {
+        return `https://flagcdn.com/24x18/${countryCode.toLowerCase()}.png`;
+    };
+
     return (
         <div className="relative ">
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className={`h-10 w-full border rounded-md px-4 py-2 focus:outline-none focus:ring-1 cursor-pointer border-gray-300 focus:ring-purple-500 focus:border-purple-500 ${className} ${selectedValue ? "text-black" : "text-gray-500"} flex items-center justify-between bg-white`}
+                className={`flex h-10 w-full items-center justify-between rounded-md border border-[#E4E1F5] bg-white px-2 py-2 focus:border-[#FF6B35] focus:outline-none focus:ring-1 focus:ring-[#FF6B35] ${className} ${selectedValue ? "text-black" : "text-gray-500"}`}
             >
-                <div className="flex items-center gap-2 flex-1">
-                    {/* {selectedOption?.flag && (
-                        <img
-                            src={selectedOption.flag}
-                            alt=""
-                            className="w-7 h-6 object-cover flex-shrink-0"
-                        />
-                    )} */}
-                    <span className="font-medium text-m mr-1">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="mr-1 whitespace-nowrap text-sm font-medium">
                         {selectedOption ? selectedOption.label : "Code"}
                     </span>
                 </div>
                 <svg
-                    className={`w-4 h-4 transition-transform flex-shrink-0 ${isOpen ? "rotate-180" : ""}`}
+                    className={`h-4 w-4 flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -162,7 +151,7 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
             </button>
 
             {isOpen && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-md shadow-lg z-50 max-h-60 overflow-y-auto">
+                <div className="absolute left-0 top-full z-50 mt-1 max-h-60 w-auto overflow-y-auto rounded-md border border-[#E4E1F5] bg-white shadow-lg">
                     {countryOptions.map((option) => (
                         <button
                             key={option.value}
@@ -172,19 +161,16 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
                                 setIsOpen(false);
                             }}
                             className={`w-full text-left px-3 py-3 hover:bg-gray-100 flex items-center gap-2 transition-colors ${selectedValue === option.value
-                                ? "bg-purple-50 text-purple-700 border-l-4 border-purple-700"
+                                ? "bg-[#FFF3EB] text-[#E85D24] border-l-4 border-[#FF6B35]"
                                 : "text-gray-900"
                                 }`}
                         >
-                            {showFlags && option.flag && (
+                            <span className="whitespace-nowrap text-sm font-medium flex flex-row items-center gap-2">
                                 <img
-                                    src={option.flag}
-                                    alt=""
-                                    className="w-5 h-4 object-cover flex-shrink-0"
-                                />
-                            )}
-                            <span className="truncate font-medium text-m">
-                                {option.label}
+                                    src={getFlagUrl(option.countryName === "Sri Lanka" ? "LK" : option.countryName === "Vietnam" ? "VN" : option.countryName === "Cambodia" ? "KH" : option.countryName === "Bangladesh" ? "BD" : option.countryName === "India" ? "IN" : option.countryName === "Netherlands" ? "NL" : "" )}
+                                    className="h-[18px] w-[24px] flex-shrink-0 rounded-sm object-cover"
+                                    loading="lazy"
+                                />   {option.label}
                             </span>
                         </button>
                     ))}

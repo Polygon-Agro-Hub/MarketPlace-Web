@@ -92,7 +92,7 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
     return (
       <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
         <div className="bg-white rounded-lg p-8 flex flex-col items-center justify-center shadow-2xl">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#ff7900] mb-4"></div>
         </div>
       </div>
     );

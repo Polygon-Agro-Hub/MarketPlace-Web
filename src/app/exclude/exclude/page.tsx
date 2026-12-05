@@ -22,6 +22,7 @@ import CustomizationItemTile, {
   SelectionAction,
   SelectionStatus,
 } from "@/components/customize-mani-components/CustomizationItemTile";
+import ErrorPopup from "@/components/toast-messages/error-message";
 // import { Roboto } from "next/font/google";
 interface SuggestedItem {
   displayName: string;
@@ -66,6 +67,7 @@ export default function ExcludeItems() {
   const [saving, setSaving] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showExcludeLimitPopup, setShowExcludeLimitPopup] = useState(false);
   const isSearching = searchQuery.trim().length > 0;
 
   const getStatus = (displayName: string): SelectionStatus =>
@@ -165,9 +167,26 @@ export default function ExcludeItems() {
   // ── Selection (one handler for both Include / Exclude) ────────────
   // Clicking the active option clears it; clicking the other option switches.
   const handleSelect = (displayName: string, action: SelectionAction) => {
+    const current = selections[displayName] ?? originals[displayName] ?? "none";
+    const next: SelectionStatus = current === action ? "none" : action;
+
+    if (next === "exclude" && current !== "exclude") {
+      const allNames = new Set([
+        ...Object.keys(originals),
+        ...Object.keys(selections),
+      ]);
+      const excludedCount = [...allNames].filter(
+        (name) => (selections[name] ?? originals[name] ?? "none") === "exclude",
+      ).length;
+
+      if (excludedCount >= 5) {
+        setShowExcludeLimitPopup(true);
+        return;
+      }
+    }
+
+    setError(null);
     setSelections((prev) => {
-      const current = prev[displayName] ?? originals[displayName] ?? "none";
-      const next: SelectionStatus = current === action ? "none" : action;
       return { ...prev, [displayName]: next };
     });
   };
@@ -206,7 +225,28 @@ export default function ExcludeItems() {
         await excludeItems(toExclude, authToken);
       }
 
-      router.push("/exclude/summary");
+      const statusResponse = await updateUserStatus(authToken);
+      if (!statusResponse.status) {
+        setError(statusResponse.message || "Failed to update user status.");
+        setTimeout(() => setError(null), 4000);
+        return;
+      }
+
+      const { isDashUser, isPswUpdateed, isMarketPlaceUser, buyerType } =
+        user || {};
+
+      if (isDashUser === 1 && isPswUpdateed === 0) {
+        router.push("/dash-password-update");
+      } else if (
+        (isDashUser === 1 && isPswUpdateed === 1) ||
+        (isMarketPlaceUser === 1 && isDashUser === 0)
+      ) {
+        if (buyerType === "Retail") router.push("/");
+        else if (buyerType === "Wholesale") router.push("/wholesale/home");
+        else router.push("/signin");
+      } else {
+        router.push("/signin");
+      }
     } catch (err: any) {
       setError(err.message || "Failed to save preferences");
       setTimeout(() => setError(null), 4000);
@@ -349,20 +389,21 @@ export default function ExcludeItems() {
       {/* Tabs + search */}
       <div className="mt-5 flex flex-col gap-3 rounded-xl bg-[#F8F8FF] p-2 md:flex-row md:items-center md:justify-between">
         <div
-          className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-1 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="tablist"
         >
           {TABS.map((tab) => (
             <button
               key={tab}
               type="button"
+              title={tab}
               role="tab"
               aria-selected={activeTab === tab}
               disabled={saving || skipping}
               onClick={() => setActiveTab(tab)}
               className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] md:px-3.5 md:text-[16px] font-medium transition-colors disabled:cursor-not-allowed ${
                 activeTab === tab
-                  ? "bg-white text-[#0F172A] font-semibold shadow-sm"
+                  ? "bg-white text-[#0F172A] font-semibold shadow-[0_2px_6px_rgba(15,23,42,0.14)]"
                   : "text-[#475569] hover:text-[#0F172A]"
               }`}
             >
@@ -375,11 +416,12 @@ export default function ExcludeItems() {
           <FiSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
           <input
             type="text"
-            placeholder="Search produce (e.g. Corn, Ginger)"
+            placeholder="Search produce (e.g. Corn, Ginger)..."
+            title="Search produce (e.g. Corn, Ginger)"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search products"
-            className="w-full rounded-full border border-[#E4E1F5] bg-white py-2 pl-10 pr-9 text-[12px] md:text-[14px] text-[#0F172A] placeholder-[#94A3B8] outline-none focus:border-[#3E206D]"
+            className="w-full rounded-full border border-[#E4E1F5] bg-white py-2 pl-10 pr-9 text-[12px] md:text-[14px] text-[#0F172A] placeholder:text-ellipsis placeholder-[#94A3B8] outline-none focus:border-[#3E206D]"
           />
           {searchQuery && (
             <button
@@ -484,6 +526,12 @@ export default function ExcludeItems() {
       <CustomizationHelpModal
         isOpen={showHelp}
         onClose={() => setShowHelp(false)}
+      />
+      <ErrorPopup
+        isVisible={showExcludeLimitPopup}
+        onClose={() => setShowExcludeLimitPopup(false)}
+        title="Selection Limit Reached"
+        description="You can exclude a maximum of 5 items."
       />
     </div>
   );
