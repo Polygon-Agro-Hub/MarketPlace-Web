@@ -523,7 +523,7 @@ const ItemCard = ({
 
       {isLoading && (
         <div className="absolute inset-0 bg-white rounded-xl md:rounded-3xl bg-opacity-80 flex items-center justify-center z-40">
-          <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-purple-500"></div>
+          <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-[#ff7900]"></div>
         </div>
       )}
 
