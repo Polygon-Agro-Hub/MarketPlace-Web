@@ -522,7 +522,13 @@ const ItemCard = ({
       )}
 
       {isLoading && (
-        <div className="absolute inset-0 bg-white rounded-xl md:rounded-3xl bg-opacity-80 flex items-center justify-center z-40">
+        <div
+          className={`absolute inset-0 flex items-center justify-center bg-white bg-opacity-80 z-40 ${
+            homeCategoryStyle
+              ? "rounded-t-[64px] rounded-b-[28px] sm:rounded-t-[80px] sm:rounded-b-[32px] lg:rounded-t-[96px] lg:rounded-b-[36px]"
+              : "rounded-xl md:rounded-3xl"
+          }`}
+        >
           <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-[#ff7900]"></div>
         </div>
       )}
