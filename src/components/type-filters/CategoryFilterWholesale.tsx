@@ -212,7 +212,7 @@ export default function CategoryFilterWholesale() {
     `shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition-colors sm:px-6 sm:text-base cursor-pointer ${
       active
         ? "border-[#ff603d] bg-[#ff603d] text-white"
-        : "border-[#e1ddf5] bg-white text-[#34343b] hover:border-[#ff9a80]"
+        : "border-[#e1ddf5] bg-gray-100 text-[#34343b] hover:border-[#ff9a80]"
     }`;
 
   const tileClass = (active: boolean) =>
