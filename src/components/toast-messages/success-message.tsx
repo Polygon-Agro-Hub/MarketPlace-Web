@@ -91,7 +91,7 @@ const SuccessPopup = ({
 
       {/* Popup */}
       <div
-        className={`relative w-full max-w-[460px] transform rounded-[28px] bg-white px-8 pb-9 pt-7 text-center shadow-2xl transition-all duration-500 ease-out ${
+        className={`relative w-full max-w-[440px] transform rounded-[28px] bg-white px-8 pb-9 pt-7 text-center shadow-2xl transition-all duration-500 ease-out ${
           animate
             ? "translate-y-0 scale-100 opacity-100"
             : "translate-y-8 scale-75 opacity-0"
