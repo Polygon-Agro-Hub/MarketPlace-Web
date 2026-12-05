@@ -434,7 +434,7 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
           >
             {loading ? (
               <div className="flex justify-center items-center py-10">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#3E206D]"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orange-400"></div>
               </div>
             ) : error ? (
               <div className="flex justify-center items-center py-10">
