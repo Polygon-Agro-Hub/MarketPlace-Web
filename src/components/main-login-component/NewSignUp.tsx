@@ -1238,7 +1238,7 @@ export default function NewSignUp({
               </div>
 
               <div className="flex items-start gap-2 md:gap-3">
-                <div className="w-[96px] flex-shrink-0 md:w-[110px]">
+                <div className="w-[96px] flex-shrink-0 md:w-[100px]">
                   <PhoneCodeDropdown
                     selectedValue={formData.companyPhoneCode}
                     onSelect={(value) => {
@@ -1251,7 +1251,7 @@ export default function NewSignUp({
                         formData.companyPhoneNumber,
                       );
                     }}
-                    className="cursor-pointer !rounded-full"
+                    className="cursor-pointer !h-11 !rounded-full !border-[#DDD6FE] !bg-[#F7F5FF]"
                   />
                 </div>
 
