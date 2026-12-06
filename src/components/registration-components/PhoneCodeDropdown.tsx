@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 export type PhoneCode = {
     code: string;
@@ -115,16 +115,35 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
     className = "",
 }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
     const selectedOption = countryOptions.find(
         (option) => option.value === selectedValue,
     );
+
+    useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
+        const handlePointerDown = (event: PointerEvent) => {
+            if (
+                dropdownRef.current &&
+                !dropdownRef.current.contains(event.target as Node)
+            ) {
+                setIsOpen(false);
+            }
+        };
+
+        document.addEventListener("pointerdown", handlePointerDown);
+        return () => document.removeEventListener("pointerdown", handlePointerDown);
+    }, [isOpen]);
 
     const getFlagUrl = (countryCode: string): string => {
         return `https://flagcdn.com/24x18/${countryCode.toLowerCase()}.png`;
     };
 
     return (
-        <div className="relative ">
+        <div ref={dropdownRef} className="relative ">
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
@@ -177,9 +196,6 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
                 </div>
             )}
 
-            {isOpen && (
-                <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-            )}
         </div>
     );
 };
