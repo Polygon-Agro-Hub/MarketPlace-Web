@@ -222,6 +222,10 @@ const OrderConfirmationContent = () => {
   const handleConfirm = async () => {
     if (!token || !processedOrderId || submitting) return;
 
+    // if (typeof window !== "undefined") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    // }
+
     const isCardPayment =
       order?.summary.paymentType === "CARD" ||
       order?.summary.paymentType === "CARD_CREDIT";

@@ -541,7 +541,7 @@ const ItemCard = ({
 
       {/* Discount badge — on mobile: hidden when quantity selector is open. On desktop: always visible */}
       {homeCategoryStyle && showBadge && discount && discount > 0 && (
-        <div className="absolute left-[19px] top-[19px] z-20 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#ff3657] text-center text-xs font-bold leading-none text-white shadow-sm sm:left-[23px] sm:top-[23px] sm:h-11 sm:w-11 sm:text-sm lg:left-[28px] lg:top-[28px] lg:h-12 lg:w-12">
+        <div className="absolute left-[19px] top-[19px] z-40 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#ff3657] text-center text-xs font-bold leading-none text-white shadow-sm sm:left-[23px] sm:top-[23px] sm:h-11 sm:w-11 sm:text-sm lg:left-[28px] lg:top-[28px] lg:h-12 lg:w-12">
           {discount}%
         </div>
       )}
