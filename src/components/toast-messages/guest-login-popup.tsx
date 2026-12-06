@@ -27,7 +27,7 @@ const GuestLoginPopup = ({ isOpen, onClose }: GuestLoginPopupProps) => {
       {isOpen &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 px-3 py-6"
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-3 py-6"
             onClick={onClose}
           >
             <div
