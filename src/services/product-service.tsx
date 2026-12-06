@@ -909,3 +909,29 @@ export const sendSms = async (
     return false;
   }
 };
+
+export const addPackageQty = async (packageId: number, token: string, qty = 1) => {
+  try {
+    const res = await axios.post(
+      "/product/package-add-to-cart", // your existing add-package route
+      { id: packageId, qty },
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    return res.data;
+  } catch (error: any) {
+    throw new Error(error?.response?.data?.message || "Failed to update quantity");
+  }
+};
+
+export const decrementPackageQty = async (packageId: number, token: string) => {
+  try {
+    const res = await axios.post(
+      "/product/package/decrement", // the route you registered for packageDecrementFromCart
+      { id: packageId },
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    return res.data;
+  } catch (error: any) {
+    throw new Error(error?.response?.data?.message || "Failed to update quantity");
+  }
+};

@@ -171,7 +171,7 @@ const CustomDropdown = ({
     <div className="relative cursor-pointer" ref={dropdownRef}>
       <input type="hidden" {...register(name)} />
       <div
-        className={`appearance-none border border-[#E4E1F5] bg-[#F8F7FF] rounded-full pl-4 pr-8 w-full h-[42px] text-[12px] md:text-[14px] flex items-center justify-between ${value ? "text-[#111827]" : "text-[#9CA3AF]"} ${disabled
+        className={`appearance-none border border-[#E4E1F5] bg-[#F8F7FF] rounded-full pl-4 pr-8 w-full h-[42px] text-[12px] md:text-[14px] flex items-center justify-between ${value ? "text-[#111827]" : "text-[#8787AC]"} ${disabled
           ? "cursor-not-allowed opacity-70"
           : hideArrow
             ? "cursor-default"
