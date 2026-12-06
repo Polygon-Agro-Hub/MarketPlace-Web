@@ -392,8 +392,9 @@ const ComplaintsHistory = () => {
           <div className="relative bg-white rounded-xl shadow-lg w-full max-w-[600px] max-h-[90vh] overflow-y-auto">
             {/* Close Button */}
             <button
+              type="button"
               onClick={() => setIsReportModalOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-full text-gray-500 hover:bg-gray-100 transition-colors"
+              className="absolute top-4 right-4 z-20 cursor-pointer p-1 rounded-full text-gray-500 hover:bg-gray-100 transition-colors"
               aria-label="Close"
             >
               <X size={20} />
