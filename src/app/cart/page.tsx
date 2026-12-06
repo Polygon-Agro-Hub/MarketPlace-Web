@@ -118,7 +118,65 @@ const PackageItemInfo = ({
 }) => {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const [mobileTooltipPosition, setMobileTooltipPosition] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    triggerTop: number;
+    triggerBottom: number;
+  } | null>(null);
   const list = item.marketplaceItems ?? [];
+
+  const handleMobileToggle = () => {
+    if (!isMobile) return;
+    if (open) {
+      setOpen(false);
+      return;
+    }
+
+    const triggerRect = triggerRef.current?.getBoundingClientRect();
+    if (!triggerRect) return;
+
+    const width = Math.min(260, window.innerWidth - 24);
+    const left = Math.min(
+      Math.max(12, triggerRect.left + triggerRect.width / 2 - width / 2),
+      window.innerWidth - width - 12,
+    );
+
+    setMobileTooltipPosition({
+      left,
+      top: triggerRect.bottom + 8,
+      width,
+      triggerTop: triggerRect.top,
+      triggerBottom: triggerRect.bottom,
+    });
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open || !isMobile || !mobileTooltipPosition || !tooltipRef.current) {
+      return;
+    }
+
+    const tooltipHeight = tooltipRef.current.getBoundingClientRect().height;
+    const topBelow = mobileTooltipPosition.triggerBottom + 8;
+    const top =
+      topBelow + tooltipHeight <= window.innerHeight - 12
+        ? topBelow
+        : Math.max(12, mobileTooltipPosition.triggerTop - tooltipHeight - 8);
+
+    if (top !== mobileTooltipPosition.top) {
+      setMobileTooltipPosition((current) =>
+        current ? { ...current, top } : current,
+      );
+    }
+  }, [
+    open,
+    isMobile,
+    mobileTooltipPosition,
+  ]);
 
   // Close on outside tap (mobile)
   useEffect(() => {
@@ -148,7 +206,8 @@ const PackageItemInfo = ({
       {/* Black "!" icon */}
       <button
         type="button"
-        onClick={() => isMobile && setOpen((o) => !o)}
+        ref={triggerRef}
+        onClick={handleMobileToggle}
         onFocus={() => !isMobile && setOpen(true)}
         onBlur={() => !isMobile && setOpen(false)}
         aria-label={`What is included in ${item.name}`}
@@ -161,10 +220,24 @@ const PackageItemInfo = ({
         // pt-2 (not margin) keeps the hover area continuous between the
         // icon and the card, so it doesn't flicker closed.
         <div
-          className={`absolute top-full z-50 pt-2 ${isMobile ? "right-0" : "left-1/2 -translate-x-1/2"
+          className={`z-50 ${isMobile ? "fixed" : "absolute left-1/2 top-full -translate-x-1/2 pt-2"
             }`}
+          style={
+            isMobile && mobileTooltipPosition
+              ? {
+                  left: mobileTooltipPosition.left,
+                  top: mobileTooltipPosition.top,
+                  width: mobileTooltipPosition.width,
+                  maxHeight: "calc(100dvh - 24px)",
+                  overflowY: "auto",
+                }
+              : undefined
+          }
         >
-          <div className="relative w-[260px] rounded-2xl border border-[#ECEAF5] bg-white p-3.5 shadow-[0_10px_30px_rgba(30,20,70,0.12)]">
+          <div
+            ref={tooltipRef}
+            className="relative w-full rounded-2xl border border-[#ECEAF5] bg-white p-3.5 shadow-[0_10px_30px_rgba(30,20,70,0.12)] md:w-[260px]"
+          >
             {/* Header */}
             <div className="flex items-start justify-between gap-2 border-b border-[#F0EEF7] pb-2.5">
               <div className="flex items-start gap-2">
