@@ -632,6 +632,7 @@ const Page: React.FC = () => {
         }
 
         // Everything succeeded: send the customer to their orders after a short pause
+        sessionStorage.setItem("blockBackOnOrderHistory", "1");
         redirectTimerRef.current = setTimeout(() => {
           router.replace("/history/order");
         }, 2500);

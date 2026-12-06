@@ -7,7 +7,6 @@ import { RootState } from "@/store";
 import { useRouter } from "next/navigation";
 import Select, { ActionMeta, SingleValue } from "react-select";
 import Loader from "@/components/loader-spinner/Loader";
-import { markOrderSuccess, SUCCESS_ROUTE } from "@/utils/order-success";
 import { getOrderHistory, getOrderDetails, getOrderComplaint } from "@/services/retail-order-service";
 import type { OrderComplaint } from "@/services/retail-order-service";
 import { FaAngleDown, FaInfoCircle, FaCommentDots, FaShoppingCart } from "react-icons/fa";
@@ -253,31 +252,31 @@ export default function OrderHistory() {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const user = useSelector((state: RootState) => state.auth.user);
   const homeUrl = user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
+  const homeUrlRef = useRef(homeUrl);
+  homeUrlRef.current = homeUrl;
 
   useEffect(() => {
     if (sessionStorage.getItem("blockBackOnOrderHistory") !== "1") return;
 
-    let armed = false;
-
-    const arm = () => {
-      if (armed) return;
-      armed = true;
-      // keep Next's own history.state so its router stays happy
-      history.pushState(history.state, "", window.location.href);
-    };
+    // Keep an entry for Order History so Back can redirect to the landing page
+    // instead of reopening the completed checkout.
+    const currentState = history.state ?? {};
+    if (currentState.orderHistoryBackGuard !== true) {
+      history.pushState(
+        { ...currentState, orderHistoryBackGuard: true },
+        "",
+        window.location.href,
+      );
+    }
 
     const onPop = () => {
-      if (!armed) return;
-      markOrderSuccess();
-      router.replace(SUCCESS_ROUTE);
+      sessionStorage.removeItem("blockBackOnOrderHistory");
+      router.replace(homeUrlRef.current);
     };
 
-    const events = ["pointerdown", "keydown", "touchstart"] as const;
-    events.forEach((e) => window.addEventListener(e, arm, { once: true }));
     window.addEventListener("popstate", onPop);
 
     return () => {
-      events.forEach((e) => window.removeEventListener(e, arm));
       window.removeEventListener("popstate", onPop);
     };
   }, [router]);
