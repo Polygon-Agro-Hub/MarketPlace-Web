@@ -87,7 +87,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex h-11 w-full cursor-pointer items-center justify-between gap-1 rounded-full border border-[#DDD6FE] bg-[#F7F5FF] px-4 text-sm font-medium outline-none transition focus:border-[#8639FF] focus:ring-2 focus:ring-[#8639FF]/20 md:text-base ${selectedValue ? "text-[#111827]" : "text-[#6B7280]"} ${className}`}
+        className={`flex h-11 w-full cursor-pointer items-center justify-between gap-1 rounded-full border border-[#DDD6FE] bg-[#F7F5FF] px-4 text-sm font-medium outline-none transition focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20 md:text-base ${selectedValue ? "text-[#111827]" : "text-[#6B7280]"} ${className}`}
       >
         <span className="flex items-center gap-2">
           {selectedOption?.flag && (
@@ -776,7 +776,7 @@ export default function NewSignUp({
   const getInputClass = (fieldName: keyof FormErrors) => {
     return errors[fieldName]
       ? "border-red-500 focus:ring-red-500/20 focus:border-red-500"
-      : "border-[#DDD6FE] focus:ring-[#8639FF]/20 focus:border-[#8639FF]";
+      : "border-[#DDD6FE] focus:ring-[#FF6B35]/20 focus:border-[#FF6B35]";
   };
 
   const blockNonLetters = (e: React.KeyboardEvent<HTMLInputElement>) => {
