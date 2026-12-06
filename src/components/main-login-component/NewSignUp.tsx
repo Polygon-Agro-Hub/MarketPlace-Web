@@ -830,7 +830,7 @@ export default function NewSignUp({
   }
 
   const buyerTypeClass = (selected: boolean) =>
-    `flex flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border px-3 py-2.5 text-xs font-semibold transition-colors md:text-base ${
+    `flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-center text-[10px] font-semibold leading-tight transition-colors md:gap-2 md:whitespace-nowrap md:px-3 md:py-2.5 md:text-base ${
       selected
         ? "border-[#FF6B35] bg-[#FF6B35] text-white"
         : "border-[#E4DDFB] bg-white text-[#111827] hover:border-[#FF6B35]"
@@ -905,7 +905,7 @@ export default function NewSignUp({
         )}
 
         {/* ── Buyer type ── */}
-        <div className="mb-5 flex gap-2 md:gap-3">
+        <div className="mb-5 flex w-full min-w-0 gap-2 md:gap-3">
           <button
             type="button"
             role="radio"
