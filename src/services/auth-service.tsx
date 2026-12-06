@@ -123,6 +123,7 @@ interface Profile {
   profileImageURL?: string;
   nic?: string;          // add
   docType?: string;      // add
+  isAvalabaleChange?: boolean;
 }
 
 interface ApiProfile {
@@ -142,6 +143,7 @@ interface ApiProfile {
   buyerType?: string | "";
   nic?: string | null;
   docType?: "NIC" | "PASS" | string | null;
+  isAvalabaleChange: boolean;
 }
 
 
@@ -275,6 +277,7 @@ interface ApiResponse<T = any> {
   status: boolean;
   data: T;
   message?: string;
+  isAvalabaleChange: boolean;
 }
 
 interface ComplaintPayload {
@@ -897,6 +900,7 @@ export const fetchProfile = async (
           buyerType: resData.data.buyerType || "",
           docType: resData.data.docType || "",
           nic: resData.data.nic || "",
+          isAvalabaleChange: resData.isAvalabaleChange
         };
       } else {
         throw new Error(resData.message || "Invalid response format");

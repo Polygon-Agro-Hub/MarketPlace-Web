@@ -297,6 +297,7 @@ const PersonalDetailsForm = () => {
   const newPassword = watch('newPassword');
   const confirmPassword = watch('confirmPassword');
   const formValues = watch();
+  const [isAvalabaleChange, setIsAvalabaleChange] = useState(false);
 
   const hasErrors = Object.keys(errors).length > 0;
 
@@ -326,9 +327,15 @@ const PersonalDetailsForm = () => {
       setIsLoading(true);
       try {
         const data = await fetchProfile({ token });
+        console.log('-----------------------------');
+        console.log(data);
+        console.log('-----------------------------');
+
+        
         setBuyerType(data.buyerType || '');
         setNic(data.nic || '');
         setDocType(data.docType || 'NIC');
+        setIsAvalabaleChange(data.isAvalabaleChange || false);
 
         const formData = {
           title: data.title || '',
@@ -346,6 +353,7 @@ const PersonalDetailsForm = () => {
           currentPassword: undefined,
           newPassword: undefined,
           confirmPassword: undefined,
+          isAvalabaleChange : data.isAvalabaleChange || false,
         };
 
         setOriginalData(formData);
@@ -924,6 +932,7 @@ const PersonalDetailsForm = () => {
     setShowNewPassword,
     showConfirmPassword,
     setShowConfirmPassword,
+    isAvalabaleChange
   };
 
   return (
