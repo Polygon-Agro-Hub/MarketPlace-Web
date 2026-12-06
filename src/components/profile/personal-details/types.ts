@@ -37,4 +37,5 @@ export interface PersonalDetailsViewProps {
   setShowNewPassword: (v: boolean) => void;
   showConfirmPassword: boolean;
   setShowConfirmPassword: (v: boolean) => void;
+  isAvalabaleChange: boolean;
 }
