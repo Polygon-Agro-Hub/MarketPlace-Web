@@ -1244,7 +1244,7 @@ export default function NewSignUp({
                     }
                   }}
                   placeholder="Company Name"
-                  className={`${PILL_INPUT} ${getInputClass("companyName")}`}
+                  className={`${PILL_INPUT} placeholder:text-sm md:placeholder:text-base ${getInputClass("companyName")}`}
                 />
                 <FieldError message={errors.companyName} />
               </div>
