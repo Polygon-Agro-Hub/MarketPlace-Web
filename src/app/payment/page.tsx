@@ -864,13 +864,13 @@ const Page: React.FC = () => {
               </button>
             ) : (
               <div className="flex gap-3 justify-center">
-                <button onClick={handleModalClose} className="px-6 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 transition cursor-pointer text-gray-700 font-medium">
+                <button onClick={handleModalClose} className="px-6 py-2 bg-gray-200 rounded-full hover:bg-gray-300 transition cursor-pointer text-gray-700 font-medium">
                   Go Back
                 </button>
                 <button
                   onClick={handleViewInvoice}
                   disabled={!orderId}
-                  className={`px-6 py-2 rounded-[10px] transition cursor-pointer font-medium ${!orderId ? "bg-gray-400 text-gray-600 cursor-not-allowed" : "bg-[#FF6338] text-white hover:bg-[#e5532b]"
+                  className={`px-6 py-2 rounded-full transition cursor-pointer font-medium ${!orderId ? "bg-gray-400 text-gray-600 cursor-not-allowed" : "bg-[#FF6338] text-white hover:bg-[#e5532b]"
                     }`}
                 >
                   View Invoice
