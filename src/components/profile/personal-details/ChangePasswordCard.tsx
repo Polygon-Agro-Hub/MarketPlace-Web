@@ -111,7 +111,7 @@ const ChangePasswordCard = (p: PersonalDetailsViewProps) => {
         <button
           type="button"
           className={primaryBtn(p.passwordSaveDisabled)}
-          onClick={p.handleSaveClick}
+          onClick={p.handlePasswordSaveClick}
           disabled={p.passwordSaveDisabled}
         >
           Update Password
