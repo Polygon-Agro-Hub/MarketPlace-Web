@@ -609,9 +609,9 @@ export default function OrderHistory() {
     return (
       <span className="inline-flex items-center gap-1.5 text-[#111827]">
         {isPickup ? (
-          <Store size={14} className="text-[#7C3AED]" />
+          <Store size={14} className="text-[#FF6338]" />
         ) : (
-          <Truck size={14} className="text-[#374151]" />
+          <Truck size={14} className="text-[#FF6338]" />
         )}
         {deliveryType}
       </span>
