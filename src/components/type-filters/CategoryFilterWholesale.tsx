@@ -217,7 +217,7 @@ export default function CategoryFilterWholesale() {
   };
 
   const pillClass = (active: boolean) =>
-    `shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition-colors sm:px-6 sm:text-base cursor-pointer ${
+    `shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm cursor-pointer ${
       active
         ? "border-[#ff603d] bg-[#ff603d] text-white"
         : "border-[#e1ddf5] bg-gray-100 text-[#34343b] hover:border-[#ff9a80]"
@@ -350,7 +350,7 @@ export default function CategoryFilterWholesale() {
 
             <div
               ref={categoryTabsRef}
-              className="mt-4 flex gap-3 overflow-x-auto border-b border-[#e8e7e4] pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="mt-3 flex gap-2 overflow-x-auto border-b border-[#e8e7e4] pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               <button type="button" onClick={() => handleCategorySelect("All")} aria-pressed={selectedCategory === "All"} className={pillClass(selectedCategory === "All")}>
                 All Produce
@@ -429,9 +429,9 @@ export default function CategoryFilterWholesale() {
       {showStickyCategoryNav && categories.length > 0 && !isSearchActive && (
         <nav
           aria-label="Product categories"
-          className="fixed inset-x-0 top-[var(--header-h,106px)] z-[60] border-b border-[#e8e7e4] bg-white px-3 py-3 shadow-sm"
+          className="fixed inset-x-0 top-[var(--header-h,106px)] z-[60] border-b border-[#e8e7e4] bg-white px-2 py-2 shadow-sm sm:px-3"
         >
-          <div className="mx-auto flex max-w-[1800px] gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mx-auto flex max-w-[1800px] gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button type="button" onClick={() => handleCategorySelect("All")} aria-pressed={selectedCategory === "All"} className={pillClass(selectedCategory === "All")}>
               All Produce
             </button>

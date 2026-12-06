@@ -197,17 +197,19 @@ const PackageCard: React.FC<PackageProps> = ({
     const fixedPrice = Number(price).toFixed(2);
     const [integerPart, decimalPart] = fixedPrice.split('.');
     const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return `${formattedInteger}.${decimalPart}`;
+    return decimalPart === '00'
+      ? formattedInteger
+      : `${formattedInteger}.${decimalPart}`;
   };
 
   return (
     <div className="w-full h-full">
       {!isSelected ? (
         <div
-          className="flex h-full min-h-[350px] flex-col overflow-hidden rounded-2xl border border-[#dedeea] bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#d2d2e2] hover:shadow-[0_16px_32px_-14px_rgba(23,29,39,0.3)] cursor-pointer"
+          className="flex h-[400px] w-[320px] min-h-0 flex-col overflow-hidden rounded-2xl border border-[#dedeea] bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#d2d2e2] hover:shadow-[0_16px_32px_-14px_rgba(23,29,39,0.3)] cursor-pointer min-[641px]:h-full min-[641px]:w-full min-[641px]:min-h-[350px]"
           onClick={() => onPackageClick(packageItem.id)}
         >
-          <div className="aspect-[16/9] w-full shrink-0 overflow-hidden">
+          <div className="h-[170px] w-[320px] shrink-0 overflow-hidden min-[641px]:aspect-[16/9] min-[641px]:h-auto min-[641px]:w-full">
             <Image
               src={packageItem.image}
               alt={packageItem.displayName}
@@ -218,26 +220,26 @@ const PackageCard: React.FC<PackageProps> = ({
             />
           </div>
 
-          <div className="flex flex-1 flex-col px-4 pb-4 pt-4 sm:px-5">
+          <div className="flex flex-1 flex-col px-5 pb-5 pt-5 sm:px-5 sm:pb-4 sm:pt-4">
             <MarqueeText
               text={packageItem.displayName}
-              className="mb-2 text-left text-base font-bold leading-tight text-[#171d27] sm:text-lg"
+              className="mb-2 text-left text-lg font-bold leading-tight text-[#171d27] sm:text-lg"
             />
             <p
-              className="mb-3 line-clamp-2 min-h-[2.8em] text-xs leading-[1.4] text-[#46536a] sm:text-sm"
+              className="mb-3 line-clamp-1 min-h-[1.55em] text-sm leading-[1.55] text-[#46536a] sm:line-clamp-2 sm:min-h-[2.8em] sm:text-sm"
               title={packageItem.description}
             >
               {packageItem.description}
             </p>
             <div className="mt-auto">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-sm font-bold text-[#171d27] sm:text-base">
+                <p className="text-base font-bold text-[#171d27] sm:text-base">
                   Rs. {formatPrice(packageItem.subTotal)}
-                  <span className="ml-1 text-xs font-normal text-[#46536a]">/ basket</span>
+                  <span className="ml-1 text-sm font-normal text-[#46536a]">/ basket</span>
                 </p>
                 <button
                   type="button"
-                  className="shrink-0 text-[11px] font-medium text-[#ff5635] hover:underline sm:text-xs cursor-pointer"
+                  className="shrink-0 cursor-pointer text-xs font-medium text-[#ff5635] underline sm:text-xs sm:no-underline sm:hover:underline"
                   onClick={(event) => {
                     event.stopPropagation();
                     onPackageClick(packageItem.id);
@@ -249,7 +251,7 @@ const PackageCard: React.FC<PackageProps> = ({
               <button
                 type="button"
                 disabled={isAddedToCart}
-                className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors sm:text-sm ${
                   isAddedToCart
                     ? "cursor-default bg-[#FFEAE4] text-[#FF6338]"
                     : "cursor-pointer bg-[#171d27] text-white hover:bg-[#303946]"
