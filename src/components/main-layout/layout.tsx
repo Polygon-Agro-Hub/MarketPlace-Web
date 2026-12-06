@@ -14,9 +14,12 @@ export default function MainLayout({
   const normalizedPathname = pathname?.replace(/\/+$/, '') || '/'
   const isHomePage =
     normalizedPathname === '/' || normalizedPathname === '/wholesale/home'
+  const isClearBalancePage = normalizedPathname === '/clear-balance-page'
   const contentOffset = isHomePage
     ? 'pt-[200px] md:pt-[160px]'
-    : 'pt-[140px] sm:pt-[180px] md:pt-[150px]'
+    : isClearBalancePage
+      ? 'pt-[var(--header-h,180px)]'
+      : 'pt-[140px] sm:pt-[180px] md:pt-[150px]'
 
   useEffect(() => {
     const timer = setTimeout(() => {

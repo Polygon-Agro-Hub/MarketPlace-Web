@@ -539,7 +539,7 @@ const ItemCard = ({
         </div>
       )}
 
-      {/* Discount badge — on mobile: hidden when quantity selector is open. On desktop: always visible */}
+      {/* Discount badge — always visible */}
       {homeCategoryStyle && showBadge && discount && discount > 0 && (
         <div className="absolute left-[19px] top-[19px] z-40 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#ff3657] text-center text-xs font-bold leading-none text-white shadow-sm sm:left-[23px] sm:top-[23px] sm:h-11 sm:w-11 sm:text-sm lg:left-[28px] lg:top-[28px] lg:h-12 lg:w-12">
           {discount}%
@@ -548,7 +548,7 @@ const ItemCard = ({
 
       {!homeCategoryStyle && showBadge && discount && discount > 0 && (
         <div
-          className={`absolute top-0 left-0 z-20 ${showQuantitySelector ? "hidden md:block" : "block"}`}
+          className="absolute top-0 left-0 z-20"
         >
           <div
             className="w-15 h-15 rounded-tl-xl md:rounded-tl-3xl sm:w-14 sm:h-14 md:w-20 md:h-20 bg-purple-900 flex flex-col items-center justify-center text-white"
@@ -687,13 +687,6 @@ const ItemCard = ({
             showQuantitySelector &&
             (!isInCart || homeCategoryStyle) && (
               <div className="w-full flex flex-col items-center gap-2">
-                {/* Inline discount pill — mobile only, replaces corner badge when selector is open */}
-                {showBadge && discount && discount > 0 && (
-                  <span className="md:hidden inline-block bg-[#EDE1FF] text-[#3E206D] text-xs  px-1 ">
-                    {discount}% Off
-                  </span>
-                )}
-
                 {!homeCategoryStyle && (
                   <div className="flex flex-col items-center gap-0.5">
                     {showStrikethrough &&

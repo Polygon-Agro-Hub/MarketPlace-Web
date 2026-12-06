@@ -99,6 +99,8 @@ interface DetailedOrder {
   familyPackItems?: DetailedPackage[];
   additionalItems?: DetailedItem[];
   discount?: string;
+  deliveryFee?: number;
+  couponDiscount?: number;
   title: string;
 }
 
@@ -505,6 +507,8 @@ export default function OrderHistory() {
           discount: formatCurrency(
             totalDiscount > 0 ? ` ${totalDiscount.toFixed(2)}` : " 0.00",
           ),
+          deliveryFee: parseFloat(apiOrder.deliveryCharge || "0") || 0,
+          couponDiscount: parseFloat(apiOrder.couponDiscount || "0") || 0,
         };
 
         setSelectedOrder(detailedOrder);
@@ -609,9 +613,9 @@ export default function OrderHistory() {
     return (
       <span className="inline-flex items-center gap-1.5 text-[#111827]">
         {isPickup ? (
-          <Store size={14} className="text-[#7C3AED]" />
+          <Store size={14} className="text-[#FF6338]" />
         ) : (
-          <Truck size={14} className="text-[#374151]" />
+          <Truck size={14} className="text-[#FF6338]" />
         )}
         {deliveryType}
       </span>
@@ -905,6 +909,13 @@ function OrderDetailView({
     2,
   );
 
+  const deliveryFeeNum = order.deliveryFee || 0;
+  const couponDiscountNum = order.couponDiscount || 0;
+  const grandTotal = formatAmount(
+    familyPackTotalNum + additionalItemsTotalNum + deliveryFeeNum - couponDiscountNum,
+    2,
+  );
+
   const phones = `${order.phone1 ? `${order.phonecode1 || ""} ${order.phone1}` : ""}${order.phone2 ? `, ${order.phonecode2 || ""} ${order.phone2}` : ""
     }`;
 
@@ -1017,9 +1028,41 @@ function OrderDetailView({
 
         {/* Ordered items */}
         <div className="mt-6 overflow-hidden rounded-[14px] border border-[#E5E7EB] text-sm">
+          {/* Grand total breakdown */}
+          <div className="border-b border-[#E5E7EB] px-4 py-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[16px] font-semibold text-[#1F2937]">Grand Total</span>
+              <span className="text-[20px] font-bold text-[#FF6338]">
+                Rs. {grandTotal}
+              </span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[14px] font-semibold text-[#1F2937]">For Packages</span>
+                <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(familyPackTotalNum, 2)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[14px] font-semibold text-[#1F2937]">For Ala Carte Items</span>
+                <span className="text-[14px] font-bold text-[#161C26]">Rs. {additionalItemsTotal}</span>
+              </div>
+              {!isPickup && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-[#1F2937]">Delivery Fee</span>
+                  <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(deliveryFeeNum, 2)}</span>
+                </div>
+              )}
+              {couponDiscountNum > 0 && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-[#1F2937]">Coupon Discount</span>
+                  <span className="text-[14px] font-bold text-[#161C26]">- Rs. {formatAmount(couponDiscountNum, 2)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
-            <span className="text-xs sm:text-[13px] font-bold text-[#111827]">Ordered Items</span>
-            <span className="text-sm sm:text-base font-semibold text-[#FF6232]">
+            <span className="text-[12px] font-normal text-[#1F2937]">Ordered Items</span>
+            <span className="text-[14px] font-bold text-[#FF6338]">
               Total Price : Rs. {totalPrice}
             </span>
           </div>
