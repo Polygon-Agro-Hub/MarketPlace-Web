@@ -13,7 +13,6 @@ import {
   ShoppingBag,
   Truck,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import ErrorPopup from "@/components/toast-messages/error-message";
 import { updatePasswordByNic } from "@/services/auth-service";
@@ -26,6 +25,7 @@ const PASSWORD_REGEX =
 
 interface UpdateYouerPasswordProps {
   onBack: () => void;
+  onUpdated: () => void;
 }
 
 const FEATURES = [
@@ -38,8 +38,10 @@ const inputClass = `h-[48px] w-full rounded-full border border-[#DDD6FE] bg-[#FA
 
 const labelClass = `mb-2 block text-[13px] font-semibold text-[#111827]`;
 
-const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({ onBack }) => {
-  const router = useRouter();
+const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
+  onBack,
+  onUpdated,
+}) => {
   const [mounted, setMounted] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -98,7 +100,7 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({ onBack }) => 
         password: newPassword,
       });
       setShowSuccessPopup(true);
-      setTimeout(() => router.push("/signin"), 1500);
+      setTimeout(onUpdated, 1500);
     } catch (err: unknown) {
       const message =
         err instanceof Error

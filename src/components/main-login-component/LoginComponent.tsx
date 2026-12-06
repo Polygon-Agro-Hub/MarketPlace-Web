@@ -9,7 +9,7 @@ import WholesalePendingPopup from "@/components/login-components/WholesalePendin
 import WholesaleRejectedPopup from "@/components/login-components/WholesaleRejectedPopup";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
-import { setCredentials } from "@/store/slices/authSlice";
+import { logout, setCredentials } from "@/store/slices/authSlice";
 import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import SuccessPopup from "@/components/toast-messages/success-message";
@@ -65,6 +65,18 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
       setRememberMe(true);
     }
   }, []);
+
+  const returnToLogin = () => {
+    dispatch(logout());
+    setPassword("");
+    setPasswordError("");
+    setShowPasswordUpdate(false);
+  };
+
+  const handlePasswordUpdated = () => {
+    localStorage.removeItem("rememberedPassword");
+    returnToLogin();
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -503,7 +515,10 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
       />
 
       {showPasswordUpdate && (
-        <UpdateYouerPassword onBack={() => setShowPasswordUpdate(false)} />
+        <UpdateYouerPassword
+          onBack={returnToLogin}
+          onUpdated={handlePasswordUpdated}
+        />
       )}
 
       <div className="w-full">
