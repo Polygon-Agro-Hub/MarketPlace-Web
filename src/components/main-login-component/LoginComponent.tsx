@@ -14,6 +14,7 @@ import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import ErrorPopup from "@/components/toast-messages/error-message";
+import { countryOptions } from "@/components/registration-components/PhoneCodeDropdown";
 // OLD: import { Lock, Mail } from "lucide-react";
 import { ArrowRight } from "lucide-react";
 // OLD (Link no longer used in new design): import Link from "next/link";
@@ -67,6 +68,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     let valid = true;
+    let loginIdentifier = email;
 
     if (!email.trim()) {
       setEmailError("Email / Mobile Number is required");
@@ -82,25 +84,27 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
         } else {
           setEmailError("");
         }
-      } else if (emailInput.startsWith("+94")) {
-        if (!/^\+947\d{8}$/.test(emailInput)) {
-          setEmailError("Enter the number in +947XXXXXXXX");
-          valid = false;
-        } else {
-          setEmailError("");
-        }
-      } else if (emailInput.startsWith("+")) {
-        // Overseas number: general E.164-style check (+ and 8-15 digits),
-        // not the strict Sri Lankan mobile format.
-        if (!/^\+\d{8,15}$/.test(emailInput)) {
-          setEmailError("Enter a valid phone number with country code");
-          valid = false;
-        } else {
-          setEmailError("");
-        }
       } else {
-        setEmailError("Enter a valid email address or phone number");
-        valid = false;
+        const hasPlusPrefix = emailInput.startsWith("+");
+        const phoneInput = emailInput.startsWith("+")
+          ? emailInput.slice(1)
+          : emailInput;
+        const hasSupportedCountryCode = countryOptions.some(({ value }) =>
+          phoneInput.startsWith(value.slice(1)),
+        );
+        const isSriLankanNumber = phoneInput.startsWith("94");
+        const validPhoneNumber =
+          /^\d{8,15}$/.test(phoneInput) &&
+          (hasPlusPrefix || hasSupportedCountryCode) &&
+          (!isSriLankanNumber || /^947\d{8}$/.test(phoneInput));
+
+        if (!validPhoneNumber) {
+          setEmailError("Enter a valid mobile number with country code");
+          valid = false;
+        } else {
+          setEmailError("");
+          loginIdentifier = hasPlusPrefix ? emailInput : `+${phoneInput}`;
+        }
       }
     }
 
@@ -115,7 +119,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
 
     try {
       setIsLoading(true);
-      const data = await login({ email, password });
+      const data = await login({ email: loginIdentifier, password });
 
       setShowSuccessPopup(true);
 
@@ -522,7 +526,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
           <input
             type="text"
             name="email"
-            placeholder="+947XXXXXXXX / you@gmail.com"
+            placeholder="947XXXXXXXX / you@gmail.com"
             className={`w-full h-12 px-5 rounded-full border bg-[#F7F5FF] text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#FF6A3A] ${
               emailError ? "border-red-500" : "border-[#E3DDF7]"
             }`}
