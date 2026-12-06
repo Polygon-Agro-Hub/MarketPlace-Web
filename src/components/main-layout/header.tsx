@@ -96,6 +96,11 @@ const Header = ({ onSearch, searchValue }: HeaderProps = {}) => {
     null,
   );
 
+  // Clear the highlighted section link on login/logout or when the page changes
+  useEffect(() => {
+    setActiveHeaderSection(null);
+  }, [token, pathname]);
+
   const dispatch = useDispatch();
   const searchTerm = useSelector((state: RootState) => state.search.searchTerm);
   const [localSearchInput, setLocalSearchInput] = useState("");
@@ -319,8 +324,10 @@ useEffect(() => {
     return user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
   };
   const homeUrl = getHomeUrl();
-  // The section-links bar only belongs on the retail / wholesale home pages
-  const isHomePage = pathname === "/" || pathname === "/wholesale/home";
+  const normalizedPath =
+    pathname && pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const isHomePage =
+    normalizedPath === "/" || normalizedPath === "/wholesale/home";
 
   const handleSectionNavigation = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -332,7 +339,7 @@ useEffect(() => {
     if (isSearchActive) dispatch(clearSearch());
 
     const section =
-      pathname === homeUrl ? document.getElementById(sectionId) : null;
+      normalizedPath === homeUrl ? document.getElementById(sectionId) : null;
     if (section) {
       section.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
@@ -345,9 +352,16 @@ useEffect(() => {
     return isHydrated && token && isTokenValid;
   };
 
+  const needsDashPasswordUpdate =
+    Number(user?.firstTimeUser) === 0 &&
+    Number(user?.isDashUser) === 1 &&
+    Number(user?.isPswUpdateed) === 0;
+
   useEffect(() => {
-    if (isHydrated && token && isTokenValid) setIsMainLoginOpen(false);
-  }, [isHydrated, token, isTokenValid]);
+    if (isHydrated && token && isTokenValid && !needsDashPasswordUpdate) {
+      setIsMainLoginOpen(false);
+    }
+  }, [isHydrated, token, isTokenValid, needsDashPasswordUpdate]);
 
   const getUserInfo = () => {
     return isHydrated ? user : null;
@@ -671,7 +685,7 @@ useEffect(() => {
             <nav className="hidden md:flex space-x-6">
               {/* <Link
                 href={getHomeUrl()}
-                className={`hover:text-[#383d39] text-[#000000] ${isHydrated && pathname === getHomeUrl()
+                className={`hover:text-[#383d39] text-[#000000] ${isHydrated && normalizedPath === getHomeUrl()
                   ? "underline underline-offset-4"
                   : ""
                   }`}
@@ -999,7 +1013,7 @@ useEffect(() => {
           >
             How it works
           </a>
-          {user?.buyerType !== "Wholesale" && (
+          {normalizedPath === "/" && (
             <a
               href={`${homeUrl}#everyday-bundles`}
               onClick={(event) =>
