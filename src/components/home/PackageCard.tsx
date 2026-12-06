@@ -20,6 +20,7 @@ interface PackageProps {
   packageItem: {
     id: number;
     displayName: string;
+    description: string;
     image: string;
     subTotal: number;
   };
@@ -217,8 +218,11 @@ const PackageCard: React.FC<PackageProps> = ({
               text={packageItem.displayName}
               className="mb-2 text-left text-base font-bold leading-tight text-[#171d27] sm:text-lg"
             />
-            <p className="mb-3 text-xs leading-relaxed text-[#46536a] sm:text-sm">
-              A simple starting point for everyday cooking. Four vegetables for your next meal.
+            <p
+              className="mb-3 line-clamp-2 min-h-[2.8em] text-xs leading-[1.4] text-[#46536a] sm:text-sm"
+              title={packageItem.description}
+            >
+              {packageItem.description}
             </p>
             <div className="mt-auto">
               <div className="mb-2 flex items-center justify-between gap-2">
@@ -288,7 +292,7 @@ const PackageCard: React.FC<PackageProps> = ({
               {packageItem.displayName}
             </h3>
             <p className="mb-4 text-sm leading-relaxed text-[#46536a]">
-              A simple starting point for everyday cooking. Four vegetables for your next meal.
+              {packageItem.description}
             </p>
 
             <div className="mb-4 grid grid-cols-2 gap-x-6">

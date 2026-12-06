@@ -34,6 +34,7 @@ import Image from "next/image";
 import glogo from "../../../public/glogo.png";
 import { CreditBalancePill } from "@/components/creditupdate/CreditBalancePill";
 import MainLoginComponent from "@/components/main-login-component/MainLoginComponent";
+import GuestLoginPopup from "@/components/toast-messages/guest-login-popup";
 
 interface HeaderProps {
   onSearch?: (searchTerm: string) => void;
@@ -51,6 +52,22 @@ const Header = ({ onSearch, searchValue }: HeaderProps = {}) => {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showHeader, setShowHeader] = useState(true);
   const lastScrollY = useRef(0);
+  const headerWrapRef = useRef<HTMLDivElement>(null);
+
+  // Publish the real header height so sticky bars sit flush under it
+  useEffect(() => {
+    const el = headerWrapRef.current;
+    if (!el) return;
+    const update = () =>
+      document.documentElement.style.setProperty(
+        "--header-h",
+        `${el.getBoundingClientRect().height}px`,
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const [isTokenValid, setIsTokenValid] = useState(true);
 
   const user = useSelector((state: RootState) => state.auth.user);
@@ -71,6 +88,7 @@ const Header = ({ onSearch, searchValue }: HeaderProps = {}) => {
   const [showSignupModal, setShowSignupModal] = useState(false);
   const [selectedBuyerType, setSelectedBuyerType] = useState("");
   const [isMainLoginOpen, setIsMainLoginOpen] = useState(false);
+  const [showGuestPopup, setShowGuestPopup] = useState(false);
   const [mainLoginDefaultTab, setMainLoginDefaultTab] = useState<
     "login" | "signup"
   >("login");
@@ -365,7 +383,7 @@ useEffect(() => {
     e.preventDefault();
 
     if (!isAuthenticated()) {
-      router.replace("/signin");
+      setShowGuestPopup(true);
       return;
     }
 
@@ -473,6 +491,7 @@ useEffect(() => {
 
   return (
     <div
+      ref={headerWrapRef}
       className={`fixed top-0 left-0 w-full z-50 transition-transform duration-500 ease-in-out ${showHeader ? "translate-y-0" : "-translate-y-full"
         }`}
     >
@@ -1126,6 +1145,10 @@ useEffect(() => {
           </div>
         </div>
       )}
+      <GuestLoginPopup
+        isOpen={showGuestPopup}
+        onClose={() => setShowGuestPopup(false)}
+      />
       <MainLoginComponent
         isOpen={isMainLoginOpen}
         onClose={() => setIsMainLoginOpen(false)}

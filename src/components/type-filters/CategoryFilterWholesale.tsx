@@ -176,6 +176,14 @@ export default function CategoryFilterWholesale() {
         const unique = Array.from(
           new Map(fetched.map((p): [number, Product] => [p.id, p])).values(),
         );
+        if (selectedCategory === "All") {
+          unique.sort((a, b) =>
+            (a.displayName ?? "").localeCompare(b.displayName ?? "", undefined, {
+              sensitivity: "base",
+              numeric: true,
+            }),
+          );
+        }
         setProducts(unique);
         dispatch(setCategoryResults(unique.length > 0));
       } catch (err) {
@@ -421,7 +429,7 @@ export default function CategoryFilterWholesale() {
       {showStickyCategoryNav && categories.length > 0 && !isSearchActive && (
         <nav
           aria-label="Product categories"
-          className="fixed inset-x-0 top-[106px] z-[60] border-b border-[#e8e7e4] bg-white px-3 py-3 shadow-sm md:top-[159px]"
+          className="fixed inset-x-0 top-[var(--header-h,106px)] z-[60] border-b border-[#e8e7e4] bg-white px-3 py-3 shadow-sm"
         >
           <div className="mx-auto flex max-w-[1800px] gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button type="button" onClick={() => handleCategorySelect("All")} aria-pressed={selectedCategory === "All"} className={pillClass(selectedCategory === "All")}>

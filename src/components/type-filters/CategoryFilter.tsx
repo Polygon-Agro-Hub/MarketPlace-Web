@@ -227,6 +227,14 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
             ),
           ).values(),
         );
+        if (selectedCategory === "All") {
+          uniqueProducts.sort((a, b) =>
+            (a.displayName ?? "").localeCompare(b.displayName ?? "", undefined, {
+              sensitivity: "base",
+              numeric: true,
+            }),
+          );
+        }
         setProducts(uniqueProducts);
 
         // Always update category results state, regardless of results
@@ -478,7 +486,7 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
       {showStickyCategoryNav && categories.length > 0 && !isSearchActive && (
         <nav
           aria-label="Product categories"
-          className="fixed inset-x-0 top-[106px] z-[60] border-b border-[#e8e7e4] bg-white px-3 py-3 md:top-[159px]"
+          className="fixed inset-x-0 top-[var(--header-h,106px)] z-[60] border-b border-[#e8e7e4] bg-white px-3 py-3"
         >
           <div className="mx-auto flex max-w-[1800px] gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
