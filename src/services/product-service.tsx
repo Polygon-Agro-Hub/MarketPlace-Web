@@ -412,6 +412,7 @@ export const getCategoryCountsWholesale = async (): Promise<any> => {
 
 export const getMarketplaceSuggestions = async (
   token: string,
+  category?: string,
 ): Promise<any> => {
   try {
     const response = await axios.get("/product/marketplace/suggestions", {
@@ -419,6 +420,7 @@ export const getMarketplaceSuggestions = async (
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
+      params: category && category !== "All Produce" ? { category } : undefined,
     });
 
     if (response.status >= 200 && response.status < 300) {
@@ -604,6 +606,7 @@ export const updateUserStatus = async (token: string) => {
 
 export const getMarketplaceSuggestionsProfile = async (
   token: string,
+  params?: { category?: string; search?: string },
 ): Promise<any> => {
   try {
     const response = await axios.get(
@@ -613,6 +616,7 @@ export const getMarketplaceSuggestionsProfile = async (
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
+        params,
       },
     );
 
@@ -815,7 +819,8 @@ export interface CheckoutOneTimePackage {
 export interface CheckoutScheduleInfo {
   hasOneTimePackages: boolean;
   isAfterCutoff: boolean;
-  gapDays: number;                 // 2 or 3            // "YYYY-MM-DD" -> min selectable date
+  gapDays: number;                 // 2 or 3
+  earliestDate: string;            // "YYYY-MM-DD" -> min selectable date
   latestDate: string | null;       // "YYYY-MM-DD" -> max selectable date (null = no limit)
   isSchedulable: boolean;
   limitingPackageId: number | null;
@@ -824,8 +829,7 @@ export interface CheckoutScheduleInfo {
   oneTimePackages: CheckoutOneTimePackage[];
   phoneCode: string;           // e.g. "+94"
   phoneNumber: string | null;
-  earliestDate: string;      // ESPD
-  minDeliveryDate: string;
+   minDeliveryDate: string;
 
 }
 
@@ -903,5 +907,31 @@ export const sendSms = async (
   } catch (error) {
     console.error("SMS send error:", error);
     return false;
+  }
+};
+
+export const addPackageQty = async (packageId: number, token: string, qty = 1) => {
+  try {
+    const res = await axios.post(
+      "/product/package-add-to-cart", // your existing add-package route
+      { id: packageId, qty },
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    return res.data;
+  } catch (error: any) {
+    throw new Error(error?.response?.data?.message || "Failed to update quantity");
+  }
+};
+
+export const decrementPackageQty = async (packageId: number, token: string) => {
+  try {
+    const res = await axios.post(
+      "/product/package/decrement", // the route you registered for packageDecrementFromCart
+      { id: packageId },
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    return res.data;
+  } catch (error: any) {
+    throw new Error(error?.response?.data?.message || "Failed to update quantity");
   }
 };

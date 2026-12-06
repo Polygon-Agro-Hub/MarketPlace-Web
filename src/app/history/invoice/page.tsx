@@ -11,7 +11,7 @@ pdfMake.vfs = (pdfFonts as any).vfs;
 import { Suspense } from "react";
 import Loader from "@/components/loader-spinner/Loader";
 import NextImage from "next/image";
-import Logo from "../../../../public/POLYGON LOGO26.png";
+import Logo from "../../../../public/images/POLYGON LOGO26.png";
 
 // Define interfaces based on the API responses
 export interface InvoiceItem {

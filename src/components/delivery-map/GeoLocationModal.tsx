@@ -2,7 +2,19 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapPin, X, AlertCircle } from 'lucide-react';
+import { X, AlertCircle, LocateFixed, Crosshair, ArrowRight } from 'lucide-react';
+
+// Orange drop-off pin used for the selected location
+const DROP_PIN_ICON = L.divIcon({
+    className: '',
+    html: '<svg width="34" height="44" viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 4px 6px rgba(0,0,0,0.25))"><path d="M17 0C7.6 0 0 7.4 0 16.6 0 29 17 44 17 44s17-15 17-27.4C34 7.4 26.4 0 17 0z" fill="#FF6232"/><circle cx="17" cy="16.5" r="7" fill="#fff"/></svg>',
+    iconSize: [34, 44],
+    iconAnchor: [17, 44],
+    popupAnchor: [0, -40],
+});
+
+const formatCoord = (value: number, pos: string, neg: string) =>
+    `${Math.abs(value).toFixed(4)}° ${value >= 0 ? pos : neg}`;
 
 // Fix for default markers in Leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -118,18 +130,8 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
             mapInstanceRef.current.removeLayer(markerRef.current);
         }
 
-        // Create custom icon for selected location
-        const customIcon = L.icon({
-            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-            iconSize: [25, 41],
-            iconAnchor: [12, 41],
-            popupAnchor: [1, -34],
-            shadowSize: [41, 41]
-        });
-
         // Add new marker
-        const marker = L.marker([lat, lng], { icon: customIcon })
+        const marker = L.marker([lat, lng], { icon: DROP_PIN_ICON })
             .addTo(mapInstanceRef.current);
 
         // Only show popup if not in viewOnly mode and showPopup is true
@@ -220,7 +222,7 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
                             <div className="relative w-20 h-20 sm:w-28 sm:h-28">
                                 {/* Animated Circle */}
                                 <div
-                                    className="absolute inset-0 rounded-full border-4 border-purple-500 scale-100 opacity-100 transition-all duration-700 ease-out"
+                                    className="absolute inset-0 rounded-full border-4 border-[#FF6232] scale-100 opacity-100 transition-all duration-700 ease-out"
                                     style={{
                                         transformOrigin: 'center',
                                         animationDelay: '0.2s'
@@ -230,7 +232,7 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
                                 {/* Animated Checkmark */}
                                 <div className="absolute inset-0 flex items-center justify-center">
                                     <svg
-                                        className="w-10 h-10 sm:w-14 sm:h-14 text-[#8746ff]"
+                                        className="w-10 h-10 sm:w-14 sm:h-14 text-[#FF6232]"
                                         viewBox="0 0 24 24"
                                         fill="none"
                                     >
@@ -252,7 +254,7 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
 
                                 {/* Pulse Animation */}
                                 <div
-                                    className="absolute inset-0 rounded-full bg-[#8746ff] scale-125 opacity-0 transition-all duration-1000"
+                                    className="absolute inset-0 rounded-full bg-[#FF6232] scale-125 opacity-0 transition-all duration-1000"
                                     style={{
                                         animationDelay: '0.8s'
                                     }}
@@ -270,7 +272,7 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
                         <button
                             type="button"
                             onClick={handleSuccessModalClose}
-                            className="w-full sm:w-auto px-6 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 transition cursor-pointer text-gray-700 font-medium text-sm sm:text-base"
+                            className="w-full sm:w-auto px-6 py-2 bg-[#F3F4F7] rounded-full hover:bg-[#e1e2e5] transition cursor-pointer text-gray-700 font-medium text-sm sm:text-base"
                         >
                             Cancel
                         </button>
@@ -280,33 +282,39 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
 
             {/* Main Modal */}
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-2 sm:p-4">
-                <div className="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90dvh] sm:max-h-[80dvh] overflow-hidden flex flex-col">
+                <div className="bg-white rounded-[20px] shadow-xl w-full max-w-2xl max-h-[90dvh] overflow-hidden flex flex-col">
                     {/* Header */}
-                    <div className="flex justify-between items-center p-3 sm:p-4 border-b border-gray-200 flex-shrink-0">
-                        <h2 className="text-base sm:text-xl font-bold text-[#252525]">
-                            {viewOnly ? 'View Your Saved Location' : (savedLocation ? 'View & Edit Your Saved Location' : 'Select Your Location')}
-                        </h2>
+                    <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b border-[#E4E1F5] flex-shrink-0">
+                        <div className="flex items-start gap-3 min-w-0">
+                            <span className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-[#FFD3C4] bg-[#FFF4F0] text-[#FF6232]">
+                                <Crosshair size={18} />
+                            </span>
+                            <div className="min-w-0">
+                                <h2 className="text-base sm:text-xl font-bold text-[#111827]">
+                                    {viewOnly ? 'View Your Saved Location' : 'Pinpoint Drop-off Spot'}
+                                </h2>
+                                <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
+                                    {viewOnly
+                                        ? 'This is the drop-off coordinate saved for this address.'
+                                        : 'Tap or drag anywhere on the map to set your exact doorstep coordinate for delivery.'}
+                                </p>
+                            </div>
+                        </div>
                         <button
                             type="button"
                             onClick={onClose}
-                            className="text-gray-500 hover:text-gray-700 transition-colors p-1 cursor-pointer"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#5A6472] text-white hover:bg-[#4B5563] transition-colors cursor-pointer"
                             aria-label="Close"
                         >
-                            <X size={20} className="sm:w-6 sm:h-6" />
+                            <X size={16} strokeWidth={2.5} />
                         </button>
                     </div>
 
                     {/* Content - Scrollable */}
-                    <div className="p-3 sm:p-4 overflow-y-auto flex-1">
-                        {!viewOnly && (
-                            <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4">
-                                Click on the map to select your location or use the button below to get your current location.
-                            </p>
-                        )}
-
+                    <div className="overflow-y-auto flex-1">
                         {/* Location Error Alert */}
                         {locationError && (
-                            <div className="mb-3 sm:mb-4 p-3 sm:p-4 bg-amber-50 border border-amber-200 rounded-lg flex gap-2 sm:gap-3">
+                            <div className="m-3 sm:m-4 p-3 sm:p-4 bg-amber-50 border border-amber-200 rounded-xl flex gap-2 sm:gap-3">
                                 <AlertCircle className="text-amber-600 flex-shrink-0 mt-0.5" size={18} />
                                 <div className="flex-1">
                                     <p className="text-xs sm:text-sm text-amber-800">{locationError}</p>
@@ -322,35 +330,47 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
                             </div>
                         )}
 
-                        <div
-                            ref={mapRef}
-                            className="w-full h-[180px] sm:h-[250px] md:h-[280px] rounded-lg border border-gray-300 mb-3 sm:mb-4"
-                        />
-
-                        {/* Actions - Hide when viewOnly is true */}
-                        {!viewOnly && (
-                            <div className="flex flex-col gap-2 sm:gap-3">
-                                <button
-                                    type="button"
-                                    onClick={handleGetCurrentLocation}
-                                    disabled={isLocating}
-                                    className="w-full flex items-center justify-center gap-2 bg-[#3E206D] text-white font-semibold rounded-lg px-4 py-2.5 sm:py-3 hover:bg-[#2d1850] transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed text-sm sm:text-base cursor-pointer"
-                                >
-                                    <MapPin size={18} className="sm:w-5 sm:h-5" />
-                                    <span className="truncate">{isLocating ? 'Locating...' : 'Use My Current Location'}</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={handleConfirm}
-                                    disabled={!selectedLocation}
-                                    className="w-full bg-[#10B981] text-white font-semibold rounded-lg px-4 py-2.5 sm:py-3 hover:bg-[#059669] transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed text-sm sm:text-base cursor-pointer"
-                                >
-                                    Confirm Location
-                                </button>
-                            </div>
-                        )}
+                        <div className="relative">
+                            <div
+                                ref={mapRef}
+                                className="w-full h-[220px] sm:h-[280px] md:h-[320px]"
+                            />
+                            {selectedLocation && (
+                                <div className="pointer-events-none absolute left-1/2 top-3 z-[1000] -translate-x-1/2 whitespace-nowrap rounded-full bg-[#111827] px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-white shadow-lg flex items-center gap-1.5">
+                                    <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+                                    Live Pin:
+                                    <span className="text-[#FFB59C]">
+                                        {formatCoord(selectedLocation[0], 'N', 'S')}, {formatCoord(selectedLocation[1], 'E', 'W')}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
                     </div>
+
+                    {/* Actions - Hide when viewOnly is true */}
+                    {!viewOnly && (
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 bg-[#F8F7FF] px-4 sm:px-5 py-3 sm:py-4 border-t border-[#E4E1F5] flex-shrink-0">
+                            <button
+                                type="button"
+                                onClick={handleGetCurrentLocation}
+                                disabled={isLocating}
+                                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#111827] px-5 h-[40px] text-white text-sm sm:text-base font-medium hover:bg-black transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                                <LocateFixed size={16} />
+                                <span className="truncate">{isLocating ? 'Locating...' : 'Reset to Current Location'}</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleConfirm}
+                                disabled={!selectedLocation}
+                                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF6232] px-6 h-[40px] text-white text-sm sm:text-base font-medium shadow-[0_6px_16px_rgba(255,98,50,0.28)] hover:bg-[#F0521F] transition-colors disabled:bg-gray-300 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer"
+                            >
+                                Confirm Location
+                                <ArrowRight size={16} />
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </>,

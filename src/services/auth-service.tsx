@@ -3,7 +3,6 @@ import axios from "@/lib/axios";
 interface LoginPayload {
   email: string;
   password: string;
-  buyerType: string;
 }
 
 interface LoginResponse {
@@ -124,6 +123,7 @@ interface Profile {
   profileImageURL?: string;
   nic?: string;          // add
   docType?: string;      // add
+  isAvalabaleChange?: boolean;
 }
 
 interface ApiProfile {
@@ -143,6 +143,7 @@ interface ApiProfile {
   buyerType?: string | "";
   nic?: string | null;
   docType?: "NIC" | "PASS" | string | null;
+  isAvalabaleChange: boolean;
 }
 
 
@@ -251,6 +252,7 @@ interface UpdateProfilePayload {
     companyName?: string;
     companyPhoneCode?: string;
     companyPhone?: string;
+    nic?: string;
   };
   profilePic: File | null;
 }
@@ -275,6 +277,7 @@ interface ApiResponse<T = any> {
   status: boolean;
   data: T;
   message?: string;
+  isAvalabaleChange: boolean;
 }
 
 interface ComplaintPayload {
@@ -510,7 +513,7 @@ export const sendResetEmail = async (
   email: string,
 ): Promise<{ message: string }> => {
   try {
-    const response = await axios.post("/auth/forgot-password", { email });
+    const response = await axios.post("/auth/forgot-password",  { email }, { timeout: 30000 });
     return response.data;
   } catch (error: any) {
     if (error.response) {
@@ -659,63 +662,77 @@ export const sendOTP = async (
   }
 };
 
+type SendOtpOptions = {
+  message?: string;
+  source?: string;
+  email?: string;
+  isUpdate?: boolean;      // true = profile update flow, false/undefined = registration
+  isEmailChange?: boolean; // true = `email` is a NEW address the OTP must go to
+  // Current account values, shown as the "Existing ..." line in update emails
+  existingEmail?: string;
+  existingPhoneCode?: string;
+  existingPhoneNumber?: string;
+};
+
+/**
+ * Sends the OTP by email (backend: /auth/send-otp-email), whatever the country code.
+ * Used for foreign numbers, and for email-address changes in the profile.
+ */
+export const sendOTPByEmail = async (
+  phoneNumber: string,
+  countryCode: string,
+  options?: SendOtpOptions,
+): Promise<OTPServiceResponse> => {
+  const emailTarget = options?.email;
+
+  if (!emailTarget) {
+    console.error("❌ No email provided for email OTP");
+    throw new Error(
+      "Email address is required to send OTP for international numbers.",
+    );
+  }
+
+  try {
+    const response = await axios.post("/auth/send-otp-email", {
+      email: emailTarget,
+      phoneNumber: phoneNumber.replace(/\s+/g, ""),
+      phoneCode: countryCode,
+      isUpdate: options?.isUpdate ?? false,
+      isEmailChange: options?.isEmailChange ?? false,
+      existingEmail: options?.existingEmail,
+      existingPhoneCode: options?.existingPhoneCode,
+      existingPhoneNumber: options?.existingPhoneNumber,
+    });
+
+    const resData = response.data;
+
+    if (resData.status && resData.referenceId) {
+      emailOtpReferenceIds.add(resData.referenceId);
+      return { referenceId: resData.referenceId };
+    }
+
+    throw new Error(resData.message || "Failed to send OTP email.");
+  } catch (error: any) {
+    console.error("❌ Email OTP error:", error);
+    console.error("❌ Error response:", error.response?.data);
+    if (error.response) {
+      throw new Error(
+        error.response.data?.message ||
+        `Failed to send OTP email (${error.response.status})`,
+      );
+    }
+    throw new Error(error.message || "Failed to send OTP email");
+  }
+};
+
 export const sendOTPInSignup = async (
   phoneNumber: string,
   countryCode: string,
-  options?: {
-    message?: string;
-    source?: string;
-    email?: string;
-    isUpdate?: boolean;      // true = profile update flow, false/undefined = registration
-    isEmailChange?: boolean; // true = `email` is a NEW address the OTP must go to
-    // Current account values, shown as the "Existing ..." line in update emails
-    existingEmail?: string;
-    existingPhoneCode?: string;
-    existingPhoneNumber?: string;
-  },
+  options?: SendOtpOptions,
 ): Promise<OTPServiceResponse> => {
   // ── Foreign numbers: OTP goes to email ──────────────────────────────────
   if (countryCode !== "+94") {
-    const emailTarget = options?.email;
-
-    if (!emailTarget) {
-      console.error("❌ No email provided for international number");
-      throw new Error(
-        "Email address is required to send OTP for international numbers.",
-      );
-    }
-
-    try {
-      const response = await axios.post("/auth/send-otp-email", {
-        email: emailTarget,
-        phoneNumber: phoneNumber.replace(/\s+/g, ""),
-        phoneCode: countryCode,
-        isUpdate: options?.isUpdate ?? false,
-        isEmailChange: options?.isEmailChange ?? false,
-        existingEmail: options?.existingEmail,
-        existingPhoneCode: options?.existingPhoneCode,
-        existingPhoneNumber: options?.existingPhoneNumber,
-      });
-
-      const resData = response.data;
-
-      if (resData.status && resData.referenceId) {
-        emailOtpReferenceIds.add(resData.referenceId);
-        return { referenceId: resData.referenceId };
-      }
-
-      throw new Error(resData.message || "Failed to send OTP email.");
-    } catch (error: any) {
-      console.error("❌ Email OTP error:", error);
-      console.error("❌ Error response:", error.response?.data);
-      if (error.response) {
-        throw new Error(
-          error.response.data?.message ||
-          `Failed to send OTP email (${error.response.status})`,
-        );
-      }
-      throw new Error(error.message || "Failed to send OTP email");
-    }
+    return sendOTPByEmail(phoneNumber, countryCode, options);
   }
 
   // ── +94 numbers: OTP goes via SMS (flags don't apply here) ──────────────
@@ -802,20 +819,34 @@ export const verifyOTP = async (code: string, referenceId: string) => {
   }
 };
 
-export const resetPasswordByPhone = async (
+export const checkPhoneNumber = async (
   phoneNumber: string,
-  newPassword: string,
-) => {
+): Promise<{ exists: boolean; resetKey: string }> => {
   try {
-    const response = await axios.post("/auth/reset-password-by-phone", {
-      phoneNumber,
-      newPassword,
-    });
+    const response = await axios.post("/auth/check-phone", { phoneNumber }, { timeout: 30000 });
     return response.data;
   } catch (error: any) {
-    console.error("Error resetting password:", error);
+    if (error.response?.status === 404) {
+      throw new Error("It seems you do not have an account with us using this mobile number!");
+    }
+    throw new Error(error.response?.data?.message || error.message || "Failed to verify phone number");
+  }
+};
+
+export const resetPasswordByPhone = async (resetKey: string, newPassword: string) => {
+  try {
+    const response = await axios.post(
+      "/auth/reset-password-by-phone",
+      { resetKey, newPassword },
+      { timeout: 30000 },
+    );
+    return response.data;
+  } catch (error: any) {
     throw new Error(
-      error.response?.data?.message || "Failed to reset password",
+      error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        "Failed to reset password",
     );
   }
 };
@@ -869,6 +900,7 @@ export const fetchProfile = async (
           buyerType: resData.data.buyerType || "",
           docType: resData.data.docType || "",
           nic: resData.data.nic || "",
+          isAvalabaleChange: resData.isAvalabaleChange
         };
       } else {
         throw new Error(resData.message || "Invalid response format");
@@ -930,6 +962,10 @@ export const updateProfile = async (
 
     if (payload.data.companyPhone) {
       formData.append("companyPhone", payload.data.companyPhone);
+    }
+
+    if (payload.data.nic) {
+      formData.append("nic", payload.data.nic);
     }
 
     if (payload.profilePic) {
@@ -1883,3 +1919,12 @@ export const deleteAccount = async (
     }
   }
 };
+
+export async function verifyResetOtp(email: string, otp: string) {
+  const { data } = await axios.post(
+    "/auth/verify-reset-email-otp",
+    { email, otp },
+    { timeout: 15000 },
+  );
+  return data;
+}

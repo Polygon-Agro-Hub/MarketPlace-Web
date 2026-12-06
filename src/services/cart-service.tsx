@@ -417,6 +417,7 @@ export const submitOrderToBackend = async (
   }
 };
 
+
 export const validateOrderData = (
   payload: OrderPayload,
 ): { isValid: boolean; errors: string[] } => {
@@ -660,6 +661,7 @@ export interface CouponValidationResponse {
   message: string;
   discount: number;
   type?: string;
+  percentage?: number | null;
 }
 
 export const validateCoupon = async (
@@ -691,6 +693,33 @@ export const validateCoupon = async (
     const errorMessage =
       error.response?.data?.message || "Failed to validate coupon";
     throw new Error(errorMessage);
+  }
+};
+
+
+
+
+export interface AvailableCoupon {
+  code: string;
+  type: string;
+  label: string;
+  percentage: number | null;
+  endDay: string | null;
+}
+
+export const getAvailableCoupons = async (
+  token: string,
+  deliveryMethod: string,
+): Promise<AvailableCoupon[]> => {
+  try {
+    const res = await axios.get("/retail-order/available-coupons", {
+      params: { deliveryMethod },
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.data?.data ?? [];
+  } catch (error) {
+    console.error("Error loading available coupons:", error);
+    return [];
   }
 };
 

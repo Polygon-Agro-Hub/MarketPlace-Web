@@ -9,6 +9,7 @@ import { submitComplaint } from "@/services/auth-service";
 import type { OrderComplaint } from "@/services/retail-order-service";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMessage } from "@fortawesome/free-solid-svg-icons";
+import { Mail } from "lucide-react";
 
 /** Complaints raised from order history always use this category ("Complain about my order"). */
 export const ORDER_COMPLAINT_CATEGORY_ID = 1;
@@ -112,7 +113,7 @@ function ModalShell({
     return createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
             <div
-                className={`w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl`}
+                className={`w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-[20px] bg-white shadow-2xl overflow-hidden`}
                 onClick={(e) => e.stopPropagation()}
             >
                 {children}
@@ -226,16 +227,16 @@ export function ReportComplaintModal({
 
     return (
         <ModalShell isOpen={isOpen} onClose={handleClose} maxWidth="max-w-[560px]">
-            <div className="px-6 py-4 border-b border-[#F0F0F0]">
-                <h3 className="text-[18px] sm:text-[20px] font-bold text-[#001535]">Report a Complaint</h3>
+            <div className="px-6 py-4 border-b border-[#E5E7EB]">
+                <h3 className="text-[18px] sm:text-[20px] font-bold text-[#111827]">Report a Complaint</h3>
             </div>
 
             <div className="px-6 py-4 overflow-y-auto">
-                <div className="rounded-lg bg-[#EAEFF8] px-4 py-3 text-center text-[13px] text-[#001535]">
+                <div className="rounded-lg bg-[#F8F7FF] px-4 py-3 text-center text-[13px] text-[#111827]">
                     Complain regarding Invoice No : <span className="font-bold">{invoiceNo}</span>
                 </div>
 
-                <label htmlFor="order-complaint-text" className="block mt-4 mb-1 text-[12px] md:text-[13px] text-[#4B5563]">
+                <label htmlFor="order-complaint-text" className="block mt-4 mb-1.5 text-[12px] md:text-[13px] font-medium text-[#111827]">
                     Please explain the complaint
                 </label>
                 <textarea
@@ -244,7 +245,7 @@ export function ReportComplaintModal({
                     onChange={(e) => setText(e.target.value)}
                     placeholder="Type here.."
                     disabled={submitting}
-                    className="w-full h-32 resize-none rounded-lg border border-[#CECECE] p-3 text-[13px] focus:outline-none focus:border-[#3E206D] disabled:opacity-50"
+                    className="w-full h-32 resize-none rounded-xl border border-[#E4E1F5] p-3 text-[13px] text-[#111827] placeholder:text-[#9CA3AF] transition focus:outline-none focus:border-[#FF6232] disabled:opacity-50"
                 />
 
                 <div className="mt-4 flex flex-col sm:flex-row gap-3">
@@ -256,10 +257,10 @@ export function ReportComplaintModal({
                             setDragging(false);
                             if (!submitting) addFiles(Array.from(e.dataTransfer.files));
                         }}
-                        className={`flex-1 min-h-[130px] flex flex-col items-center justify-center text-center rounded-lg border border-dashed border-[#CECECE] px-3 cursor-pointer ${dragging ? "bg-gray-100" : ""} ${submitting ? "opacity-50 cursor-not-allowed" : ""}`}
+                        className={`flex-1 min-h-[130px] flex flex-col items-center justify-center text-center rounded-xl border-2 border-dashed border-[#D1D5DB] px-3 cursor-pointer transition-colors hover:border-[#FF6232] ${dragging ? "bg-[#FFF4F0] border-[#FF6232]" : ""} ${submitting ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
-                        <FaCloudUploadAlt className="text-3xl text-[#626D76] mb-2" />
-                        <span className="text-[12px] text-[#626D76]">
+                        <FaCloudUploadAlt className="text-3xl text-[#4B5563] mb-2" />
+                        <span className="text-[12px] text-[#374151]">
                             Click or drag files here to upload
                             <br />
                             one or more photos.
@@ -277,16 +278,16 @@ export function ReportComplaintModal({
                         />
                     </label>
 
-                    <div className="flex-1 min-h-[130px] rounded-lg border border-[#CECECE] p-3">
+                    <div className="flex-1 min-h-[130px] rounded-xl border border-[#E4E1F5] p-3">
                         {images.length === 0 ? (
-                            <div className="h-full flex items-center justify-center text-[12px] text-[#848D95]">
+                            <div className="h-full flex items-center justify-center text-[12px] text-[#9CA3AF]">
                                 --No photos added to preview--
                             </div>
                         ) : (
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap gap-3">
                                 {previews.map((src, i) => (
                                     <div key={src} className="relative w-16 h-16">
-                                        <img src={src} alt={images[i].name} className="w-full h-full object-cover rounded" />
+                                        <img src={src} alt={images[i].name} className="w-full h-full object-cover rounded-md border border-[#E4E1F5]" />
                                         <button
                                             type="button"
                                             aria-label="Remove photo"
@@ -306,12 +307,12 @@ export function ReportComplaintModal({
                 {error && <p className="mt-3 text-[12px] text-red-500">{error}</p>}
             </div>
 
-            <div className="px-6 py-4 border-t border-[#F0F0F0] flex justify-end gap-3">
+            <div className="px-6 py-4 border-t border-[#E5E7EB] flex justify-end gap-3">
                 <button
                     type="button"
                     onClick={handleClose}
                     disabled={submitting}
-                    className="h-10 px-6 rounded-lg bg-[#F3F4F7] hover:bg-[#e1e2e5] text-[#757E87] text-[14px] font-medium shadow-sm cursor-pointer disabled:opacity-50"
+                    className="h-10 px-7 rounded-full bg-[#5A6472] hover:bg-[#4B5563] text-white text-[14px] font-medium shadow-[0_6px_14px_rgba(90,100,114,0.3)] cursor-pointer disabled:opacity-50"
                 >
                     Cancel
                 </button>
@@ -319,7 +320,7 @@ export function ReportComplaintModal({
                     type="button"
                     onClick={handleSend}
                     disabled={submitting || !text.trim()}
-                    className="h-10 px-6 rounded-lg bg-[#3E206D] hover:bg-[#341a5a] text-white text-[14px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-10 px-8 rounded-full bg-[#FF6232] hover:bg-[#F0521F] text-white text-[14px] font-medium shadow-[0_6px_16px_rgba(255,98,50,0.28)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {submitting ? "Sending..." : "Send"}
                 </button>
@@ -353,8 +354,8 @@ export function ViewComplaintModal({
 
     return (
         <ModalShell isOpen={isOpen} onClose={onClose} maxWidth="max-w-[520px]">
-            <div className="px-6 py-4 border-b border-[#F0F0F0]">
-                <h3 className="text-[16px] font-bold text-[#001535]">View Complaint</h3>
+            <div className="px-6 py-4 border-b border-[#E5E7EB]">
+                <h3 className="text-[16px] font-bold text-[#111827]">View Complaint</h3>
             </div>
 
             <div className="px-5 py-4 overflow-y-auto space-y-4">
@@ -363,32 +364,32 @@ export function ViewComplaintModal({
 
                 {!loading && complaint && (
                     <>
-                        <div className="rounded-xl border border-[#E5E7EB] p-4 text-[#001535]">
-                            <p className="text-[11px] text-[#626D76]">Complaint ID</p>
+                        <div className="rounded-2xl border border-[#E5E7EB] p-4 text-[#111827] shadow-[0_4px_14px_rgba(17,24,39,0.04)]">
+                            <p className="text-[11px] text-[#6B7280]">Complaint ID</p>
                             <p className="text-[15px] font-bold">{complaint.refId}</p>
-                            <p className="text-[11px] mt-0.5">Sent : {formatSent(complaint.createdAt)}</p>
+                            <p className="text-[11px] mt-0.5 text-[#374151]">Sent : {formatSent(complaint.createdAt)}</p>
 
-                            <hr className="my-3 border-[#F0F0F0]" />
-                            <p className="text-[11px] text-[#626D76]">Category</p>
+                            <hr className="my-3 border-[#ECEAF7]" />
+                            <p className="text-[11px] text-[#6B7280]">Category</p>
                             <p className="text-[14px] font-bold">{complaint.category}</p>
 
-                            <hr className="my-3 border-[#F0F0F0]" />
-                            <p className="text-[11px] text-[#626D76]">Description</p>
+                            <hr className="my-3 border-[#ECEAF7]" />
+                            <p className="text-[11px] text-[#6B7280]">Description</p>
                             <p className="text-[13px] leading-relaxed break-words">
                                 <Lines text={complaint.description} />
                             </p>
 
                             {complaint.images.length > 0 && (
                                 <>
-                                    <hr className="my-3 border-[#F0F0F0]" />
-                                    <p className="text-[11px] text-[#626D76] mb-2">Photos ({complaint.images.length})</p>
-                                    <div className="flex flex-wrap gap-2">
+                                    <hr className="my-3 border-[#ECEAF7]" />
+                                    <p className="text-[11px] text-[#6B7280] mb-2">Photos ({complaint.images.length})</p>
+                                    <div className="grid grid-cols-3 gap-2 sm:gap-3">
                                         {complaint.images.map((img) => (
-                                            <a key={img.id} href={img.url} target="_blank" rel="noreferrer">
+                                            <a key={img.id} href={img.url} target="_blank" rel="noreferrer" className="block">
                                                 <img
                                                     src={img.url}
                                                     alt="Complaint photo"
-                                                    className="w-16 h-16 object-cover rounded-lg border border-[#E5E7EB]"
+                                                    className="w-full aspect-square object-cover rounded-xl border border-[#E5E7EB] transition hover:opacity-90"
                                                 />
                                             </a>
                                         ))}
@@ -397,19 +398,19 @@ export function ViewComplaintModal({
                             )}
                         </div>
 
-                        <div className="rounded-xl border border-[#E5E7EB] p-4">
+                        <div className="rounded-2xl border border-[#E5E7EB] p-4 shadow-[0_4px_14px_rgba(17,24,39,0.04)]">
                             {steps.map((s, i) => (
                                 <div key={s.title} className="flex gap-3">
                                     <div className="flex flex-col items-center">
-                                        <span className={`w-9 h-9 rounded-full flex items-center justify-center text-[13px] ${s.active ? "bg-black text-white" : "bg-[#F1F3F6] text-[#626D76]"}`}>
+                                        <span className={`w-9 h-9 rounded-full flex items-center justify-center text-[13px] ${s.active ? "bg-[#111827] text-white" : "bg-[#F1F3F6] text-[#4B5563]"}`}>
                                             {s.icon}
                                         </span>
                                         {i < steps.length - 1 && <span className="w-px flex-1 bg-[#D1D5DB] my-1" />}
                                     </div>
                                     <div className="pb-4">
-                                        <p className="text-[14px] font-bold text-[#001535]">{s.title}</p>
-                                        <p className="text-[11px] text-[#626D76]">{s.text}</p>
-                                        {s.time && <p className="text-[11px] text-[#626D76]">{s.time}</p>}
+                                        <p className="text-[14px] font-bold text-[#111827]">{s.title}</p>
+                                        <p className="text-[11px] text-[#4B5563]">{s.text}</p>
+                                        {s.time && <p className="text-[11px] text-[#4B5563]">{s.time}</p>}
                                     </div>
                                 </div>
                             ))}
@@ -418,11 +419,11 @@ export function ViewComplaintModal({
                 )}
             </div>
 
-            <div className="px-6 py-4 border-t border-[#F0F0F0] flex justify-center">
+            <div className="px-6 py-4 border-t border-[#E5E7EB] flex justify-center">
                 <button
                     type="button"
                     onClick={onClose}
-                    className="h-10 px-8 rounded-lg bg-[#F3F4F7] hover:bg-[#e1e2e5] text-[#757E87] text-[14px] font-medium shadow-sm cursor-pointer"
+                    className="h-10 px-8 rounded-full bg-[#5A6472] hover:bg-[#4B5563] text-white text-[14px] font-medium shadow-[0_6px_14px_rgba(90,100,114,0.3)] cursor-pointer"
                 >
                     Go Back
                 </button>
@@ -452,14 +453,14 @@ export function ComplaintReplyModal({
     return (
         <ModalShell isOpen={isOpen} onClose={onClose} maxWidth="max-w-[560px]">
             <div className="p-6 flex flex-col items-center overflow-y-auto">
-                <img src="/icons/reply.png" alt="Reply Icon" className="w-8 h-8 mb-2" />
-                <h3 className="text-lg font-semibold mb-4">Reply for your complaint</h3>
+                <Mail className="w-8 h-8 mb-2 text-[#FF6232]" strokeWidth={1.8} aria-hidden="true" />
+                <h3 className="text-lg font-semibold text-[#111827] mb-4">Reply for your complaint</h3>
 
                 {loading && <p className="text-center text-sm text-gray-500 py-10">Loading...</p>}
                 {!loading && error && <p className="text-center text-sm text-red-500 py-10">{error}</p>}
 
                 {!loading && complaint && (
-                    <div className="w-full border border-gray-300 rounded-md p-4 mb-4 max-h-60 overflow-y-auto">
+                    <div className="w-full border border-[#E5E7EB] rounded-2xl p-5 mb-5 max-h-60 overflow-y-auto text-[#111827] shadow-[0_4px_14px_rgba(17,24,39,0.04)]">
                         <p className="text-sm mb-2">Dear {customerName},</p>
                         <p className="text-sm mb-4 break-words">
                             {complaint.reply ? <Lines text={complaint.reply} /> : "No reply available yet."}
@@ -473,8 +474,7 @@ export function ComplaintReplyModal({
                 <button
                     type="button"
                     onClick={onClose}
-                    className="w-24 h-9 text-sm text-gray-700 rounded-lg cursor-pointer hover:bg-gray-300"
-                    style={{ backgroundColor: "#F3F4F7" }}
+                    className="h-9 px-7 text-sm rounded-full bg-[#5A6472] hover:bg-[#4B5563] text-white font-medium shadow-[0_6px_14px_rgba(90,100,114,0.3)] cursor-pointer"
                 >
                     Go Back
                 </button>

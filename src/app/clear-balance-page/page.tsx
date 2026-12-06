@@ -77,7 +77,7 @@ export default function ClearBalancePage() {
       />
 
       {/* Breadcrumb */}
-      <div className="px-4 sm:px-8 pt-6 pb-2">
+      <div className="px-4 pt-2 pb-1 sm:px-8">
         <nav className="flex items-center gap-2 text-sm text-gray-400">
           <button
             onClick={() => router.push("/")}
@@ -93,9 +93,9 @@ export default function ClearBalancePage() {
       </div>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col items-center px-4 pt-8 pb-16">
+      <div className="flex-1 flex flex-col items-center px-4 pt-3 pb-10">
         {/* Wallet image — bigger */}
-        <div className="mb-6">
+        <div className="mb-3">
           <Image
             src={walletIllustration}
             alt="Negative credit balance wallet"
@@ -336,18 +336,18 @@ export default function ClearBalancePage() {
             <button
               onClick={handlePayNow}
               disabled={isProcessing}
-              className="font-medium text-sm px-20 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer text-[#FFFFFF] w-full sm:w-auto disabled:cursor-not-allowed disabled:opacity-70"
+              className="font-medium text-sm px-20 py-2 rounded-[100px] transition-colors whitespace-nowrap cursor-pointer text-[#FFFFFF] w-full sm:w-auto disabled:cursor-not-allowed disabled:opacity-70"
               style={{
-                backgroundColor: "#3E206D",
+                backgroundColor: "#FF6338",
                 boxShadow: "0px 2px 5px 0px rgba(0, 0, 0, 0.1)",
               }}
               onMouseEnter={(e) =>
                 ((e.target as HTMLButtonElement).style.backgroundColor =
-                  "#1e1b5b")
+                  "#E04D2C")
               }
               onMouseLeave={(e) =>
                 ((e.target as HTMLButtonElement).style.backgroundColor =
-                  "#3E206D")
+                  "#FF6338")
               }
             >
               {isProcessing ? "Redirecting to payment..." : "Pay Now with Card"}

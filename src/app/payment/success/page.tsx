@@ -29,9 +29,13 @@ export default function PaymentSuccessPage() {
     (to: string) => {
       if (leftRef.current) return;
       leftRef.current = true;
-      // Keep the flag when going to order history so Back can show this
-      // page again; clear it when leaving for anywhere else.
-      if (to !== ORDERS_ROUTE) consumeOrderSuccess();
+      if (to === ORDERS_ROUTE) {
+        sessionStorage.setItem("blockBackOnOrderHistory", "1");
+        consumeOrderSuccess();
+        router.replace(to);
+        return;
+      }
+      consumeOrderSuccess();
       router.push(to);
     },
     [router]
