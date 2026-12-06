@@ -129,9 +129,10 @@ const schema = yup.object().shape({
     then: (schema) => schema.notRequired(),
     otherwise: (schema) => schema
       .transform((value) => value?.trim())
+      .required('NIC Number / Passport ID is required')
       .test('valid-nic', function (value) {
         const isPassport = this.options.context?.docType === 'PASS';
-        if (!value) return true; // older accounts may not have one; empty keeps the saved value
+        if (!value) return true;
         if (isPassport) {
           return /^[A-Z0-9]{6,12}$/.test(value)
             ? true
@@ -257,11 +258,12 @@ const PersonalDetailsForm = () => {
     phoneNumber: string;
     email: string;
     extras: SendOtpExtras;
+    purpose: 'profile' | 'password';
   } | null>(null);
   const passwordOnlySchema = schema.pick(['currentPassword', 'newPassword', 'confirmPassword']);
   const isWholesale = buyerType === 'Wholesale';
 
-  const { register, reset, watch, setValue, getValues, trigger, formState: { errors } } = useForm<FormData>({
+  const { register, reset, resetField, watch, setValue, getValues, trigger, formState: { errors } } = useForm<FormData>({
     resolver: yupResolver(isWholesale ? passwordOnlySchema : schema, { context: { buyerType, docType } }) as any,
     mode: 'onChange',
     reValidateMode: 'onChange',
@@ -510,12 +512,9 @@ const PersonalDetailsForm = () => {
   };
 
   // Foreign users verify via email, so a changed email must be verified too.
-  const isVerificationNeeded = () => {
+  const hasContactChanges = () => {
     if (!originalData || isWholesale) return false;
     const v = getValues();
-    const key = `${v.countryCode}${v.phoneNumber}|${(v.email || '').trim().toLowerCase()}`;
-    if (verifiedPhoneRef.current === key) return false;
-
     const phoneChanged =
       v.phoneNumber !== originalData.phoneNumber ||
       v.countryCode !== originalData.countryCode;
@@ -524,11 +523,28 @@ const PersonalDetailsForm = () => {
     return phoneChanged || foreignEmailChanged;
   };
 
-  const sendPhoneOtp = async () => {
+  const isVerificationNeeded = () => {
+    if (!hasContactChanges()) return false;
     const v = getValues();
-    const isForeign = v.countryCode !== '+94';
-    const emailChanged = isForeign && isEmailChanged();
-    const emailTarget = emailChanged ? v.email : (originalData?.email || v.email);
+    const key = `${v.countryCode}${v.phoneNumber}|${(v.email || '').trim().toLowerCase()}`;
+    return verifiedPhoneRef.current !== key;
+  };
+
+  const sendPhoneOtp = async (purpose: 'profile' | 'password') => {
+    const v = getValues();
+    const phoneCode =
+      purpose === 'password' ? originalData?.countryCode || '' : v.countryCode;
+    const phoneNumber =
+      purpose === 'password' ? originalData?.phoneNumber || '' : v.phoneNumber;
+    const isForeign = phoneCode !== '+94';
+    const emailChanged =
+      purpose === 'profile' && isForeign && isEmailChanged();
+    const emailTarget =
+      purpose === 'password'
+        ? originalData?.email || ''
+        : emailChanged
+          ? v.email
+          : originalData?.email || v.email;
 
     const extras: SendOtpExtras = {
       isUpdate: true,
@@ -540,7 +556,7 @@ const PersonalDetailsForm = () => {
 
     setIsLoading(true);
     try {
-      const res = await sendOTPInSignup(v.phoneNumber, v.countryCode, {
+      const res = await sendOTPInSignup(phoneNumber, phoneCode, {
         email: emailTarget,
         ...extras,
       });
@@ -548,10 +564,11 @@ const PersonalDetailsForm = () => {
 
       setOtpReferenceId(res.referenceId);
       setOtpTarget({
-        phoneCode: v.countryCode,
-        phoneNumber: v.phoneNumber,
+        phoneCode,
+        phoneNumber,
         email: emailTarget,
         extras,
+        purpose,
       });
       // No "code sent" toast here – the OTP popup itself shows where the code was sent
       setShowOTP(true);
@@ -570,24 +587,102 @@ const PersonalDetailsForm = () => {
       setShowErrorPopup(true);
       return;
     }
-    const valid = await trigger();
+    const valid = await trigger([
+      'title',
+      'firstName',
+      'lastName',
+      'email',
+      'countryCode',
+      'phoneNumber',
+      'phoneNumber2',
+      'companyName',
+      'companyPhoneCode',
+      'companyPhone',
+      'nic',
+    ]);
     if (!valid) return;
 
     if (isVerificationNeeded()) {
-      await sendPhoneOtp();
+      await sendPhoneOtp('profile');
     } else {
       await handleProfileUpdate();
     }
   };
 
+  const handlePasswordSaveClick = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!token) {
+      setErrorMessage('You are not authenticated. Please login first.');
+      setShowErrorPopup(true);
+      return;
+    }
+
+    if (isWholesale && profilePic) {
+      const valid = await trigger();
+      if (!valid) return;
+      await handleProfileUpdate(isPasswordReady);
+      return;
+    }
+
+    const valid = await trigger([
+      'currentPassword',
+      'newPassword',
+      'confirmPassword',
+    ]);
+    if (!valid) return;
+
+    if (isWholesale) {
+      await handlePasswordUpdate();
+    } else {
+      await sendPhoneOtp('password');
+    }
+  };
+
   const handleOTPVerified = async () => {
+    setShowOTP(false);
+    if (otpTarget?.purpose === 'password') {
+      await handlePasswordUpdate();
+      return;
+    }
+
     const v = getValues();
     verifiedPhoneRef.current = `${v.countryCode}${v.phoneNumber}|${(v.email || '').trim().toLowerCase()}`;
-    setShowOTP(false);
     await handleProfileUpdate();
   };
 
-  const handleProfileUpdate = async () => {
+  const handlePasswordUpdate = async () => {
+    const formValues = getValues();
+    if (!token) {
+      setErrorMessage('You are not authenticated. Please login first.');
+      setShowErrorPopup(true);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await updatePassword({
+        token,
+        currentPassword: formValues.currentPassword || '',
+        newPassword: formValues.newPassword || '',
+        confirmPassword: formValues.confirmPassword || '',
+      });
+
+      setSuccessMessage('Password updated successfully!');
+      setShowErrorPopup(false);
+      setShowSuccessPopup(true);
+      resetField('currentPassword');
+      resetField('newPassword');
+      resetField('confirmPassword');
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Failed to update password.');
+      setShowErrorPopup(true);
+      setShowSuccessPopup(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleProfileUpdate = async (includePassword = false) => {
     const formValues = getValues();
 
     setIsLoading(true);
@@ -597,40 +692,6 @@ const PersonalDetailsForm = () => {
       setShowSuccessPopup(false);
       setIsLoading(false);
       return;
-    }
-
-    // Check password fields - if any is filled, all must be filled
-    const hasCurrentPassword = formValues.currentPassword?.trim();
-    const hasNewPassword = formValues.newPassword?.trim();
-    const hasConfirmPassword = formValues.confirmPassword?.trim();
-    const hasAnyPasswordField = hasCurrentPassword || hasNewPassword || hasConfirmPassword;
-
-    if (hasAnyPasswordField) {
-      if (!hasCurrentPassword || !hasNewPassword || !hasConfirmPassword) {
-        setErrorMessage('All password fields must be filled when updating password.');
-        setShowErrorPopup(true);
-        setShowSuccessPopup(false);
-        setIsLoading(false);
-        return;
-      }
-
-      // Check if new password is same as current password
-      if (hasCurrentPassword === hasNewPassword) {
-        setErrorMessage('New password cannot be the same as your current password. Please choose a different password.');
-        setShowErrorPopup(true);
-        setShowSuccessPopup(false);
-        setIsLoading(false);
-        return;
-      }
-
-      // Check if new password and confirm password match
-      if (hasNewPassword !== hasConfirmPassword) {
-        setErrorMessage('New password and confirm password must match.');
-        setShowErrorPopup(true);
-        setShowSuccessPopup(false);
-        setIsLoading(false);
-        return;
-      }
     }
 
     try {
@@ -680,18 +741,21 @@ const PersonalDetailsForm = () => {
         profilePic,
       });
 
-      let successMessages: string[] = ['Profile updated successfully!'];
-
-      // Handle password update if provided
-      if (formValues.newPassword && formValues.currentPassword && formValues.confirmPassword) {
+      let passwordUpdated = false;
+      if (
+        includePassword &&
+        formValues.newPassword &&
+        formValues.currentPassword &&
+        formValues.confirmPassword
+      ) {
         try {
-          const passwordResponse = await updatePassword({
+          await updatePassword({
             token,
             currentPassword: formValues.currentPassword,
             newPassword: formValues.newPassword,
             confirmPassword: formValues.confirmPassword,
           });
-          successMessages.push(passwordResponse.message || 'Password updated successfully!');
+          passwordUpdated = true;
         } catch (passwordErr: any) {
           throw new Error(passwordErr.message || 'Failed to update password.');
         }
@@ -737,7 +801,11 @@ const PersonalDetailsForm = () => {
       }
 
       setProfilePic(null);
-      setSuccessMessage(successMessages.join(' '));
+      setSuccessMessage(
+        passwordUpdated
+          ? 'Password updated successfully!'
+          : 'Profile updated successfully!',
+      );
       setShowSuccessPopup(true);
       setTimeout(() => setShowSuccessPopup(false), 5000);
     } catch (error: any) {
@@ -842,6 +910,7 @@ const PersonalDetailsForm = () => {
     passwordSaveDisabled,
     handleFileChange,
     handleSaveClick,
+    handlePasswordSaveClick,
     handleCancel,
     handleNameInput,
     handlePhoneInput,
@@ -872,7 +941,7 @@ const PersonalDetailsForm = () => {
           isVisible={showErrorPopup}
           onClose={() => {
             setShowErrorPopup(false);
-            setErrorPopupDuration(8000);
+            setErrorPopupDuration(3000);
           }}
           title="Error!"
           description={errorMessage}
