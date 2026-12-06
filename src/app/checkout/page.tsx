@@ -267,8 +267,8 @@ const RadioPill: React.FC<{
     type="button"
     onClick={onClick}
     className={`flex h-11 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border px-3 text-[12px] font-medium transition-colors sm:px-4 sm:text-[13px] ${selected
-        ? `border-[#FF6338] bg-[#FFF8F5] ${accentText ? "text-[#FF6338]" : "text-[#1B1D21]"}`
-        : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
+      ? `border-[#FF6338] bg-[#FFF8F5] ${accentText ? "text-[#FF6338]" : "text-[#1B1D21]"}`
+      : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
       }`}
   >
     <span
@@ -333,10 +333,10 @@ const PillSelect: React.FC<{
           disabled={disabled}
           onClick={() => !disabled && setOpen((o) => !o)}
           className={`flex h-11 w-full items-center gap-2 rounded-full border bg-[#F7F6FD] px-4 text-left text-[14px] transition-colors ${hasError
-              ? "border-red-500"
-              : highlight || open
-                ? "border-[#FF6338]"
-                : "border-[#E6E3F5]"
+            ? "border-red-500"
+            : highlight || open
+              ? "border-[#FF6338]"
+              : "border-[#E6E3F5]"
             } ${disabled ? "cursor-default" : "cursor-pointer"}`}
         >
           {leftIcon}
@@ -378,8 +378,8 @@ const PillSelect: React.FC<{
                         setQuery("");
                       }}
                       className={`w-full cursor-pointer px-4 py-2 text-left text-[13px] transition-colors hover:bg-[#F7F6FD] ${String(o.value) === String(selectedValue)
-                          ? "bg-[#FFF8F5] font-semibold text-[#FF6338]"
-                          : "text-[#1B1D21]"
+                        ? "bg-[#FFF8F5] font-semibold text-[#FF6338]"
+                        : "text-[#1B1D21]"
                         }`}
                     >
                       {o.label}
@@ -1887,183 +1887,182 @@ const Page: React.FC = () => {
     countryName: country.name,
   }));
 
- return (
-  <div className="bg-white">
-    <SuccessPopup
-      isVisible={showSuccessPopup}
-      onClose={() => setShowSuccessPopup(false)}
-      title="Check out successfull!"
-      description="Let's move to next step."
-      path="/payment"
-    />
-    <ErrorPopup
-      isVisible={showErrorPopup}
-      onClose={() => setShowErrorPopup(false)}
-      title="Oops!"
-      description="Something happen, Please try again!"
-    />
+  return (
+    <div className="bg-white">
+      <SuccessPopup
+        isVisible={showSuccessPopup}
+        onClose={() => setShowSuccessPopup(false)}
+        title="Check out successfull!"
+        description="Let's move to next step."
+        path="/payment"
+      />
+      <ErrorPopup
+        isVisible={showErrorPopup}
+        onClose={() => setShowErrorPopup(false)}
+        title="Oops!"
+        description="Something happen, Please try again!"
+      />
 
-    <form onSubmit={handleSubmit}>
-      <div className="px-3 py-3 sm:px-4 sm:py-5 md:px-8 lg:px-12">
-        <CartStepper activeStep={2} />
+      <form onSubmit={handleSubmit}>
+        <div className="px-3 py-3 sm:px-4 sm:py-5 md:px-8 lg:px-12">
+          <CartStepper activeStep={2} />
 
-        <div className="flex flex-col items-start gap-6 lg:flex-row">
-          {/* ═════════════ LEFT COLUMN ═════════════ */}
-          <div className="w-full space-y-5 lg:w-2/3">
-            {/* ───────── CARD A : Checkout (method + address mode / hub) ───────── */}
-            <section className="rounded-2xl border border-[#E6E3F5] bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] sm:p-6">
-              <div className="flex flex-col gap-3 border-b border-[#EEEDF7] pb-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h1 className="text-[18px] font-semibold text-[#1B1D21]">Checkout</h1>
-                  <p className="text-[13px] text-[#6B7280]">Select how you would like to receive your order.</p>
-                </div>
+          <div className="flex flex-col items-start gap-6 lg:flex-row">
+            {/* ═════════════ LEFT COLUMN ═════════════ */}
+            <div className="w-full space-y-5 lg:w-2/3">
+              {/* ───────── CARD A : Checkout (method + address mode / hub) ───────── */}
+              <section className="rounded-2xl border border-[#E6E3F5] bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] sm:p-6">
+                <div className="flex flex-col gap-3 border-b border-[#EEEDF7] pb-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h1 className="text-[18px] font-semibold text-[#1B1D21]">Checkout</h1>
+                    <p className="text-[13px] text-[#6B7280]">Select how you would like to receive your order.</p>
+                  </div>
 
-                {/* Delivery / In-Store Pickup toggle */}
-                <div className="flex rounded-full bg-[#F4F2FA] p-1">
-                  {[
-                    { v: "home", l: "Delivery" },
-                    { v: "pickup", l: "In-Store Pickup" },
-                  ].map(({ v, l }) => (
-                    <button
-                      key={v}
-                      type="button"
-                      onClick={() => {
-                        if (formData.deliveryMethod !== v) handleFieldChange("deliveryMethod", v);
-                      }}
-                      className={`flex-1 cursor-pointer whitespace-nowrap rounded-full px-5 py-2 text-[13px] font-semibold transition-colors sm:flex-none ${
-                        formData.deliveryMethod === v
+                  {/* Delivery / In-Store Pickup toggle */}
+                  <div className="flex rounded-full bg-[#F4F2FA] p-1">
+                    {[
+                      { v: "home", l: "Delivery" },
+                      { v: "pickup", l: "In-Store Pickup" },
+                    ].map(({ v, l }) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => {
+                          if (formData.deliveryMethod !== v) handleFieldChange("deliveryMethod", v);
+                        }}
+                        className={`flex-1 cursor-pointer whitespace-nowrap rounded-full px-5 py-2 text-[13px] font-semibold transition-colors sm:flex-none ${formData.deliveryMethod === v
                           ? "bg-[#FF6338] text-white"
                           : "text-[#4B5160] hover:text-[#1B1D21]"
-                      }`}
-                    >
-                      {l}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* ── PICKUP: hub select + map / empty state ── */}
-              {isPickup && (
-                <div className="mt-5">
-                  <label className={labelCls}>Select Nearest Distribution Hub *</label>
-
-                  {loadingCenters ? (
-                    <div className="flex h-11 items-center justify-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] text-sm text-[#6B7280]">
-                      Loading centers...
-                    </div>
-                  ) : (
-                    <PillSelect
-                      options={pickupCenterOptions}
-                      selectedValue={selectedPickupCenter?.id?.toString() || ""}
-                      onSelect={(value) => {
-                        const c = pickupCenters.find((center) => center.value === value);
-                        if (c) handleCenterSelect(value, c.label);
-                      }}
-                      placeholder="Select your preferred distribution hub"
-                      searchable
-                      searchPlaceholder="Type to search centers..."
-                      leftIcon={<MapPin size={16} className="shrink-0 text-[#FF6338]" />}
-                      highlight={!selectedPickupCenter}
-                      hasError={!!errors.centerId}
-                    />
-                  )}
-                  {errors.centerId && <p className={errCls}>{errors.centerId}</p>}
-
-                  <div className="mt-4">
-                    {selectedPickupCenter ? (
-                      <div className="relative isolate overflow-hidden rounded-2xl border border-[#E6E3F5]">
-                        <OpenStreetMap
-                          center={mapCenter}
-                          zoom={mapZoom}
-                          height="300px"
-                          onCenterSelect={handleCenterSelect}
-                          pickupCenters={memoizedPickupCenters}
-                          selectedCenterId={selectedPickupCenter?.id?.toString()}
-                        />
-
-                        {/* info card over the map */}
-                        <div className="absolute inset-x-3 bottom-3 z-[1000] rounded-xl bg-white p-3 shadow-[0_8px_24px_rgba(30,20,70,0.15)] sm:inset-x-4 sm:bottom-4 sm:p-4">
-                          <p className="text-[14px] font-semibold text-[#1B1D21]">{selectedPickupCenter.name}</p>
-                          <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-                            <p className="flex items-start gap-1.5 text-[12px] text-[#6B7280]">
-                              <MapPin size={13} className="mt-0.5 shrink-0 text-[#FF6338]" />
-                              {[selectedPickupCenter.city, selectedPickupCenter.district, selectedPickupCenter.province]
-                                .filter(Boolean)
-                                .join(", ")}
-                            </p>
-                            <a
-                              href={`https://www.google.com/maps/search/?api=1&query=${selectedPickupCenter.latitude},${selectedPickupCenter.longitude}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 rounded-full bg-[#1B1D21] px-4 py-2 text-[12px] font-semibold text-white"
-                            >
-                              <ExternalLink size={13} />
-                              Open in Google Map
-                            </a>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D9D6EE] bg-[#FAFAFE] px-6 py-12 text-center">
-                        <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#FF6338] text-[#FF6338]">
-                          <MapPinOff size={22} />
-                        </span>
-                        <p className="text-[14px] font-semibold text-[#1B1D21]">
-                          Please select the distribution centre first
-                        </p>
-                        <p className="mt-1 max-w-md text-[12px] text-[#6B7280]">
-                          Please choose a distribution centre above to preview map location, operating hours, and
-                          earliest pickup readiness window.
-                        </p>
-                      </div>
-                    )}
+                          }`}
+                      >
+                        {l}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              )}
 
-              {/* ── DELIVERY: address mode pills + saved address cards ── */}
-              {isHome && (
-                <div className="mt-5">
-                  {addressOptionsResolving ? (
-                    <div className="flex items-center gap-2 py-2 text-sm text-[#6B7280]">
-                      <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-[#FF6338]" />
-                      Checking saved addresses...
-                    </div>
-                  ) : (
-                    <>
-                      <div className={`grid grid-cols-1 gap-3 ${addressColsClass}`}>
-                        {addressModeOptions.map((opt) => (
-                          <RadioPill
-                            key={opt.value}
-                            label={opt.label}
-                            accentText
-                            selected={addressMode === opt.value}
-                            onClick={() => handleAddressOptionChange(opt.value)}
-                          />
-                        ))}
+                {/* ── PICKUP: hub select + map / empty state ── */}
+                {isPickup && (
+                  <div className="mt-5">
+                    <label className={labelCls}>Select Nearest Distribution Hub *</label>
+
+                    {loadingCenters ? (
+                      <div className="flex h-11 items-center justify-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] text-sm text-[#6B7280]">
+                        Loading centers...
                       </div>
+                    ) : (
+                      <PillSelect
+                        options={pickupCenterOptions}
+                        selectedValue={selectedPickupCenter?.id?.toString() || ""}
+                        onSelect={(value) => {
+                          const c = pickupCenters.find((center) => center.value === value);
+                          if (c) handleCenterSelect(value, c.label);
+                        }}
+                        placeholder="Select your preferred distribution hub"
+                        searchable
+                        searchPlaceholder="Type to search centers..."
+                        leftIcon={<MapPin size={16} className="shrink-0 text-[#FF6338]" />}
+                        highlight={!selectedPickupCenter}
+                        hasError={!!errors.centerId}
+                      />
+                    )}
+                    {errors.centerId && <p className={errCls}>{errors.centerId}</p>}
 
-                      {addressMode === "previous" && (
-                        <div className="mt-5 border-t border-[#EEEDF7] pt-5">
-                          {loadingSavedAddresses ? (
-                            <div className="flex items-center justify-center py-8">
-                              <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[#FF6338]" />
+                    <div className="mt-4">
+                      {selectedPickupCenter ? (
+                        <div className="relative isolate overflow-hidden rounded-2xl border border-[#E6E3F5]">
+                          <OpenStreetMap
+                            center={mapCenter}
+                            zoom={mapZoom}
+                            height="300px"
+                            onCenterSelect={handleCenterSelect}
+                            pickupCenters={memoizedPickupCenters}
+                            selectedCenterId={selectedPickupCenter?.id?.toString()}
+                          />
+
+                          {/* info card over the map */}
+                          <div className="absolute inset-x-3 bottom-3 z-[1000] rounded-xl bg-white p-3 shadow-[0_8px_24px_rgba(30,20,70,0.15)] sm:inset-x-4 sm:bottom-4 sm:p-4">
+                            <p className="text-[14px] font-semibold text-[#1B1D21]">{selectedPickupCenter.name}</p>
+                            <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+                              <p className="flex items-start gap-1.5 text-[12px] text-[#6B7280]">
+                                <MapPin size={13} className="mt-0.5 shrink-0 text-[#FF6338]" />
+                                {[selectedPickupCenter.city, selectedPickupCenter.district, selectedPickupCenter.province]
+                                  .filter(Boolean)
+                                  .join(", ")}
+                              </p>
+                              <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${selectedPickupCenter.latitude},${selectedPickupCenter.longitude}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 rounded-full bg-[#1B1D21] px-4 py-2 text-[12px] font-semibold text-white"
+                              >
+                                <ExternalLink size={13} />
+                                Open in Google Map
+                              </a>
                             </div>
-                          ) : (
-                            <div
-                              className="grid w-full grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3"
-                              style={
-                                savedAddresses.length > 2 && twoRowHeight
-                                  ? { maxHeight: `${twoRowHeight}px` }
-                                  : undefined
-                              }
-                            >
-                              {savedAddresses.map((addr, index) => {
-                                const isSelected = selectedAddressKey === addr.addressKey;
-                                const hasCoords = !!(addr.latitude && addr.longitude);
-                                const summaryText =
-                                  addr.buildingType === "Apartment"
-                                    ? [
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D9D6EE] bg-[#FAFAFE] px-6 py-12 text-center">
+                          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#FF6338] text-[#FF6338]">
+                            <MapPinOff size={22} />
+                          </span>
+                          <p className="text-[14px] font-semibold text-[#1B1D21]">
+                            Please select the distribution centre first
+                          </p>
+                          <p className="mt-1 max-w-md text-[12px] text-[#6B7280]">
+                            Please choose a distribution centre above to preview map location, operating hours, and
+                            earliest pickup readiness window.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* ── DELIVERY: address mode pills + saved address cards ── */}
+                {isHome && (
+                  <div className="mt-5">
+                    {addressOptionsResolving ? (
+                      <div className="flex items-center gap-2 py-2 text-sm text-[#6B7280]">
+                        <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-[#FF6338]" />
+                        Checking saved addresses...
+                      </div>
+                    ) : (
+                      <>
+                        <div className={`grid grid-cols-1 gap-3 ${addressColsClass}`}>
+                          {addressModeOptions.map((opt) => (
+                            <RadioPill
+                              key={opt.value}
+                              label={opt.label}
+                              accentText
+                              selected={addressMode === opt.value}
+                              onClick={() => handleAddressOptionChange(opt.value)}
+                            />
+                          ))}
+                        </div>
+
+                        {addressMode === "previous" && (
+                          <div className="mt-5 border-t border-[#EEEDF7] pt-5">
+                            {loadingSavedAddresses ? (
+                              <div className="flex items-center justify-center py-8">
+                                <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[#FF6338]" />
+                              </div>
+                            ) : (
+                              <div
+                                className="grid w-full grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3"
+                                style={
+                                  savedAddresses.length > 2 && twoRowHeight
+                                    ? { maxHeight: `${twoRowHeight}px` }
+                                    : undefined
+                                }
+                              >
+                                {savedAddresses.map((addr, index) => {
+                                  const isSelected = selectedAddressKey === addr.addressKey;
+                                  const hasCoords = !!(addr.latitude && addr.longitude);
+                                  const summaryText =
+                                    addr.buildingType === "Apartment"
+                                      ? [
                                         addr.buildingNo,
                                         addr.buildingName,
                                         addr.unitNo,
@@ -2072,497 +2071,491 @@ const Page: React.FC = () => {
                                         addr.streetName,
                                         addr.city,
                                       ]
-                                    : [addr.houseNo, addr.streetName, addr.city];
-                                const fullAddress = summaryText
-                                  .filter((p) => p && p.toString().trim())
-                                  .join(", ");
+                                      : [addr.houseNo, addr.streetName, addr.city];
+                                  const fullAddress = summaryText
+                                    .filter((p) => p && p.toString().trim())
+                                    .join(", ");
 
-                                return (
-                                  <div
-                                    key={addr.addressKey}
-                                    ref={index === 0 ? firstCardRef : undefined}
-                                    role="button"
-                                    tabIndex={0}
-                                    title={fullAddress}
-                                    onClick={() => selectSavedAddress(addr)}
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter" || e.key === " ") {
-                                        e.preventDefault();
-                                        selectSavedAddress(addr);
-                                      }
-                                    }}
-                                    className={`min-w-0 cursor-pointer rounded-2xl border p-3.5 transition-colors ${
-                                      isSelected
+                                  return (
+                                    <div
+                                      key={addr.addressKey}
+                                      ref={index === 0 ? firstCardRef : undefined}
+                                      role="button"
+                                      tabIndex={0}
+                                      title={fullAddress}
+                                      onClick={() => selectSavedAddress(addr)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                          e.preventDefault();
+                                          selectSavedAddress(addr);
+                                        }
+                                      }}
+                                      className={`min-w-0 cursor-pointer rounded-2xl border p-3.5 transition-colors ${isSelected
                                         ? "border-[#FF6338] bg-[#FFF8F5]"
                                         : "border-[#E6E3F5] bg-white hover:border-[#CFCBEA]"
-                                    }`}
-                                  >
-                                    <div className="flex items-center justify-between gap-2">
-                                      <div className="flex min-w-0 items-center gap-3">
+                                        }`}
+                                    >
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="flex min-w-0 items-center gap-3">
+                                          <span
+                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${isSelected ? "bg-[#FFE9E0] text-[#FF6338]" : "bg-[#F4F2FA] text-[#1B1D21]"
+                                              }`}
+                                          >
+                                            <Heart size={18} />
+                                          </span>
+                                          <p className="truncate text-[14px] font-semibold text-[#1B1D21]">
+                                            {addr.saveAs || addr.buildingType}
+                                          </p>
+                                        </div>
                                         <span
-                                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                                            isSelected ? "bg-[#FFE9E0] text-[#FF6338]" : "bg-[#F4F2FA] text-[#1B1D21]"
-                                          }`}
-                                        >
-                                          <Heart size={18} />
-                                        </span>
-                                        <p className="truncate text-[14px] font-semibold text-[#1B1D21]">
-                                          {addr.saveAs || addr.buildingType}
-                                        </p>
-                                      </div>
-                                      <span
-                                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-                                          isSelected
+                                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${isSelected
                                             ? "border-[#FF6338] bg-[#FF6338] text-white"
                                             : "border-[#CFCBEA] text-transparent"
-                                        }`}
-                                      >
-                                        <Check size={13} />
-                                      </span>
-                                    </div>
-
-                                    <div className="mt-3 flex items-center justify-between border-t border-[#EEEDF7] pt-3">
-                                      <span className="text-[11px] text-[#9A9DB5]">Click to select</span>
-                                      {hasCoords && (
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            selectSavedAddress(addr); // so the modal opens on THIS address
-                                            openViewOnlyMap();
-                                          }}
-                                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1B1D21] px-3 py-1.5 text-[11px] font-semibold text-white"
+                                            }`}
                                         >
-                                          <MapPin size={12} />
-                                          Map
-                                          <ExternalLink size={11} />
-                                        </button>
-                                      )}
+                                          <Check size={13} />
+                                        </span>
+                                      </div>
+
+                                      <div className="mt-3 flex items-center justify-between border-t border-[#EEEDF7] pt-3">
+                                        <span className="text-[11px] text-[#9A9DB5]">Click to select</span>
+                                        {hasCoords && (
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              selectSavedAddress(addr); // so the modal opens on THIS address
+                                              openViewOnlyMap();
+                                            }}
+                                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1B1D21] px-3 py-1.5 text-[11px] font-semibold text-white"
+                                          >
+                                            <MapPin size={12} />
+                                            Map
+                                            <ExternalLink size={11} />
+                                          </button>
+                                        )}
+                                      </div>
                                     </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-            </section>
-
-            {/* ───────── CARD B : Pickup Person / Delivery Information ───────── */}
-            {!hideDeliveryInfoSection && (
-              <SectionCard number="01" title={isPickup ? "Pickup Person Information" : "Delivery Information"}>
-                {/* Address saved as (recent, read-only) */}
-                {isHome && addressMode === "recent" && recentAddressInfo?.isSavedAddress && (
-                  <div className="mb-5">
-                    <label className={labelCls}>Address Saved As</label>
-                    <div className="flex h-11 w-full items-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] px-5 text-[14px] text-[#1B1D21]">
-                      {recentAddressInfo.saveAs}
-                    </div>
-                  </div>
-                )}
-
-                {/* Save address as (new) */}
-                {isHome && addressMode === "new" && (
-                  <div className="mb-5">
-                    <label className={labelCls}>Save Address As</label>
-                    <input
-                      type="text"
-                      value={formData.saveAs}
-                      onChange={(e) => handleFieldChange("saveAs", e.target.value.replace(/^\s+/, ""))}
-                      placeholder="e.g. Home"
-                      className={inputCls(errors.saveAs, false)}
-                    />
-                    {errors.saveAs && <p className={errCls}>{errors.saveAs}</p>}
-                  </div>
-                )}
-
-                {/* Title + Full name */}
-                <div className="mb-5 flex gap-3">
-                  <div className="w-[96px] shrink-0">
-                    <label className={labelCls}>Title{star}</label>
-                    <PillSelect
-                      options={TITLE_OPTIONS}
-                      selectedValue={formData.title}
-                      onSelect={(value) => handleFieldChange("title", value)}
-                      placeholder="Title"
-                      disabled={isReadOnly}
-                      hasError={!!errors.title}
-                    />
-                    {errors.title && <p className={errCls}>{errors.title}</p>}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <label className={labelCls}>Full Name{star}</label>
-                    <input
-                      type="text"
-                      value={formData.fullName}
-                      readOnly={isReadOnly}
-                      placeholder="Full Name"
-                      className={`${inputCls(errors.fullName, isReadOnly)} capitalize`}
-                      onChange={(e) => {
-                        const value = e.target.value
-                          .replace(/^\s+/, "")
-                          .replace(/[0-9]/g, "")
-                          .replace(/[^a-zA-Z\s]/g, "");
-                        handleFieldChange("fullName", capitalizeFirstLetter(value));
-                      }}
-                      onKeyDown={(e) => {
-                        const isNumber = /[0-9]/.test(e.key);
-                        const isSpecialChar = /[^a-zA-Z\s]/.test(e.key) && e.key.length === 1;
-                        if ((e.key === " " && e.currentTarget.selectionStart === 0) || isNumber || isSpecialChar) {
-                          e.preventDefault();
-                        }
-                      }}
-                      onPaste={(e) => {
-                        e.preventDefault();
-                        const cleaned = e.clipboardData
-                          .getData("text")
-                          .replace(/^\s+/, "")
-                          .replace(/[0-9]/g, "")
-                          .replace(/[^a-zA-Z\s]/g, "")
-                          .replace(/\s+/g, " ");
-                        handleFieldChange("fullName", capitalizeFirstLetter(cleaned));
-                      }}
-                    />
-                    {errors.fullName && <p className={errCls}>{errors.fullName}</p>}
-                  </div>
-                </div>
-
-                {/* Phones */}
-                <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-                  <div>
-                    <label className={labelCls}>Primary Mobile Number{star}</label>
-                    <div className="flex gap-2">
-                      <div className="flex h-11 w-16 shrink-0 items-center justify-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] text-[14px] font-medium text-[#1B1D21]">
-                        +94
-                      </div>
-                      <div className="w-full">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          value={formData.phone1}
-                          readOnly={isReadOnly}
-                          maxLength={9}
-                          placeholder="7XXXXXXXX"
-                          onChange={(e) => handleFieldChange("phone1", e.target.value.replace(/\D/g, ""))}
-                          className={inputCls(errors.phone1, isReadOnly)}
-                        />
-                        {errors.phone1 && <p className={errCls}>{errors.phone1}</p>}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className={labelCls}>Secondary Mobile Number (Optional)</label>
-                    <div className="flex gap-2">
-                      <div className="flex h-11 w-16 shrink-0 items-center justify-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] text-[14px] font-medium text-[#1B1D21]">
-                        +94
-                      </div>
-                      <div className="w-full">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          value={formData.phone2}
-                          readOnly={isReadOnly}
-                          maxLength={9}
-                          placeholder="7XXXXXXXX"
-                          onChange={(e) => handleFieldChange("phone2", e.target.value.replace(/\D/g, ""))}
-                          className={inputCls(errors.phone2 || duplicatePhoneError, isReadOnly)}
-                        />
-                        {errors.phone2 && <p className={errCls}>{errors.phone2}</p>}
-                        {duplicatePhoneError && !errors.phone2 && <p className={errCls}>{duplicatePhoneError}</p>}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── Home delivery address fields ── */}
-                {isHome && (
-                  <>
-                    {isLoadingAddress && (
-                      <div className="flex items-center justify-center py-10">
-                        <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-[#FF6338]" />
-                        <span className="ml-3 text-[#6B7280]">Loading address...</span>
-                      </div>
-                    )}
-
-                    {!isLoadingAddress && (
-                      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                        {/* Building type (hidden in read-only mode for houses, like the design) */}
-                        {!(isReadOnly && formData.buildingType !== "Apartment") && (
-                          <div>
-                            <label className={labelCls}>Building Type{star}</label>
-                            {isWholesale ? (
-                              <div className="flex h-11 w-full items-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] px-5 text-[14px] text-[#1B1D21]">
-                                House
+                                  );
+                                })}
                               </div>
-                            ) : (
-                              <PillSelect
-                                options={BUILDING_TYPE_OPTIONS}
-                                selectedValue={formData.buildingType}
-                                onSelect={(value) => handleFieldChange("buildingType", value)}
-                                placeholder="Building type"
-                                disabled={isReadOnly}
-                                hasError={!!errors.buildingType}
-                              />
                             )}
-                            {errors.buildingType && <p className={errCls}>{errors.buildingType}</p>}
                           </div>
                         )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </section>
 
-                        {formData.buildingType === "Apartment" && (
-                          <>
-                            {renderTextField("Apartment or Building No", "buildingNo", "Enter House / Building No")}
-                            {renderTextField("Apartment or Building Name", "buildingName", "Enter building name")}
-                            {renderTextField("Flat / Unit Number", "flatNumber", "Enter flat number")}
-                            {renderTextField("Floor Number", "floorNumber", "Enter floor number")}
-                          </>
-                        )}
+              {/* ───────── CARD B : Pickup Person / Delivery Information ───────── */}
+              {!hideDeliveryInfoSection && (
+                <SectionCard number="01" title={isPickup ? "Pickup Person Information" : "Delivery Information"}>
+                  {/* Address saved as (recent, read-only) */}
+                  {isHome && addressMode === "recent" && recentAddressInfo?.isSavedAddress && (
+                    <div className="mb-5">
+                      <label className={labelCls}>Address Saved As</label>
+                      <div className="flex h-11 w-full items-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] px-5 text-[14px] text-[#1B1D21]">
+                        {recentAddressInfo.saveAs}
+                      </div>
+                    </div>
+                  )}
 
-                        {renderTextField("House or Plot Number", "houseNo", "e.g. 11/A")}
-                        {renderTextField("Street Name", "street", "Street Name", true)}
+                  {/* Save address as (new) */}
+                  {isHome && addressMode === "new" && (
+                    <div className="mb-5">
+                      <label className={labelCls}>Save Address As</label>
+                      <input
+                        type="text"
+                        value={formData.saveAs}
+                        onChange={(e) => handleFieldChange("saveAs", e.target.value.replace(/^\s+/, ""))}
+                        placeholder="e.g. Home"
+                        className={inputCls(errors.saveAs, false)}
+                      />
+                      {errors.saveAs && <p className={errCls}>{errors.saveAs}</p>}
+                    </div>
+                  )}
 
-                        {/* Nearest city (searchable, same logic as before) */}
-                        <div ref={cityDropdownRef}>
-                          <style
-                            dangerouslySetInnerHTML={{
-                              __html: `
+                  {/* Title + Full name */}
+                  <div className="mb-5 flex gap-3">
+                    <div className="w-[96px] shrink-0">
+                      <label className={labelCls}>Title{star}</label>
+                      <PillSelect
+                        options={TITLE_OPTIONS}
+                        selectedValue={formData.title}
+                        onSelect={(value) => handleFieldChange("title", value)}
+                        placeholder="Title"
+                        disabled={isReadOnly}
+                        hasError={!!errors.title}
+                      />
+                      {errors.title && <p className={errCls}>{errors.title}</p>}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <label className={labelCls}>Full Name{star}</label>
+                      <input
+                        type="text"
+                        value={formData.fullName}
+                        readOnly={isReadOnly}
+                        placeholder="Full Name"
+                        className={`${inputCls(errors.fullName, isReadOnly)} capitalize`}
+                        onChange={(e) => {
+                          const value = e.target.value
+                            .replace(/^\s+/, "")
+                            .replace(/[0-9]/g, "")
+                            .replace(/[^a-zA-Z\s]/g, "");
+                          handleFieldChange("fullName", capitalizeFirstLetter(value));
+                        }}
+                        onKeyDown={(e) => {
+                          const isNumber = /[0-9]/.test(e.key);
+                          const isSpecialChar = /[^a-zA-Z\s]/.test(e.key) && e.key.length === 1;
+                          if ((e.key === " " && e.currentTarget.selectionStart === 0) || isNumber || isSpecialChar) {
+                            e.preventDefault();
+                          }
+                        }}
+                        onPaste={(e) => {
+                          e.preventDefault();
+                          const cleaned = e.clipboardData
+                            .getData("text")
+                            .replace(/^\s+/, "")
+                            .replace(/[0-9]/g, "")
+                            .replace(/[^a-zA-Z\s]/g, "")
+                            .replace(/\s+/g, " ");
+                          handleFieldChange("fullName", capitalizeFirstLetter(cleaned));
+                        }}
+                      />
+                      {errors.fullName && <p className={errCls}>{errors.fullName}</p>}
+                    </div>
+                  </div>
+
+                  {/* Phones */}
+                  <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <div>
+                      <label className={labelCls}>Primary Mobile Number{star}</label>
+                      <div className="flex gap-2">
+                        <div className="flex h-11 w-16 shrink-0 items-center justify-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] text-[14px] font-medium text-[#1B1D21]">
+                          +94
+                        </div>
+                        <div className="w-full">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={formData.phone1}
+                            readOnly={isReadOnly}
+                            maxLength={9}
+                            placeholder="7XXXXXXXX"
+                            onChange={(e) => handleFieldChange("phone1", e.target.value.replace(/\D/g, ""))}
+                            className={inputCls(errors.phone1, isReadOnly)}
+                          />
+                          {errors.phone1 && <p className={errCls}>{errors.phone1}</p>}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className={labelCls}>Secondary Mobile Number (Optional)</label>
+                      <div className="flex gap-2">
+                        <div className="flex h-11 w-16 shrink-0 items-center justify-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] text-[14px] font-medium text-[#1B1D21]">
+                          +94
+                        </div>
+                        <div className="w-full">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={formData.phone2}
+                            readOnly={isReadOnly}
+                            maxLength={9}
+                            placeholder="7XXXXXXXX"
+                            onChange={(e) => handleFieldChange("phone2", e.target.value.replace(/\D/g, ""))}
+                            className={inputCls(errors.phone2 || duplicatePhoneError, isReadOnly)}
+                          />
+                          {errors.phone2 && <p className={errCls}>{errors.phone2}</p>}
+                          {duplicatePhoneError && !errors.phone2 && <p className={errCls}>{duplicatePhoneError}</p>}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* ── Home delivery address fields ── */}
+                  {isHome && (
+                    <>
+                      {isLoadingAddress && (
+                        <div className="flex items-center justify-center py-10">
+                          <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-[#FF6338]" />
+                          <span className="ml-3 text-[#6B7280]">Loading address...</span>
+                        </div>
+                      )}
+
+                      {!isLoadingAddress && (
+                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                          {/* Building type (hidden in read-only mode for houses, like the design) */}
+                          {!(isReadOnly && formData.buildingType !== "Apartment") && (
+                            <div>
+                              <label className={labelCls}>Building Type{star}</label>
+                              {isWholesale ? (
+                                <div className="flex h-11 w-full items-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] px-5 text-[14px] text-[#1B1D21]">
+                                  House
+                                </div>
+                              ) : (
+                                <PillSelect
+                                  options={BUILDING_TYPE_OPTIONS}
+                                  selectedValue={formData.buildingType}
+                                  onSelect={(value) => handleFieldChange("buildingType", value)}
+                                  placeholder="Building type"
+                                  disabled={isReadOnly}
+                                  hasError={!!errors.buildingType}
+                                />
+                              )}
+                              {errors.buildingType && <p className={errCls}>{errors.buildingType}</p>}
+                            </div>
+                          )}
+
+                          {formData.buildingType === "Apartment" && (
+                            <>
+                              {renderTextField("Apartment or Building No", "buildingNo", "Enter House / Building No")}
+                              {renderTextField("Apartment or Building Name", "buildingName", "Enter building name")}
+                              {renderTextField("Flat / Unit Number", "flatNumber", "Enter flat number")}
+                              {renderTextField("Floor Number", "floorNumber", "Enter floor number")}
+                            </>
+                          )}
+
+                          {renderTextField("House or Plot Number", "houseNo", "e.g. 11/A")}
+                          {renderTextField("Street Name", "street", "Street Name", true)}
+
+                          {/* Nearest city (searchable, same logic as before) */}
+                          <div ref={cityDropdownRef}>
+                            <style
+                              dangerouslySetInnerHTML={{
+                                __html: `
                                 .city-scroll::-webkit-scrollbar{width:8px}
                                 .city-scroll::-webkit-scrollbar-track{background:transparent}
                                 .city-scroll::-webkit-scrollbar-thumb{background-color:#DBDADD;border-radius:9999px}
                                 .city-scroll::-webkit-scrollbar-thumb:hover{background-color:#FF6338}
                               `,
-                            }}
-                          />
-                          <label className={labelCls}>Nearest City{star}</label>
+                              }}
+                            />
+                            <label className={labelCls}>Nearest City{star}</label>
 
-                          {loadingCities ? (
-                            <div className="flex h-11 items-center justify-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] text-sm text-[#6B7280]">
-                              Loading cities...
-                            </div>
-                          ) : (
-                            <div className="relative">
-                              <div
-                                className={`flex h-11 items-center gap-2 rounded-full border bg-[#F7F6FD] px-5 ${
-                                  errors.cityName ? "border-red-500" : "border-[#E6E3F5]"
-                                } ${isCityFieldLocked ? "cursor-default" : ""}`}
-                              >
-                                <input
-                                  type="text"
-                                  value={citySearchTerm}
-                                  onChange={(e) => handleCitySearchChange(e.target.value)}
-                                  onFocus={() => {
-                                    if (!isCityFieldLocked) setIsCityDropdownOpen(true);
-                                  }}
-                                  placeholder="Search nearest city"
-                                  disabled={isCityFieldLocked}
-                                  className={`flex-1 border-none bg-transparent text-[14px] text-[#1B1D21] outline-none placeholder:text-[#9A9DB5] ${
-                                    isCityFieldLocked ? "cursor-default" : ""
-                                  }`}
-                                />
-                                {!isCityFieldLocked && (
-                                  <button
-                                    type="button"
-                                    onClick={() => (citySearchTerm ? handleCityClear() : handleCityArrowClick())}
-                                    className="shrink-0 cursor-pointer text-[#6B7280] hover:text-[#FF6338]"
-                                    aria-label={citySearchTerm ? "Clear" : "Show all cities"}
-                                  >
-                                    {citySearchTerm ? (
-                                      <XCircle size={16} />
-                                    ) : (
-                                      <ChevronDown
-                                        size={16}
-                                        className={`transition-transform ${isCityDropdownOpen ? "rotate-180" : ""}`}
-                                      />
-                                    )}
-                                  </button>
-                                )}
+                            {loadingCities ? (
+                              <div className="flex h-11 items-center justify-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] text-sm text-[#6B7280]">
+                                Loading cities...
                               </div>
-
-                              {isCityDropdownOpen && !isCityFieldLocked && (
-                                <div className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-[#E6E3F5] bg-white shadow-[0_10px_30px_rgba(30,20,70,0.12)]">
-                                  {filteredCityOptions.length === 0 ? (
-                                    <div className="bg-[#F2F2F6] px-4 py-3 text-sm text-[#4C5160]">City Not Found</div>
-                                  ) : (
-                                    <ul className="city-scroll max-h-52 overflow-y-auto py-1">
-                                      {filteredCityOptions.map((city) => {
-                                        const available = isCityAvailable(city.city);
-                                        return (
-                                          <li key={city.id}>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleCityOptionSelect(city)}
-                                              className="group flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-[13px] transition-colors hover:bg-[#F7F6FD]"
-                                            >
-                                              <span className="font-medium text-[#1B1D21]">{city.city}</span>
-                                              <span
-                                                className={`text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100 ${
-                                                  available ? "text-[#229777]" : "text-orange-400"
-                                                }`}
-                                              >
-                                                {available ? "Available" : "Coming Soon"}
-                                              </span>
-                                            </button>
-                                          </li>
-                                        );
-                                      })}
-                                    </ul>
+                            ) : (
+                              <div className="relative">
+                                <div
+                                  className={`flex h-11 items-center gap-2 rounded-full border bg-[#F7F6FD] px-5 ${errors.cityName ? "border-red-500" : "border-[#E6E3F5]"
+                                    } ${isCityFieldLocked ? "cursor-default" : ""}`}
+                                >
+                                  <input
+                                    type="text"
+                                    value={citySearchTerm}
+                                    onChange={(e) => handleCitySearchChange(e.target.value)}
+                                    onFocus={() => {
+                                      if (!isCityFieldLocked) setIsCityDropdownOpen(true);
+                                    }}
+                                    placeholder="Search nearest city"
+                                    disabled={isCityFieldLocked}
+                                    className={`flex-1 border-none bg-transparent text-[14px] text-[#1B1D21] outline-none placeholder:text-[#9A9DB5] ${isCityFieldLocked ? "cursor-default" : ""
+                                      }`}
+                                  />
+                                  {!isCityFieldLocked && (
+                                    <button
+                                      type="button"
+                                      onClick={() => (citySearchTerm ? handleCityClear() : handleCityArrowClick())}
+                                      className="shrink-0 cursor-pointer text-[#6B7280] hover:text-[#FF6338]"
+                                      aria-label={citySearchTerm ? "Clear" : "Show all cities"}
+                                    >
+                                      {citySearchTerm ? (
+                                        <XCircle size={16} />
+                                      ) : (
+                                        <ChevronDown
+                                          size={16}
+                                          className={`transition-transform ${isCityDropdownOpen ? "rotate-180" : ""}`}
+                                        />
+                                      )}
+                                    </button>
                                   )}
                                 </div>
-                              )}
-                            </div>
-                          )}
 
-                          {errors.cityName && <p className={errCls}>{errors.cityName}</p>}
+                                {isCityDropdownOpen && !isCityFieldLocked && (
+                                  <div className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-[#E6E3F5] bg-white shadow-[0_10px_30px_rgba(30,20,70,0.12)]">
+                                    {filteredCityOptions.length === 0 ? (
+                                      <div className="bg-[#F2F2F6] px-4 py-3 text-sm text-[#4C5160]">City Not Found</div>
+                                    ) : (
+                                      <ul className="city-scroll max-h-52 overflow-y-auto py-1">
+                                        {filteredCityOptions.map((city) => {
+                                          const available = isCityAvailable(city.city);
+                                          return (
+                                            <li key={city.id}>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleCityOptionSelect(city)}
+                                                className="group flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-[13px] transition-colors hover:bg-[#F7F6FD]"
+                                              >
+                                                <span className="font-medium text-[#1B1D21]">{city.city}</span>
+                                                <span
+                                                  className={`text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100 ${available ? "text-[#229777]" : "text-orange-400"
+                                                    }`}
+                                                >
+                                                  {available ? "Available" : "Coming Soon"}
+                                                </span>
+                                              </button>
+                                            </li>
+                                          );
+                                        })}
+                                      </ul>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
 
-                          {!errors.cityName && cityNotAvailable && formData.cityName && (
-                            <div className="mt-2 flex items-start gap-2 rounded-xl border border-[#FFDCB5] bg-[#FEF6ED] px-3 py-2.5">
-                              <FontAwesomeIcon
-                                icon={faCircleInfo}
-                                className="mt-0.5 h-4 w-4 shrink-0 text-[#EC6821]"
-                              />
-                              <p className="text-[12px] leading-snug text-[#EC6821] md:text-[13px]">
-                                Delivery not available in {formData.cityName} yet, but we&apos;re working on it and
-                                coming to your area soon!
-                              </p>
-                            </div>
-                          )}
-                        </div>
+                            {errors.cityName && <p className={errCls}>{errors.cityName}</p>}
 
-                        {/* Geo location */}
-                        <div>
-                          <label className={labelCls}>Geo Location{star}</label>
+                            {!errors.cityName && cityNotAvailable && formData.cityName && (
+                              <div className="mt-2 flex items-start gap-2 rounded-xl border border-[#FFDCB5] bg-[#FEF6ED] px-3 py-2.5">
+                                <FontAwesomeIcon
+                                  icon={faCircleInfo}
+                                  className="mt-0.5 h-4 w-4 shrink-0 text-[#EC6821]"
+                                />
+                                <p className="text-[12px] leading-snug text-[#EC6821] md:text-[13px]">
+                                  Delivery not available in {formData.cityName} yet, but we&apos;re working on it and
+                                  coming to your area soon!
+                                </p>
+                              </div>
+                            )}
+                          </div>
 
-                          {isReadOnly ? (
-                            formData.geoLatitude && formData.geoLongitude ? (
-                              <button
-                                type="button"
-                                onClick={openViewOnlyMap}
-                                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#1B1D21] px-4 text-[13px] font-semibold text-white"
-                              >
-                                <MapPin size={14} />
-                                View on Map
-                                <ExternalLink size={12} />
-                              </button>
+                          {/* Geo location */}
+                          <div>
+                            <label className={labelCls}>Geo Location{star}</label>
+
+                            {isReadOnly ? (
+                              formData.geoLatitude && formData.geoLongitude ? (
+                                <button
+                                  type="button"
+                                  onClick={openViewOnlyMap}
+                                  className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#1B1D21] px-4 text-[13px] font-semibold text-white"
+                                >
+                                  <MapPin size={14} />
+                                  View on Map
+                                  <ExternalLink size={12} />
+                                </button>
+                              ) : (
+                                <p className="text-[13px] text-[#9A9DB5]">No location attached</p>
+                              )
                             ) : (
-                              <p className="text-[13px] text-[#9A9DB5]">No location attached</p>
-                            )
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setViewingSavedLocation(false);
-                                  setIsViewOnly(false);
-                                  setIsGeoModalOpen(true);
-                                }}
-                                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#FF6338] px-4 text-[13px] font-semibold text-white hover:bg-[#EB5530]"
-                              >
-                                <LocateFixed size={15} />
-                                {formData.geoLatitude && formData.geoLongitude
-                                  ? "Reattach Geo Location"
-                                  : "Attach Geo Location"}
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setViewingSavedLocation(false);
+                                    setIsViewOnly(false);
+                                    setIsGeoModalOpen(true);
+                                  }}
+                                  className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#FF6338] px-4 text-[13px] font-semibold text-white hover:bg-[#EB5530]"
+                                >
+                                  <LocateFixed size={15} />
+                                  {formData.geoLatitude && formData.geoLongitude
+                                    ? "Reattach Geo Location"
+                                    : "Attach Geo Location"}
+                                </button>
 
-                              {(errors.geoLatitude || errors.geoLongitude) && (
-                                <p className={errCls}>{errors.geoLatitude || errors.geoLongitude}</p>
-                              )}
+                                {(errors.geoLatitude || errors.geoLongitude) && (
+                                  <p className={errCls}>{errors.geoLatitude || errors.geoLongitude}</p>
+                                )}
 
-                              {formData.geoLatitude && formData.geoLongitude && (
-                                <div className="mt-2 flex items-center gap-4">
-                                  <p className="text-xs text-green-600">Location attached</p>
-                                  <button
-                                    type="button"
-                                    onClick={openViewOnlyMap}
-                                    className="flex cursor-pointer items-center gap-1 text-sm font-medium text-red-600 hover:text-red-700"
-                                  >
-                                    <LocateFixed size={14} />
-                                    <span className="underline">View here</span>
-                                  </button>
-                                </div>
-                              )}
-                            </>
-                          )}
+                                {formData.geoLatitude && formData.geoLongitude && (
+                                  <div className="mt-2 flex items-center gap-4">
+                                    <p className="text-xs text-green-600">Location attached</p>
+                                    <button
+                                      type="button"
+                                      onClick={openViewOnlyMap}
+                                      className="flex cursor-pointer items-center gap-1 text-sm font-medium text-red-600 hover:text-red-700"
+                                    >
+                                      <LocateFixed size={14} />
+                                      <span className="underline">View here</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+
+                          <GeoLocationModal
+                            isOpen={isGeoModalOpen}
+                            onClose={() => {
+                              setIsGeoModalOpen(false);
+                              setViewingSavedLocation(false);
+                              setIsViewOnly(false);
+                            }}
+                            onLocationSelect={handleLocationSelect}
+                            initialCenter={
+                              viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
+                                ? [formData.geoLatitude, formData.geoLongitude]
+                                : mapCenter
+                            }
+                            savedLocation={
+                              viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
+                                ? [formData.geoLatitude, formData.geoLongitude]
+                                : null
+                            }
+                            viewOnly={isViewOnly}
+                          />
                         </div>
+                      )}
+                    </>
+                  )}
+                </SectionCard>
+              )}
 
-                        <GeoLocationModal
-                          isOpen={isGeoModalOpen}
-                          onClose={() => {
-                            setIsGeoModalOpen(false);
-                            setViewingSavedLocation(false);
-                            setIsViewOnly(false);
-                          }}
-                          onLocationSelect={handleLocationSelect}
-                          initialCenter={
-                            viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                              ? [formData.geoLatitude, formData.geoLongitude]
-                              : mapCenter
-                          }
-                          savedLocation={
-                            viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                              ? [formData.geoLatitude, formData.geoLongitude]
-                              : null
-                          }
-                          viewOnly={isViewOnly}
-                        />
-                      </div>
-                    )}
-                  </>
-                )}
-              </SectionCard>
-            )}
+              {/* The Geo modal must also exist when the info card is hidden (saved address "Map" button) */}
+              {hideDeliveryInfoSection && (
+                <GeoLocationModal
+                  isOpen={isGeoModalOpen}
+                  onClose={() => {
+                    setIsGeoModalOpen(false);
+                    setViewingSavedLocation(false);
+                    setIsViewOnly(false);
+                  }}
+                  onLocationSelect={handleLocationSelect}
+                  initialCenter={
+                    viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
+                      ? [formData.geoLatitude, formData.geoLongitude]
+                      : mapCenter
+                  }
+                  savedLocation={
+                    viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
+                      ? [formData.geoLatitude, formData.geoLongitude]
+                      : null
+                  }
+                  viewOnly={isViewOnly}
+                />
+              )}
 
-            {/* The Geo modal must also exist when the info card is hidden (saved address "Map" button) */}
-            {hideDeliveryInfoSection && (
-              <GeoLocationModal
-                isOpen={isGeoModalOpen}
-                onClose={() => {
-                  setIsGeoModalOpen(false);
-                  setViewingSavedLocation(false);
-                  setIsViewOnly(false);
-                }}
-                onLocationSelect={handleLocationSelect}
-                initialCenter={
-                  viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                    ? [formData.geoLatitude, formData.geoLongitude]
-                    : mapCenter
-                }
-                savedLocation={
-                  viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                    ? [formData.geoLatitude, formData.geoLongitude]
-                    : null
-                }
-                viewOnly={isViewOnly}
-              />
-            )}
+              {/* ───────── CARD C : Schedule ───────── */}
+              <SectionCard number={scheduleStepNo} title={isPickup ? "Schedule Pickup" : "Schedule Delivery"}>
+                <label className={labelCls}>Order Type / Frequency *</label>
+                <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
+                  {["One Time", "Once a week", "Twice a week"].map((option) => (
+                    <RadioPill
+                      key={option}
+                      label={SCHEDULE_LABEL[option]}
+                      selected={formData.scheduleType === option}
+                      onClick={() => handleScheduleTypeChange(option)}
+                    />
+                  ))}
+                </div>
 
-            {/* ───────── CARD C : Schedule ───────── */}
-            <SectionCard number={scheduleStepNo} title={isPickup ? "Schedule Pickup" : "Schedule Delivery"}>
-              <label className={labelCls}>Order Type / Frequency *</label>
-              <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
-                {["One Time", "Once a week", "Twice a week"].map((option) => (
-                  <RadioPill
-                    key={option}
-                    label={SCHEDULE_LABEL[option]}
-                    selected={formData.scheduleType === option}
-                    onClick={() => handleScheduleTypeChange(option)}
-                  />
-                ))}
-              </div>
+                {!loadingScheduleInfo && <ScheduleNotice info={scheduleInfo} />}
 
-              {!loadingScheduleInfo && <ScheduleNotice info={scheduleInfo} />}
-
-              {/* ── One time ── */}
-              {!isRecurring ? (
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                  <div>
-                    <style
-                      dangerouslySetInnerHTML={{
-                        __html: `
+                {/* ── One time ── */}
+                {!isRecurring ? (
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <div>
+                      {/* <style
+                        dangerouslySetInnerHTML={{
+                          __html: `
                           .date-input::-webkit-datetime-edit-text,
                           .date-input::-webkit-datetime-edit-month-field,
                           .date-input::-webkit-datetime-edit-day-field,
@@ -2573,10 +2566,55 @@ const Page: React.FC = () => {
                           .date-input.has-value::-webkit-datetime-edit-year-field{color:#1B1D21}
                           @-moz-document url-prefix(){.custom-date-placeholder{display:none!important}}
                         `,
-                      }}
-                    />
-                    <label className={labelCls}>{isPickup ? "Pickup Date *" : "Delivery Date *"}</label>
-                    <div className="relative">
+                        }}
+                      /> */}
+                      <style
+                        dangerouslySetInnerHTML={{
+                          __html: `
+                                /* --- Base: let the browser vertically center the date text --- */
+                                .date-input {
+                                  line-height: 44px;            /* matches h-11 = 44px */
+                                }
+
+                                /* --- Center the internal native date editor (desktop Safari/Chrome) --- */
+                                .date-input::-webkit-datetime-edit {
+                                  display: flex;
+                                  align-items: center;
+                                  line-height: normal;
+                                  padding: 0;
+                                  padding-left: 0.15em;
+
+                                }
+
+                                /* --- Hide the placeholder date segments ONLY when empty --- */
+                                .date-input:not(.has-value)::-webkit-datetime-edit-text,
+                                .date-input:not(.has-value)::-webkit-datetime-edit-month-field,
+                                .date-input:not(.has-value)::-webkit-datetime-edit-day-field,
+                                .date-input:not(.has-value)::-webkit-datetime-edit-year-field {
+                                  color: transparent;
+                                }
+
+                                /* --- Make the whole field clickable to open the picker --- */
+                                /* Do NOT set opacity:0 on the indicator — that kills the text layer on desktop Safari */
+                                .date-input::-webkit-calendar-picker-indicator {
+                                  position: absolute;
+                                  inset: 0;
+                                  width: 100%;
+                                  height: 100%;
+                                  cursor: pointer;
+                                  opacity: 0.001;               /* effectively invisible but still laid out */
+                                  background: transparent;
+                                }
+
+                                /* --- Firefox fallback --- */
+                                @-moz-document url-prefix() {
+                                  .custom-date-placeholder { display: none !important; }
+                                }
+                              `,
+                        }}
+                      />
+                      <label className={labelCls}>{isPickup ? "Pickup Date *" : "Delivery Date *"}</label>
+                      {/* <div className="relative">
                       <input
                         type="date"
                         value={formData.deliveryDate}
@@ -2607,62 +2645,38 @@ const Page: React.FC = () => {
                           Select a Date
                         </span>
                       )}
-                    </div>
-                    {errors.deliveryDate && <p className={errCls}>{errors.deliveryDate}</p>}
-                  </div>
+                    </div> */}
+                      <div className="relative">
+                        <input
+                          type="date"
+                          value={formData.deliveryDate}
+                          min={scheduleInfo?.minDeliveryDate ?? getMinSelectableDateStr()}
+                          max={scheduleInfo?.latestDate ?? undefined}
+                          onChange={(e) => handleFieldChange("deliveryDate", e.target.value)}
+                          onClick={(e) => {
+                            const t = e.target as HTMLInputElement;
+                            if (t.showPicker && typeof t.showPicker === "function") {
+                              try { t.showPicker(); } catch { }
+                            }
+                          }}
+                          style={{ colorScheme: "light" }}
+                          className={`date-input block h-11 w-full min-w-0 cursor-pointer rounded-full border bg-[#F7F6FD] px-5 pr-12 text-[14px] text-[#1B1D21] focus:border-[#FF6338] focus:outline-none focus:ring-2 focus:ring-[#FF6338]/20 ${errors.deliveryDate ? "border-red-500" : "border-[#E6E3F5]"
+                            } ${formData.deliveryDate ? "has-value" : ""}`}
+                        />
 
-                  <div>
-                    <label className={labelCls}>
-                      {isPickup ? "Preferred Pick up Time Slot *" : "Preferred Delivery Time Slot *"}
-                    </label>
-                    <PillSelect
-                      options={TIME_SLOT_OPTIONS}
-                      selectedValue={formData.timeSlot}
-                      onSelect={(value) => handleFieldChange("timeSlot", value)}
-                      placeholder="Select a Time Slot"
-                      hasError={!!errors.timeSlot}
-                    />
-                    {errors.timeSlot && <p className={errCls}>{errors.timeSlot}</p>}
-                  </div>
-                </div>
-              ) : (
-                /* ── Recurring ── */
-                <div className="space-y-5">
-                  <div>
-                    <label className={labelCls}>Select the Preferred Day *</label>
-                    <div className="flex flex-wrap gap-2">
-                      {dayOptions.map((day) => {
-                        const isSelected = formData.selectedDays.includes(day);
-                        return (
-                          <button
-                            key={day}
-                            type="button"
-                            onClick={() => handleDaySelect(day)}
-                            className={`h-10 min-w-[56px] cursor-pointer rounded-full px-5 text-[13px] font-semibold transition-colors ${
-                              isSelected
-                                ? "bg-[#FF6338] text-white shadow-[0_6px_14px_rgba(255,99,56,0.35)]"
-                                : "bg-[#F1F0FB] text-[#1B1D21] hover:bg-[#E8E6F7]"
-                            }`}
-                          >
-                            {day}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {errors.selectedDays && <p className={errCls}>{errors.selectedDays}</p>}
-                  </div>
+                        {/* Custom calendar icon, sits on top of the native indicator */}
+                        <Calendar
+                          size={18}
+                          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#6B7280]"
+                        />
 
-                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                    <div>
-                      <label className={labelCls}>Validity Period *</label>
-                      <PillSelect
-                        options={validPeriodOptions}
-                        selectedValue={formData.validPeriod}
-                        onSelect={(value) => handleFieldChange("validPeriod", value)}
-                        placeholder="Select weeks"
-                        hasError={!!errors.validPeriod}
-                      />
-                      {errors.validPeriod && <p className={errCls}>{errors.validPeriod}</p>}
+                        {!formData.deliveryDate && (
+                          <span className="custom-date-placeholder pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[14px] text-[#9A9DB5]">
+                            Select a Date
+                          </span>
+                        )}
+                      </div>
+                      {errors.deliveryDate && <p className={errCls}>{errors.deliveryDate}</p>}
                     </div>
 
                     <div>
@@ -2679,111 +2693,163 @@ const Page: React.FC = () => {
                       {errors.timeSlot && <p className={errCls}>{errors.timeSlot}</p>}
                     </div>
                   </div>
-
-                  {/* inline order list – replaces the "View My Orders" button + modal */}
-                  {scheduledOrders !== null && (
-                    <ScheduledOrderList
-                      orders={scheduledOrders}
-                      scheduleInfo={scheduleInfo}
-                      selectedDays={formData.selectedDays}
-                    />
-                  )}
-                </div>
-              )}
-            </SectionCard>
-          </div>
-
-          {/* ═════════════ RIGHT COLUMN : ORDER SUMMARY ═════════════ */}
-          <aside className="w-full lg:sticky lg:top-6 lg:w-1/3">
-            <div className="rounded-2xl border border-[#E9E7F3] bg-white p-4 shadow-[0_8px_30px_rgba(30,20,70,0.06)] md:p-6">
-              <div className="mb-5 flex items-center justify-between">
-                <h2 className="text-[18px] font-semibold text-[#1B1D21] md:text-[20px]">Order Summary</h2>
-                <span className="rounded-full bg-[#F4F2FA] px-3 py-1 text-[12px] font-semibold text-[#4B5160]">
-                  {String(cartData?.totalItems || 0).padStart(2, "0")}{" "}
-                  {(cartData?.totalItems || 0) === 1 ? "Item" : "Items"}
-                </span>
-              </div>
-
-              <div className="space-y-2.5 text-[13px]">
-                {alaCarteGross > 0 && (
-                  <>
-                    <div className="flex justify-between gap-3 text-[#4B5160]">
-                      <span>À la Carte Products (Without Discount)</span>
-                      <span className="whitespace-nowrap font-medium">Rs. {formatPrice(alaCarteGross)}</span>
-                    </div>
-
-                    {discountAmt > 0 && (
-                      <div className="flex justify-between gap-3 font-medium text-[#12806A]">
-                        <span className="flex items-center gap-1">
-                          À la Carte Discount <BadgeCheck size={14} />
-                        </span>
-                        <span className="whitespace-nowrap">- Rs. {formatPrice(discountAmt)}</span>
+                ) : (
+                  /* ── Recurring ── */
+                  <div className="space-y-5">
+                    <div>
+                      <label className={labelCls}>Select the Preferred Day *</label>
+                      <div className="flex flex-wrap gap-2">
+                        {dayOptions.map((day) => {
+                          const isSelected = formData.selectedDays.includes(day);
+                          return (
+                            <button
+                              key={day}
+                              type="button"
+                              onClick={() => handleDaySelect(day)}
+                              className={`h-10 min-w-[56px] cursor-pointer rounded-full px-5 text-[13px] font-semibold transition-colors ${isSelected
+                                ? "bg-[#FF6338] text-white shadow-[0_6px_14px_rgba(255,99,56,0.35)]"
+                                : "bg-[#F1F0FB] text-[#1B1D21] hover:bg-[#E8E6F7]"
+                                }`}
+                            >
+                              {day}
+                            </button>
+                          );
+                        })}
                       </div>
-                    )}
-
-                    <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[14px] font-medium text-[#1B1D21]">
-                      <span>For À la Carte Products</span>
-                      <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(alaCarteNet)}</span>
+                      {errors.selectedDays && <p className={errCls}>{errors.selectedDays}</p>}
                     </div>
-                  </>
-                )}
 
-                {packageTotal > 0 && (
-                  <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[14px] font-medium text-[#1B1D21]">
-                    <span>For Packages</span>
-                    <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(packageTotal)}</span>
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                      <div>
+                        <label className={labelCls}>Validity Period *</label>
+                        <PillSelect
+                          options={validPeriodOptions}
+                          selectedValue={formData.validPeriod}
+                          onSelect={(value) => handleFieldChange("validPeriod", value)}
+                          placeholder="Select weeks"
+                          hasError={!!errors.validPeriod}
+                        />
+                        {errors.validPeriod && <p className={errCls}>{errors.validPeriod}</p>}
+                      </div>
+
+                      <div>
+                        <label className={labelCls}>
+                          {isPickup ? "Preferred Pick up Time Slot *" : "Preferred Delivery Time Slot *"}
+                        </label>
+                        <PillSelect
+                          options={TIME_SLOT_OPTIONS}
+                          selectedValue={formData.timeSlot}
+                          onSelect={(value) => handleFieldChange("timeSlot", value)}
+                          placeholder="Select a Time Slot"
+                          hasError={!!errors.timeSlot}
+                        />
+                        {errors.timeSlot && <p className={errCls}>{errors.timeSlot}</p>}
+                      </div>
+                    </div>
+
+                    {/* inline order list – replaces the "View My Orders" button + modal */}
+                    {scheduledOrders !== null && (
+                      <ScheduledOrderList
+                        orders={scheduledOrders}
+                        scheduleInfo={scheduleInfo}
+                        selectedDays={formData.selectedDays}
+                      />
+                    )}
                   </div>
                 )}
+              </SectionCard>
+            </div>
 
-                {isHome && (
-                  <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[14px] font-medium text-[#1B1D21]">
-                    <span>Delivery Fee</span>
-                    <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(deliveryCharge)}</span>
-                  </div>
-                )}
-              </div>
+            {/* ═════════════ RIGHT COLUMN : ORDER SUMMARY ═════════════ */}
+            <aside className="w-full lg:sticky lg:top-6 lg:w-1/3">
+              <div className="rounded-2xl border border-[#E9E7F3] bg-white p-4 shadow-[0_8px_30px_rgba(30,20,70,0.06)] md:p-6">
+                <div className="mb-5 flex items-center justify-between">
+                  <h2 className="text-[18px] font-semibold text-[#1B1D21] md:text-[20px]">Order Summary</h2>
+                  <span className="rounded-full bg-[#F4F2FA] px-3 py-1 text-[12px] font-semibold text-[#4B5160]">
+                    {String(cartData?.totalItems || 0).padStart(2, "0")}{" "}
+                    {(cartData?.totalItems || 0) === 1 ? "Item" : "Items"}
+                  </span>
+                </div>
 
-              <div className="mt-5 flex items-end justify-between border-t border-[#EEEEF2] pt-4">
-                <p className="text-[16px] font-semibold text-[#1B1D21]">Grand Total</p>
-                <p className="text-[22px] font-bold leading-none text-[#1B1D21] md:text-[26px]">
-                  Rs. {formatPrice(calculateFinalTotal())}
-                </p>
-              </div>
-
-              {/* button + tooltip (same enable/disable logic as before) */}
-              <div className="group relative mt-5">
-                <button
-                  type="submit"
-                  disabled={!isFormValidState || isLoading}
-                  className={`flex w-full items-center justify-center gap-2 rounded-full py-3.5 font-semibold transition ${
-                    !isFormValidState || isLoading
-                      ? "cursor-not-allowed bg-[#EBEEF2] text-[#B1BAC3]"
-                      : "cursor-pointer bg-[#FF6338] text-white shadow-[0_10px_24px_rgba(255,99,56,0.35)] hover:bg-[#EB5530]"
-                  }`}
-                >
-                  {isLoading ? (
-                    "Processing..."
-                  ) : (
+                <div className="space-y-2.5 text-[13px]">
+                  {alaCarteGross > 0 && (
                     <>
-                      Proceed to Payment <ArrowRight size={16} />
+                      <div className="flex justify-between gap-3 text-[#4B5160]">
+                        <span>À la Carte Products (Without Discount)</span>
+                        <span className="whitespace-nowrap font-medium">Rs. {formatPrice(alaCarteGross)}</span>
+                      </div>
+
+                      {discountAmt > 0 && (
+                        <div className="flex justify-between gap-3 font-medium text-[#12806A]">
+                          <span className="flex items-center gap-1">
+                            À la Carte Discount <BadgeCheck size={14} />
+                          </span>
+                          <span className="whitespace-nowrap">- Rs. {formatPrice(discountAmt)}</span>
+                        </div>
+                      )}
+
+                      <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[14px] font-medium text-[#1B1D21]">
+                        <span>For À la Carte Products</span>
+                        <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(alaCarteNet)}</span>
+                      </div>
                     </>
                   )}
-                </button>
 
-                {!isFormValidState && !isLoading && (
-                  <div className="absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-gray-800 px-3 py-2 text-sm text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                    Please complete all required fields
-                    <div className="absolute left-1/2 top-full h-0 w-0 -translate-x-1/2 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800" />
-                  </div>
-                )}
+                  {packageTotal > 0 && (
+                    <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[14px] font-medium text-[#1B1D21]">
+                      <span>For Packages</span>
+                      <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(packageTotal)}</span>
+                    </div>
+                  )}
+
+                  {isHome && (
+                    <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[14px] font-medium text-[#1B1D21]">
+                      <span>Delivery Fee</span>
+                      <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(deliveryCharge)}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-5 flex items-end justify-between border-t border-[#EEEEF2] pt-4">
+                  <p className="text-[16px] font-semibold text-[#1B1D21]">Grand Total</p>
+                  <p className="text-[22px] font-bold leading-none text-[#1B1D21] md:text-[26px]">
+                    Rs. {formatPrice(calculateFinalTotal())}
+                  </p>
+                </div>
+
+                {/* button + tooltip (same enable/disable logic as before) */}
+                <div className="group relative mt-5">
+                  <button
+                    type="submit"
+                    disabled={!isFormValidState || isLoading}
+                    className={`flex w-full items-center justify-center gap-2 rounded-full py-3.5 font-semibold transition ${!isFormValidState || isLoading
+                      ? "cursor-not-allowed bg-[#EBEEF2] text-[#B1BAC3]"
+                      : "cursor-pointer bg-[#FF6338] text-white shadow-[0_10px_24px_rgba(255,99,56,0.35)] hover:bg-[#EB5530]"
+                      }`}
+                  >
+                    {isLoading ? (
+                      "Processing..."
+                    ) : (
+                      <>
+                        Proceed to Payment <ArrowRight size={16} />
+                      </>
+                    )}
+                  </button>
+
+                  {!isFormValidState && !isLoading && (
+                    <div className="absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-gray-800 px-3 py-2 text-sm text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                      Please complete all required fields
+                      <div className="absolute left-1/2 top-full h-0 w-0 -translate-x-1/2 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800" />
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          </aside>
+            </aside>
+          </div>
         </div>
-      </div>
-    </form>
-  </div>
-);
+      </form>
+    </div>
+  );
 };
 
 export default Page;
