@@ -237,6 +237,7 @@ const PersonalDetailsForm = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [showErrorPopup, setShowErrorPopup] = useState(false);
+  const [errorPopupDuration, setErrorPopupDuration] = useState(3000);
   const [showCancelSuccessPopup, setShowCancelSuccessPopup] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -480,6 +481,7 @@ const PersonalDetailsForm = () => {
         setErrorMessage(
           `The image you uploaded has a size of ${(file.size / (1024 * 1024)).toFixed(2)}MB, which is larger than 15MB. Please re-upload an image under the allowed criteria.`
         );
+        setErrorPopupDuration(8000);
         setShowErrorPopup(true);
         setShowSuccessPopup(false);
         e.target.value = '';
@@ -868,9 +870,13 @@ const PersonalDetailsForm = () => {
         />
         <ErrorPopup
           isVisible={showErrorPopup}
-          onClose={() => setShowErrorPopup(false)}
+          onClose={() => {
+            setShowErrorPopup(false);
+            setErrorPopupDuration(8000);
+          }}
           title="Error!"
           description={errorMessage}
+          duration={errorPopupDuration}
         />
       </div>
 

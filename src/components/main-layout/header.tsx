@@ -35,10 +35,36 @@ import glogo from "../../../public/glogo.png";
 import { CreditBalancePill } from "@/components/creditupdate/CreditBalancePill";
 import MainLoginComponent from "@/components/main-login-component/MainLoginComponent";
 import GuestLoginPopup from "@/components/toast-messages/guest-login-popup";
+import type { CityResult } from "@/services/auth-service";
 
 interface HeaderProps {
   onSearch?: (searchTerm: string) => void;
   searchValue?: string;
+}
+
+function isCityResult(value: unknown): value is CityResult {
+  if (typeof value !== "object" || value === null) return false;
+  const city = value as Record<string, unknown>;
+
+  return (
+    typeof city.id === "number" &&
+    typeof city.city === "string" &&
+    typeof city.district === "string" &&
+    typeof city.province === "string" &&
+    typeof city.isAvailable === "boolean"
+  );
+}
+
+function isSignupPolicyReturn(
+  value: unknown,
+): value is { city: CityResult; pathname: string } {
+  if (typeof value !== "object" || value === null) return false;
+  const signupReturn = value as Record<string, unknown>;
+
+  return (
+    typeof signupReturn.pathname === "string" &&
+    isCityResult(signupReturn.city)
+  );
 }
 
 const Header = ({ onSearch, searchValue }: HeaderProps = {}) => {
@@ -92,9 +118,32 @@ const Header = ({ onSearch, searchValue }: HeaderProps = {}) => {
   const [mainLoginDefaultTab, setMainLoginDefaultTab] = useState<
     "login" | "signup"
   >("login");
+  const [signupPolicyReturnCity, setSignupPolicyReturnCity] =
+    useState<CityResult | null>(null);
   const [activeHeaderSection, setActiveHeaderSection] = useState<string | null>(
     null,
   );
+
+  useEffect(() => {
+    const savedSignupReturn = sessionStorage.getItem("signupPolicyReturnCity");
+    if (!savedSignupReturn) return;
+
+    sessionStorage.removeItem("signupPolicyReturnCity");
+    try {
+      const restoredSignup: unknown = JSON.parse(savedSignupReturn);
+      if (!isSignupPolicyReturn(restoredSignup)) {
+        console.error("Could not restore sign-up location from policy page.");
+        return;
+      }
+      if (restoredSignup.pathname !== pathname) return;
+
+      setSignupPolicyReturnCity(restoredSignup.city);
+      setMainLoginDefaultTab("signup");
+      setIsMainLoginOpen(true);
+    } catch (error) {
+      console.error("Could not restore sign-up location from policy page.", error);
+    }
+  }, [pathname]);
 
   // Clear the highlighted section link on login/logout or when the page changes
   useEffect(() => {
@@ -1167,6 +1216,7 @@ useEffect(() => {
         isOpen={isMainLoginOpen}
         onClose={() => setIsMainLoginOpen(false)}
         defaultTab={mainLoginDefaultTab}
+        resumeSignupCity={signupPolicyReturnCity}
       />
     </div>
   );

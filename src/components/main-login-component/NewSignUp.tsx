@@ -210,6 +210,18 @@ export default function NewSignUp({
   const [isDragging, setIsDragging] = useState(false);
   const brInputRef = useRef<HTMLInputElement>(null);
 
+  const rememberSignupReturnLocation = () => {
+    if (selectedCity) {
+      sessionStorage.setItem(
+        "signupPolicyReturnCity",
+        JSON.stringify({
+          city: selectedCity,
+          pathname: window.location.pathname,
+        }),
+      );
+    }
+  };
+
   const checkPhoneLive = (
     fieldName: "phoneNumber" | "companyPhoneNumber",
     phoneCode: string,
@@ -1402,6 +1414,7 @@ export default function NewSignUp({
                 I agree to Polygon&apos;s{" "}
                 <Link
                   href="/terms-conditions"
+                  onClick={rememberSignupReturnLocation}
                   className="font-medium text-[#111827] underline underline-offset-2"
                 >
                   Terms &amp; Conditions
@@ -1409,6 +1422,7 @@ export default function NewSignUp({
                 and understand the{" "}
                 <Link
                   href="/privacy-policy"
+                  onClick={rememberSignupReturnLocation}
                   className="font-medium text-[#111827] underline underline-offset-2"
                 >
                   Privacy Policy

@@ -17,6 +17,7 @@ interface MainLoginComponentProps {
   isOpen: boolean;
   onClose: () => void;
   defaultTab?: AuthTab;
+  resumeSignupCity?: CityResult | null;
 }
 
 const FEATURES = [
@@ -34,6 +35,7 @@ const MainLoginComponent: React.FC<MainLoginComponentProps> = ({
   isOpen,
   onClose,
   defaultTab = "login",
+  resumeSignupCity = null,
 }) => {
   const [activeTab, setActiveTab] = useState<AuthTab>(defaultTab);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
@@ -41,16 +43,27 @@ const MainLoginComponent: React.FC<MainLoginComponentProps> = ({
   const [confirmedCity, setConfirmedCity] = useState<CityResult | null>(null);
   const modalScrollRef = useRef<HTMLDivElement>(null);
   const authPanelScrollRef = useRef<HTMLDivElement>(null);
+  const hasRestoredSignupStep = useRef(false);
 
   // Reset to the requested tab and first signup step each time the modal opens
   useEffect(() => {
     if (isOpen) {
       setActiveTab(defaultTab);
       setShowForgotPassword(false);
-      setSignupStep("city");
-      setConfirmedCity(null);
+      if (
+        defaultTab === "signup" &&
+        resumeSignupCity &&
+        !hasRestoredSignupStep.current
+      ) {
+        setSignupStep("details");
+        setConfirmedCity(resumeSignupCity);
+        hasRestoredSignupStep.current = true;
+      } else {
+        setSignupStep("city");
+        setConfirmedCity(null);
+      }
     }
-  }, [isOpen, defaultTab]);
+  }, [isOpen, defaultTab, resumeSignupCity]);
 
   useEffect(() => {
     if (!isOpen || activeTab !== "signup") return;
