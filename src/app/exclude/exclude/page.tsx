@@ -423,7 +423,7 @@ export default function ExcludeItems() {
           <FiSearch className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8] md:left-3.5" />
           <input
             type="text"
-            placeholder="Search produce (e.g. Corn, Ginger)..."
+            placeholder="Search produce (e.g. Corn, Ginger)"
             title="Search produce (e.g. Corn, Ginger)"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
