@@ -302,7 +302,9 @@ useEffect(() => {
   };
   const homeUrl = getHomeUrl();
   // The section-links bar only belongs on the retail / wholesale home pages
-  const isHomePage = pathname === "/" || pathname === "/wholesale/home";
+  const normalizedPathname = pathname?.replace(/\/+$/, "") || "/";
+  const isHomePage =
+    normalizedPathname === "/" || normalizedPathname === "/wholesale/home";
 
   const handleSectionNavigation = (
     event: React.MouseEvent<HTMLAnchorElement>,

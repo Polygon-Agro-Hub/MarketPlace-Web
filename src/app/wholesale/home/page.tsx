@@ -221,7 +221,7 @@ function WholesaleHomeContent() {
       <main className="flex min-h-screen flex-col overflow-x-clip">
         {/* Top banner - hide when search is active */}
         {!isSearchActive && (
-          <div className="w-full md:my-8">
+          <div className="w-full md:mb-8">
             <TopBanner />
           </div>
         )}

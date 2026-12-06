@@ -11,7 +11,9 @@ export default function MainLayout({
 }) {
   const [isHeaderLoaded, setIsHeaderLoaded] = useState(false)
   const pathname = usePathname()
-  const isHomePage = pathname === '/' || pathname === '/wholesale/home'
+  const normalizedPathname = pathname?.replace(/\/+$/, '') || '/'
+  const isHomePage =
+    normalizedPathname === '/' || normalizedPathname === '/wholesale/home'
   const contentOffset = isHomePage
     ? 'pt-[200px] md:pt-[160px]'
     : 'pt-[140px] sm:pt-[180px] md:pt-[150px]'
