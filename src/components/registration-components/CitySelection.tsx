@@ -152,20 +152,20 @@ export default function CitySelection({ onCityConfirmed }: CitySelectionProps) {
     const displayList = useMemo(() => sortCities(results), [results]);
 
     return (
-        <div className="flex lg:bg-[#EEE9F5] justify-center items-center w-full min-h-screen lg:py-10 lg:px-2">
+        <div className="flex min-h-screen w-full items-start justify-center overflow-y-auto lg:items-center lg:bg-[#EEE9F5] lg:px-2 lg:py-10">
             <div className="flex w-full lg:max-w-7xl">
                 <div className="flex min-w-full mx-auto shadow-lg rounded-lg bg-white overflow-hidden">
 
                     {/* ── Left panel ── */}
-                    <div className="w-full lg:w-1/2 px-6 pt-8 pb-10 sm:px-10 sm:p-10 flex flex-col">
+                    <div className="flex w-full flex-col px-4 pb-6 pt-5 sm:px-8 sm:py-8 md:px-6 md:py-6 lg:w-1/2 lg:p-10">
 
                         {/* Logo */}
-                        <div className="flex justify-center mb-6">
-                            <Image src={glogo} alt="GoViMart Logo" width={150} height={60} className="object-contain" priority />
+                        <div className="mb-4 flex justify-center sm:mb-5 md:mb-4 lg:mb-6">
+                            <Image src={glogo} alt="GoViMart Logo" width={150} height={60} className="h-auto w-[120px] object-contain sm:w-[140px] md:w-[130px] lg:w-[150px]" priority />
                         </div>
 
                         {/* Heading */}
-                        <div className="mb-8">
+                        <div className="mb-5 sm:mb-6 md:mb-5 lg:mb-8">
                             <h1
                                 style={{
                                     fontFamily: "Inter, sans-serif",
@@ -173,7 +173,7 @@ export default function CitySelection({ onCityConfirmed }: CitySelectionProps) {
                                     lineHeight: "100%",
                                     letterSpacing: "0.05em",
                                 }}
-                                className="text-[#001535] text-[28px] sm:text-[34px] lg:text-[40px] whitespace-nowrap"
+                                className="text-[24px] text-[#001535] sm:text-[30px] md:text-[26px] lg:text-[40px]"
                             >
                                 From Farm
                             </h1>
@@ -185,20 +185,20 @@ export default function CitySelection({ onCityConfirmed }: CitySelectionProps) {
                                     letterSpacing: "0.05em",
                                     display: "block",
                                 }}
-                                className="text-[#2E7D32] text-[32px] sm:text-[40px] lg:text-[48px] whitespace-nowrap"
+                                className="block text-[26px] text-[#2E7D32] sm:text-[36px] md:text-[30px] lg:text-[48px]"
                             >
                                 to your door step!
                             </span>
                         </div>
 
-                        <div className="border border-[#8639FF] rounded-xl p-4 mb-4" ref={dropdownRef}>
+                        <div className="mb-3 rounded-xl border border-[#8639FF] p-3 sm:mb-4 sm:p-4 md:mb-3 md:p-3 lg:mb-4 lg:p-4" ref={dropdownRef}>
 
-                            <div className="flex items-center gap-2 mb-3">
+                            <div className="mb-2 flex items-center gap-2 sm:mb-3 md:mb-2 lg:mb-3">
                                 <FontAwesomeIcon
                                     icon={faLocationDot}
                                     className="w-4 h-4 text-[#4A4A4A]"
                                 />
-                                <span className="text-sm font-semibold text-[#3E206D]">Select Your City</span>
+                                <span className="text-xs font-semibold text-[#3E206D] sm:text-sm md:text-xs lg:text-sm">Select Your City</span>
                             </div>
 
                             <div className="flex items-center gap-2" style={{ border: "1px solid #B8C2D5", borderRadius: "6px", padding: "0 8px" }}>
@@ -214,7 +214,7 @@ export default function CitySelection({ onCityConfirmed }: CitySelectionProps) {
                                         }
                                     }}
                                     placeholder="Search your city"
-                                    className="flex-1 py-1.5 text-sm text-gray-700 placeholder-gray-400 bg-transparent border-none outline-none"
+                                    className="flex-1 bg-transparent py-1 text-xs text-gray-700 border-none outline-none placeholder-gray-400 sm:py-1.5 sm:text-sm md:py-1 md:text-xs lg:py-1.5 lg:text-sm"
                                 />
 
                                 <button
@@ -307,41 +307,41 @@ export default function CitySelection({ onCityConfirmed }: CitySelectionProps) {
                         </div>
 
                         {/* Hotline */}
-                        <div className="flex justify-center mb-6">
-                            <div className="flex items-center gap-2 bg-[#F2F2F6] rounded-full px-4 py-1.5">
+                        <div className="mb-4 flex justify-center sm:mb-6 md:mb-4 lg:mb-6">
+                            <div className="flex items-center gap-2 rounded-full bg-[#F2F2F6] px-3 py-1 sm:px-4 sm:py-1.5">
                                 <FontAwesomeIcon icon={faPhone} className="w-[13px] h-[13px] text-[#4C5160]" />
-                                <span className="text-xs font-medium font-[500] text-[#4C5160]">Hotline : 011 431 3433</span>
+                                <span className="text-[11px] font-medium font-[500] text-[#4C5160] sm:text-xs">Hotline : 011 431 3433</span>
                             </div>
                         </div>
 
                         {/* Info cards */}
-                        <div className="space-y-3 mb-8">
-                            <div className="bg-[#F6F2FB] rounded-xl p-4">
-                                <div className="flex items-center gap-2 mb-1">
-                                    <div className="w-5 h-5 rounded-full bg-[#3E206D] flex items-center justify-center flex-shrink-0">
+                        <div className="mb-5 space-y-2 sm:mb-8 sm:space-y-3 md:mb-5 md:space-y-2 lg:mb-8 lg:space-y-3">
+                            <div className="rounded-xl bg-[#F6F2FB] p-3 sm:p-4 md:p-3 lg:p-4">
+                                <div className="mb-1 flex items-center gap-2">
+                                    <div className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-[#3E206D] sm:h-5 sm:w-5 md:h-4 md:w-4 lg:h-5 lg:w-5">
                                         <span className="text-white text-xs font-bold">?</span>
                                     </div>
-                                    <p className="text-sm font-semibold text-[#55228D]">Can't find your city?</p>
+                                    <p className="text-xs font-semibold text-[#55228D] sm:text-sm md:text-xs lg:text-sm">Can't find your city?</p>
                                 </div>
-                                <p className="text-sm text-[#383838] ml-7 leading-relaxed">
+                                <p className="ml-6 text-xs leading-relaxed text-[#383838] sm:ml-7 sm:text-sm md:ml-6 md:text-xs lg:ml-7 lg:text-sm">
                                     We're expanding our delivery network every day!<br />
                                     If your city isn't listed, please contact our support team and we'll notify
                                     you as soon as we deliver in your area.
                                 </p>
                             </div>
 
-                            <div className="bg-[#EAF8EE] rounded-xl p-4">
-                                <div className="flex items-center gap-2 mb-1">
-                                    <div className="w-5 h-5 rounded-full bg-[#0B6A45] flex items-center justify-center flex-shrink-0">
+                            <div className="rounded-xl bg-[#EAF8EE] p-3 sm:p-4 md:p-3 lg:p-4">
+                                <div className="mb-1 flex items-center gap-2">
+                                    <div className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-[#0B6A45] sm:h-5 sm:w-5 md:h-4 md:w-4 lg:h-5 lg:w-5">
                                         <span className="text-white text-xs font-bold">i</span>
                                     </div>
-                                    <p className="text-sm font-semibold text-[#0B6A45]">Important Notice</p>
+                                    <p className="text-xs font-semibold text-[#0B6A45] sm:text-sm md:text-xs lg:text-sm">Important Notice</p>
                                 </div>
-                                <p className="text-sm text-[#383838] ml-7 leading-relaxed">
+                                <p className="ml-6 text-xs leading-relaxed text-[#383838] sm:ml-7 sm:text-sm md:ml-6 md:text-xs lg:ml-7 lg:text-sm">
                                     Please select your actual delivery location carefully to ensure accurate
                                     product availability and delivery coverage.
                                 </p>
-                                <p className="text-sm text-[#383838] ml-7 mt-2 leading-relaxed">
+                                <p className="ml-6 mt-2 text-xs leading-relaxed text-[#383838] sm:ml-7 sm:text-sm md:ml-6 md:text-xs lg:ml-7 lg:text-sm">
                                     <strong>
                                         You will only be able to change this location after your first successful delivery.
                                     </strong>{" "}
@@ -356,7 +356,7 @@ export default function CitySelection({ onCityConfirmed }: CitySelectionProps) {
                             type="button"
                             onClick={handleConfirm}
                             disabled={isConfirmDisabled}
-                            className={`w-full py-3 rounded-xl text-base font-semibold transition-all duration-200 shadow-md ${isConfirmDisabled
+                            className={`w-full rounded-xl py-2.5 text-sm font-semibold shadow-md transition-all duration-200 sm:py-3 sm:text-base md:py-2.5 md:text-sm lg:py-3 lg:text-base ${isConfirmDisabled
                                 ? "bg-[#EBEEF2] text-gray-500 cursor-not-allowed"
                                 : "bg-[#3E206D] text-white hover:bg-[#2d1750] cursor-pointer"
                                 }`}
@@ -364,7 +364,7 @@ export default function CitySelection({ onCityConfirmed }: CitySelectionProps) {
                             Confirm & Continue
                         </button>
 
-                        <p className="text-center text-sm text-gray-500 mt-4">
+                        <p className="mt-3 text-center text-xs text-gray-500 sm:mt-4 sm:text-sm md:mt-3 md:text-xs lg:mt-4 lg:text-sm">
                             Already have an account?{" "}
                             <a href="/signin" className="text-[#094EE8] hover:underline font-medium">
                                 Login here

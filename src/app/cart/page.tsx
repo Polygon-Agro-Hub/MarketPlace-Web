@@ -1622,7 +1622,7 @@ const Page: React.FC = () => {
           key={successPopupKey}
           isVisible={showSuccessPopup}
           onClose={() => setShowSuccessPopup(false)}
-          title="Successfully Deleted!"
+          title="Item removed from the cart."
         />
         <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
 
@@ -1681,7 +1681,7 @@ const Page: React.FC = () => {
         onClose={() => {
           setShowSuccessPopup(false);
         }}
-        title="Successfully Deleted!"
+        title="Item removed from the cart."
       />
 
       {/* ───────── Confirm modal (unchanged) ───────── */}
@@ -1696,7 +1696,7 @@ const Page: React.FC = () => {
             <div className="flex justify-center gap-3 md:gap-4">
               <button
                 onClick={() => setShowConfirmModal(null)}
-                className="px-4 md:px-6 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition-colors cursor-pointer"
+                className="px-4 md:px-6 py-2 bg-gray-200 text-gray-800 rounded-full hover:bg-gray-300 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -1713,7 +1713,7 @@ const Page: React.FC = () => {
                   }
                 }}
                 disabled={showConfirmModal.type === "bulk" && bulkDeleteLoading}
-                className="px-4 md:px-6 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-4 md:px-6 py-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {showConfirmModal.type === "bulk" && bulkDeleteLoading
                   ? "Removing..."

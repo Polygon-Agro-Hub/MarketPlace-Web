@@ -749,7 +749,7 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
     }
 
     return (
-        <div className="flex lg:bg-gray-100 justify-center items-center w-full min-h-screen lg:py-10 lg:px-2">
+        <div className="flex min-h-screen w-full items-start justify-center overflow-y-auto lg:items-center lg:bg-gray-100 lg:px-2 lg:py-10">
             <div className="flex w-full lg:max-w-7xl">
                 <div className="flex min-w-full mx-auto shadow-lg rounded-lg bg-white overflow-auto">
                     <SuccessPopup
@@ -781,18 +781,18 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                     />
 
                     {/* Left side - Form */}
-                    <div className="w-full lg:w-1/2 px-6 pt-8 sm:px-10 sm:p-8">
-                        <div className="flex justify-center mb-4">
+                    <div className="w-full px-4 pb-6 pt-5 sm:px-8 sm:py-8 lg:w-1/2 lg:px-6 lg:py-6 xl:p-8">
+                        <div className="mb-3 flex justify-center sm:mb-4">
                             <Image
                                 src={glogo}
                                 alt="MyFarm Logo"
                                 width={150}
                                 height={60}
-                                className="object-contain"
+                                className="h-auto w-[120px] object-contain sm:w-[140px] lg:w-[130px] xl:w-[150px]"
                                 priority
                             />
                         </div>
-                        <h2 className="text-xl font-bold text-center md:text-left text-[#001535] mb-6">
+                        <h2 className="mb-4 text-center text-lg font-bold text-[#001535] sm:mb-5 sm:text-xl md:text-left lg:mb-4 xl:mb-6">
                             Create Your Account
                         </h2>
 
@@ -809,8 +809,8 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                         )}
 
                         {/* Account Type Selection */}
-                        <div className="flex space-x-3 mb-8 md:mb-10 justify-center">
-                            <label className="flex flex-nowrap text-[#3F3F3F] font-medium items-center justify-center w-1/2 border rounded-md px-4 py-2 cursor-pointer bg-white hover:text-[#3E206D]">
+                        <div className="mb-5 flex justify-center space-x-2 sm:mb-6 sm:space-x-3 xl:mb-8">
+                            <label className="flex w-1/2 cursor-pointer flex-nowrap items-center justify-center rounded-md border bg-white px-2 py-1.5 font-medium text-[#3F3F3F] hover:text-[#3E206D] sm:px-3 sm:py-2 xl:px-4">
                                 <input
                                     type="radio"
                                     name="buyerType"
@@ -818,12 +818,12 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                                     onChange={() => setIsHome(true)}
                                     className="mr-2 h-4 w-4 accent-[#3E206D]"
                                 />
-                                <span className="whitespace-nowrap text-xs md:text-base">
+                                <span className="whitespace-nowrap text-[11px] sm:text-xs xl:text-base">
                                     I'm Buying for Home
                                 </span>
                             </label>
 
-                            <label className="flex flex-nowrap text-[#3F3F3F] font-medium items-center justify-center w-1/2 border rounded-md px-4 py-2 cursor-pointer bg-white hover:text-[#3E206D]">
+                            <label className="flex w-1/2 cursor-pointer flex-nowrap items-center justify-center rounded-md border bg-white px-2 py-1.5 font-medium text-[#3F3F3F] hover:text-[#3E206D] sm:px-3 sm:py-2 xl:px-4">
                                 <input
                                     type="radio"
                                     name="buyerType"
@@ -831,21 +831,21 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                                     onChange={() => setIsHome(false)}
                                     className="mr-2 h-4 w-4 accent-[#3E206D]"
                                 />
-                                <span className="whitespace-nowrap text-xs md:text-base">
+                                <span className="whitespace-nowrap text-[11px] sm:text-xs xl:text-base">
                                     I'm Buying for Business
                                 </span>
                             </label>
                         </div>
 
-                        <div className="flex items-center mb-4">
-                            <div className="text-[#3E206D] mr-4 whitespace-nowrap">
+                        <div className="mb-3 flex items-center sm:mb-4">
+                            <div className="mr-4 whitespace-nowrap text-sm text-[#3E206D] md:text-xs xl:text-base">
                                 Personal Details
                             </div>
                             <div className="flex-grow border-t border-[#E2E2E2]"></div>
                         </div>
 
-                        <div className="px-2 md:px-0 md:pt-0">
-                            <form onSubmit={handleSubmit} className="space-y-4">
+                        <div className="px-1 sm:px-2 md:px-0 md:pt-0">
+                            <form onSubmit={handleSubmit} className="space-y-3 xl:space-y-4">
                                 <div className="flex flex-col md:flex-row md:space-x-4 space-y-2 md:space-y-0">
                                     <div className="flex flex-row w-full md:w-1/2 space-x-2">
                                         <div className="w-20 md:w-42">
@@ -1009,12 +1009,12 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                                 </div>
 
                                 {/* NIC / Passport card (its own full-width block) */}
-                                <div className="w-full border border-gray-300 rounded-xl p-3 md:p-4">
+                                <div className="w-full rounded-xl border border-gray-300 p-3 xl:p-4">
                                     <div className="flex bg-gray-100 rounded-lg p-1 mb-3">
                                         <button
                                             type="button"
                                             onClick={() => handleDocTypeChange("NIC")}
-                                            className={`flex-1 flex items-center justify-center gap-2 py-2 px-2 rounded-md text-xs md:text-sm font-medium whitespace-nowrap transition-colors ${formData.docType === "NIC" ? "bg-[#3E206D] text-white" : "text-gray-600"
+                                            className={`flex-1 flex items-center justify-center gap-2 py-2 px-2 rounded-md text-xs xl:text-sm font-medium whitespace-nowrap transition-colors ${formData.docType === "NIC" ? "bg-[#3E206D] text-white" : "text-gray-600"
                                                 }`}
                                         >
                                             <IdCard className="w-4 h-4 flex-shrink-0" />
@@ -1023,7 +1023,7 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                                         <button
                                             type="button"
                                             onClick={() => handleDocTypeChange("PASS")}
-                                            className={`flex-1 flex items-center justify-center gap-2 py-2 px-2 rounded-md text-xs md:text-sm font-medium whitespace-nowrap transition-colors ${formData.docType === "PASS" ? "bg-[#3E206D] text-white" : "text-gray-600"
+                                            className={`flex-1 flex items-center justify-center gap-2 py-2 px-2 rounded-md text-xs xl:text-sm font-medium whitespace-nowrap transition-colors ${formData.docType === "PASS" ? "bg-[#3E206D] text-white" : "text-gray-600"
                                                 }`}
                                         >
                                             <BookOpen className="w-4 h-4 flex-shrink-0" />
@@ -1187,15 +1187,15 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                                 )}
 
                                 {!isHome && (
-                                    <div className="mt-8">
-                                        <div className="flex items-center mb-4">
+                                    <div className="mt-6 xl:mt-8">
+                                        <div className="mb-3 flex items-center xl:mb-4">
                                             <div className="text-[#3E206D] mr-4 whitespace-nowrap">
                                                 Company Details
                                             </div>
                                             <div className="flex-grow border-t border-[#E2E2E2]"></div>
                                         </div>
 
-                                        <div className="space-y-4">
+                                        <div className="space-y-3 xl:space-y-4">
                                             <div className="flex flex-col md:flex-row md:space-x-3 space-y-4 md:space-y-0">
                                                 <div className="w-full md:w-1/2">
                                                     <input
@@ -1313,7 +1313,7 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                                                             setIsDragging(false);
                                                             handleBrSelect(e.dataTransfer.files?.[0]);
                                                         }}
-                                                        className={`flex flex-col items-center justify-center gap-1 border-2 border-dashed rounded-lg py-6 cursor-pointer bg-white transition-colors ${isDragging ? "border-[#3E206D] bg-purple-50" : "border-gray-300"
+                                                        className={`flex flex-col items-center justify-center gap-1 border-2 border-dashed rounded-lg py-4 xl:py-6 cursor-pointer bg-white transition-colors ${isDragging ? "border-[#3E206D] bg-purple-50" : "border-gray-300"
                                                             }`}
                                                     >
                                                         <Upload className="w-5 h-5 text-gray-700" />
@@ -1357,7 +1357,7 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                                     </div>
                                 )}
 
-                                <div className="flex flex-col mt-8 mb-4">
+                                <div className="mt-6 mb-3 flex flex-col xl:mt-8 xl:mb-4">
                                     <div className="flex items-center">
                                         <input
                                             type="checkbox"
@@ -1370,7 +1370,7 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                                         />
                                         <label
                                             htmlFor="terms"
-                                            className="ml-3 block text-sm text-[#6B7280] tracking-wide"
+                                            className="ml-3 block text-xs text-[#6B7280] tracking-wide sm:text-sm"
                                         >
                                             I agree to the{" "}
                                             <Link
@@ -1415,7 +1415,7 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="flex w-3/5 md:text-lg items-center justify-center bg-[#3E206D] text-[#FFFFFF] rounded-md py-2 hover:bg-purple-800 transition duration-200 mx-auto disabled:opacity-50 cursor-pointer"
+                                    className="mx-auto flex w-3/5 cursor-pointer items-center justify-center rounded-md bg-[#3E206D] py-2 text-sm text-[#FFFFFF] transition duration-200 hover:bg-purple-800 disabled:opacity-50 sm:text-base xl:text-lg"
                                 >
                                     {loading ? (
                                         <>
@@ -1427,7 +1427,7 @@ export default function SignupForm({ selectedCity }: SignupFormProps) {
                                     )}
                                 </button>
 
-                                <p className="text-center text-md text-[#6B6B6B] mt-4 md:mt-2 mb-4 md:mb-0">
+                                <p className="mt-3 mb-3 text-center text-sm text-[#6B6B6B] sm:mt-4 md:mt-2 md:text-xs md:mb-0 xl:text-sm">
                                     Already have an account?{" "}
                                     <a
                                         href="../signin"
