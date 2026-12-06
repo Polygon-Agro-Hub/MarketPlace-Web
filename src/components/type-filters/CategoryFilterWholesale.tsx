@@ -377,7 +377,7 @@ export default function CategoryFilterWholesale() {
           >
             {loading ? (
               <div className="flex items-center justify-center py-10">
-                <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-orange-500"></div>
+                <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-[#ff7900]"></div>
               </div>
             ) : error ? (
               <div className="flex items-center justify-center py-10">
