@@ -305,16 +305,16 @@ export default function ExcludeItems() {
   );
 
   const baseBtn =
-    "inline-flex items-center justify-center gap-2 w-full max-w-[300px] h-11 rounded-full font-semibold text-sm transition-colors";
+    "inline-flex w-full max-w-[220px] h-8 items-center justify-center gap-2 rounded-full font-semibold text-xs transition-colors md:max-w-[300px] md:h-11 md:text-sm";
 
   // ── Render ────────────────────────────────────────────────────────
   return (
-    <div className="mx-auto min-h-screen w-full max-w-6xl bg-white px-4 py-6 md:px-8">
+    <div className="mx-auto min-h-screen w-full max-w-6xl bg-white px-2 py-6 md:px-8">
       {/* Header: stacked on mobile, side by side on desktop */}
-      <div className="flex flex-col items-start gap-1 md:flex-row md:justify-between md:gap-4">
+      <div className="mx-3 flex items-start md:mx-0 md:justify-between md:gap-4">
         <h2
           className={
-            " text-[22px] md:text-[30px] font-bold text-[#0F172A]"
+            "text-[18px] font-bold text-[#0F172A] md:text-[30px]"
           }
         >
           Customize Your Package
@@ -322,22 +322,29 @@ export default function ExcludeItems() {
         <button
           type="button"
           onClick={() => setShowHelp(true)}
-          className={" whitespace-nowrap text-[13px] md:mt-1 md:text-[14px] font-medium text-[#1A56DB] underline cursor-pointer"}
+          className="hidden whitespace-nowrap text-[14px] font-medium text-[#1A56DB] underline md:mt-1 md:block"
         >
           Need Help?
         </button>
       </div>
       <p
         className={
-          " mt-1 border-b border-[#EEF0F4] pb-3 text-[14px] md:text-[16px] text-[#475569]"
+          "mx-3 mt-1 text-[11px] leading-snug text-[#475569] md:mx-0 md:border-b md:border-[#EEF0F4] md:pb-3 md:text-[16px]"
         }
       >
         Choose items you'd prefer to include or exclude from your weekly harvest
         box. An item cannot be both preferred and excluded.
       </p>
+      <button
+        type="button"
+        onClick={() => setShowHelp(true)}
+        className="mx-3 mt-3 block border-b border-[#EEF0F4] pb-3 text-left text-[13px] font-medium text-[#1A56DB] underline md:hidden"
+      >
+        Need Help?
+      </button>
 
       {/* Info cards */}
-      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+      <div className="mt-3 grid grid-cols-1 gap-2 md:mt-5 md:grid-cols-2 md:gap-4">
         <div className="flex items-start gap-3 rounded-xl border border-[#D9F5EA] bg-gradient-to-br from-[#F4FDF9] to-white p-3 md:p-4">
           <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#DDF7EC] text-[#10B981]">
             <FiHeart className="h-4 w-4" />
@@ -387,9 +394,9 @@ export default function ExcludeItems() {
       </div>
 
       {/* Tabs + search */}
-      <div className="mt-5 flex flex-col gap-3 rounded-xl bg-[#F8F8FF] p-2 md:flex-row md:items-center md:justify-between">
+      <div className="mt-3 flex flex-col gap-2 md:mt-5 md:flex-row md:items-center md:justify-between md:gap-3 md:rounded-xl md:bg-[#F8F8FF] md:p-2">
         <div
-          className="flex gap-1 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex w-full gap-1 overflow-x-auto rounded-xl bg-[#F8F8FF] px-3 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto md:rounded-none md:bg-transparent md:px-0 md:py-3"
           role="tablist"
         >
           {TABS.map((tab) => (
@@ -401,7 +408,7 @@ export default function ExcludeItems() {
               aria-selected={activeTab === tab}
               disabled={saving || skipping}
               onClick={() => setActiveTab(tab)}
-              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] md:px-3.5 md:text-[16px] font-medium transition-colors disabled:cursor-not-allowed ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium transition-colors disabled:cursor-not-allowed md:px-3.5 md:py-1.5 md:text-[16px] ${
                 activeTab === tab
                   ? "bg-white text-[#0F172A] font-semibold shadow-[0_2px_6px_rgba(15,23,42,0.14)]"
                   : "text-[#475569] hover:text-[#0F172A]"
@@ -412,8 +419,8 @@ export default function ExcludeItems() {
           ))}
         </div>
 
-        <div className="relative w-full md:w-[260px]">
-          <FiSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
+        <div className="relative w-full px-3 md:w-[350px] md:px-0">
+          <FiSearch className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8] md:left-3.5" />
           <input
             type="text"
             placeholder="Search produce (e.g. Corn, Ginger)..."
@@ -421,7 +428,7 @@ export default function ExcludeItems() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search products"
-            className="w-full rounded-full border border-[#E4E1F5] bg-white py-2 pl-10 pr-9 text-[12px] md:text-[14px] text-[#0F172A] placeholder:text-ellipsis placeholder-[#94A3B8] outline-none focus:border-[#3E206D]"
+            className="w-full rounded-full border border-[#E4E1F5] bg-white py-1.5 pl-10 pr-9 text-[12px] text-[#0F172A] placeholder:text-ellipsis placeholder-[#94A3B8] outline-none focus:border-[#3E206D] md:py-2 md:text-[14px]"
           />
           {searchQuery && (
             <button
@@ -465,7 +472,7 @@ export default function ExcludeItems() {
 
       {/* Tiles (single column on mobile, two on desktop) */}
       {!loading && !error && filteredItems.length > 0 && (
-        <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 px-1 md:mt-4 md:grid-cols-2 md:px-0">
           {filteredItems.map((item) => (
             <div
               key={item.displayName}
@@ -488,7 +495,7 @@ export default function ExcludeItems() {
       )}
 
       {/* Actions */}
-      <div className="mt-6 flex flex-col items-center gap-3">
+      <div className="mt-2 flex flex-col items-center gap-3 md:mt-6">
         <button
           type="button"
           onClick={handleContinue}
