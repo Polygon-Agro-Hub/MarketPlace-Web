@@ -9,8 +9,11 @@ import {
   SlidersHorizontal,
   Truck,
 } from "lucide-react";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
 import PackageCard from "./PackageCard";
 import { getPackageDetails } from "@/services/product-service";
+import { getUserCart } from "@/services/cart-service";
 import { useViewport } from "./hooks/useViewport";
 import SuccessPopup from "../../components/toast-messages/success-message";
 import ErrorPopup from "../../components/toast-messages/error-message";
@@ -55,6 +58,7 @@ const PrevArrow = (props: any) => {
 
 const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
   const { isMobile } = useViewport();
+  const token = useSelector((state: RootState) => state.auth.token);
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(
     null,
   );
@@ -63,6 +67,7 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+  const [addedPackageIds, setAddedPackageIds] = useState<number[]>([]);
   const [showError, setShowError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [showLoginPopup, setShowLoginPopup] = useState(false);
@@ -70,6 +75,39 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const [showLoading, setShowLoading] = useState(false);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setAddedPackageIds([]);
+
+    if (!token) {
+      return () => {
+        isCurrent = false;
+      };
+    }
+
+    const loadAddedPackages = async () => {
+      try {
+        const cartData = await getUserCart(token);
+        if (isCurrent) {
+          setAddedPackageIds((currentIds) => [
+            ...new Set([
+              ...currentIds,
+              ...cartData.packages.map((cartPackage) => cartPackage.id),
+            ]),
+          ]);
+        }
+      } catch (error) {
+        console.error("Error loading packages already in cart:", error);
+      }
+    };
+
+    void loadAddedPackages();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [token]);
 
   const handlePackageAddToCartStart = () => {
     setShowLoading(true);
@@ -79,8 +117,11 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
     setShowLoginPopup(true);
   };
 
-  const handlePackageAddToCartSuccess = (message: string) => {
+  const handlePackageAddToCartSuccess = (packageId: number, message: string) => {
     setShowLoading(false);
+    setAddedPackageIds((currentIds) =>
+      currentIds.includes(packageId) ? currentIds : [...currentIds, packageId],
+    );
     setSuccessMessage(message);
     setShowSuccess(true);
     handleClosePopup();
@@ -319,6 +360,7 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
         <PackageCard
           packageItem={selectedPackage}
           isSelected={true}
+          isAddedToCart={addedPackageIds.includes(selectedPackage.id)}
           packageDetails={packageDetails}
           onPackageClick={handlePackageClick}
           onClosePopup={handleClosePopup}
@@ -357,6 +399,7 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
                 <PackageCard
                   packageItem={packageItem}
                   isSelected={false}
+                  isAddedToCart={addedPackageIds.includes(packageItem.id)}
                   packageDetails={undefined}
                   onPackageClick={handlePackageClick}
                   onClosePopup={handleClosePopup}
@@ -412,6 +455,7 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
                   <PackageCard
                     packageItem={packageItem}
                     isSelected={false}
+                    isAddedToCart={addedPackageIds.includes(packageItem.id)}
                     packageDetails={undefined}
                     onPackageClick={handlePackageClick}
                     onClosePopup={handleClosePopup}
