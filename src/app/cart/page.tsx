@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Plus,
   Minus,
@@ -17,7 +17,9 @@ import {
   removeCartProduct,
   removeCartPackage,
   bulkRemoveCartProducts,
+
 } from "@/services/cart-service";
+import { addPackageQty, decrementPackageQty } from "@/services/product-service";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
 import { useDispatch } from "react-redux";
@@ -62,6 +64,7 @@ interface SeasonalNotice {
 
 interface CartPackage {
   id: number;
+  packageId?: number; 
   cartItemId: number;
   packageName: string;
   totalItems: number;
@@ -256,6 +259,26 @@ const Page: React.FC = () => {
   const buyerType = useSelector(
     (state: RootState) => state.auth.user?.buyerType,
   );
+
+  const [updatingPkgId, setUpdatingPkgId] = useState<number | null>(null);
+
+  const getPkgKey = (p: any) => p.packageId ?? p.id;
+
+  const groupedPackages = useMemo(() => {
+    const map = new Map<number, CartPackage>();
+    (cartData.packages || []).forEach((p: CartPackage) => {
+      const key = getPkgKey(p);
+      const existing = map.get(key);
+      if (existing) {
+        map.set(key, { ...existing, quantity: existing.quantity + (p.quantity || 1) });
+      } else {
+        map.set(key, { ...p, quantity: p.quantity || 1 });
+      }
+    });
+    return Array.from(map.values());
+  }, [cartData.packages]);
+
+
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [successPopupKey, setSuccessPopupKey] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
@@ -336,6 +359,8 @@ const Page: React.FC = () => {
     setUnitSelection((prev) => buildUnitSelection(mergedAdditionalItems, prev));
     return mergedAdditionalItems;
   };
+
+
 
   const syncCartInfoSummary = async (
     packages: CartPackage[],
@@ -881,6 +906,45 @@ const Page: React.FC = () => {
         newSet.delete(itemKey);
         return newSet;
       });
+    }
+  };
+
+  const reloadAfterPackageQtyChange = async () => {
+    const updatedCartData = await getUserCart(token);
+    const merged = applyCartRefresh(updatedCartData, pendingUpdates);
+    await syncCartInfoSummary(
+      updatedCartData.packages,
+      merged,
+      unitSelection,
+      updatedCartData.cart?.creditBalance ?? authCart.creditBalance,
+    );
+  };
+
+  const handleIncreasePackage = async (pkg: CartPackage) => {
+    if (!token || updatingPkgId !== null) return;
+    try {
+      setUpdatingPkgId(getPkgKey(pkg));
+      await addPackageQty(getPkgKey(pkg), token, 1);
+      await reloadAfterPackageQtyChange();
+    } catch (error: any) {
+      console.error("Error increasing package quantity:", error);
+      alert(error.message || "Failed to update quantity. Please try again.");
+    } finally {
+      setUpdatingPkgId(null);
+    }
+  };
+
+  const handleDecreasePackage = async (pkg: CartPackage) => {
+    if (!token || updatingPkgId !== null || pkg.quantity <= 1) return;
+    try {
+      setUpdatingPkgId(getPkgKey(pkg));
+      await decrementPackageQty(getPkgKey(pkg), token);
+      await reloadAfterPackageQtyChange();
+    } catch (error: any) {
+      console.error("Error decreasing package quantity:", error);
+      alert(error.message || "Failed to update quantity. Please try again.");
+    } finally {
+      setUpdatingPkgId(null);
     }
   };
 
@@ -1453,7 +1517,7 @@ const Page: React.FC = () => {
             <p className="text-[14px] font-bold md:text-[18px]">Rs. {formatPrice(pkg.price * pkg.quantity)}</p>
           </div>
           <TrashBtn
-            onClick={() => handleRemoveInvalidPackage(pkg.id)}
+            onClick={() => handleRemoveInvalidPackage(getPkgKey(pkg))}
             disabled={isRemoving}
             title={isRemoving ? "Removing..." : "Remove package"}
           />
@@ -1486,6 +1550,36 @@ const Page: React.FC = () => {
             changing package quantity yet. When you add it, put the same pill used for
             products here (bg-[#F1F2F4] rounded-full p-1, − qty +). */}
 
+          <div className="flex shrink-0 items-center gap-2 rounded-full bg-[#F1F2F4] p-1 md:gap-3">
+            <button
+              type="button"
+              onClick={() => handleDecreasePackage(pkg)}
+              disabled={pkg.quantity <= 1 || updatingPkgId !== null || isRemoving}
+              aria-label="Decrease package quantity"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || updatingPkgId !== null
+                ? "cursor-not-allowed bg-[#D5D8DE]"
+                : "cursor-pointer bg-[#1B1D21]"
+                }`}
+            >
+              <Minus size={12} />
+            </button>
+
+            <span className="min-w-[24px] text-center text-[12px] font-semibold text-[#1B1D21] md:text-sm">
+              {pkg.quantity}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => handleIncreasePackage(pkg)}
+              disabled={updatingPkgId !== null || isRemoving}
+              aria-label="Increase package quantity"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${updatingPkgId !== null ? "cursor-not-allowed bg-[#D5D8DE]" : "cursor-pointer bg-[#1B1D21]"
+                }`}
+            >
+              <Plus size={12} />
+            </button>
+          </div>
+
           <div className="shrink-0 text-right">
             <p className="text-[10px] text-[#8A91A0] md:text-[11px]">
               Rs. {formatPrice(pkg.price)} x {pkg.quantity}
@@ -1496,7 +1590,7 @@ const Page: React.FC = () => {
           </div>
 
           <TrashBtn
-            onClick={() => handleRemovePackage(pkg.id)}
+            onClick={() => handleRemovePackage(getPkgKey(pkg))}
             disabled={isRemoving}
             title={isRemoving ? "Removing..." : "Remove package"}
           />
@@ -1771,7 +1865,7 @@ const Page: React.FC = () => {
                   dynamicSummary.packageTotal,
                 )}
                 <div className="space-y-3 md:space-y-4">
-                  {cartData.packages.map(renderPackageCard)}
+                  {groupedPackages.map(renderPackageCard)}
                 </div>
               </section>
             )}
@@ -1856,8 +1950,8 @@ const Page: React.FC = () => {
               {couponMessage && (
                 <div
                   className={`mt-3 rounded p-2 text-sm ${couponMessage.type === "success"
-                      ? "border border-green-200 bg-green-100 text-green-800"
-                      : "border border-red-200 bg-red-100 text-red-800"
+                    ? "border border-green-200 bg-green-100 text-green-800"
+                    : "border border-red-200 bg-red-100 text-red-800"
                     }`}
                 >
                   {couponMessage.text}

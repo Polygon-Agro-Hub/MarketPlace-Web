@@ -16,11 +16,12 @@ import {
   formatValidationErrors,
   validateCoupon,
   getCashPaymentLimit,
+  getAvailableCoupons, AvailableCoupon
 } from "@/services/cart-service";
 import summary from "../../../public/summary.png";
 import { updateCartInfo } from "@/store/slices/authSlice";
 import { getCartInfo } from "@/services/auth-service";
-import { Info, CreditCard, Check } from "lucide-react"; 
+import { Info, CreditCard, Check } from "lucide-react";
 import creditWalletImage from "../../../public/credit-wallet.png";
 import cardPaymentIcon from "../../../public/pay-now-illustration.png";
 import cashPaymentIcon from "../../../public/cashicon.png";
@@ -124,6 +125,8 @@ const Page: React.FC = () => {
   const [cardChoice, setCardChoice] = useState<PaymentChoice>("new");
   const [modalTitle, setModalTitle] = useState("");
   // const [saveCard, setSaveCard] = useState(false);
+  const [couponPercentage, setCouponPercentage] = useState<number | null>(null);
+  const [availablePromos, setAvailablePromos] = useState<AvailableCoupon[]>([]);
 
 
   useEffect(() => {
@@ -135,6 +138,12 @@ const Page: React.FC = () => {
       if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
     };
   }, []);
+
+
+  useEffect(() => {
+    if (!token) return;
+    getAvailableCoupons(token, checkoutDetails.deliveryMethod || "home").then(setAvailablePromos);
+  }, [token, checkoutDetails.deliveryMethod]);
 
 
 
@@ -343,9 +352,11 @@ const Page: React.FC = () => {
     ? 'Pay by cash is not available for immediate package finalization.'
     : `Pay By Cash is available only for orders equal to or less than Rs. ${formatPrice(cashPaymentLimit)}`;
 
-  const handleApplyCoupon = async () => {
-    if (!couponCode.trim()) return;
+  const handleApplyCoupon = async (codeOverride?: string) => {
+    const code = (codeOverride ?? couponCode).trim();
+    if (!code) return;
 
+    setCouponCode(code);
     setCouponValidationLoading(true);
     setCouponError("");
 
@@ -355,29 +366,30 @@ const Page: React.FC = () => {
       }
 
       const deliveryMethod = checkoutDetails.deliveryMethod || "home";
-      const response = await validateCoupon(couponCode.trim(), token, deliveryMethod);
+      const response = await validateCoupon(code, token, deliveryMethod);
 
       if (response.status) {
         setIsCouponApplied(true);
         const discountValue = parseFloat(response.discount.toString().replace(/,/g, "")) || 0;
         setCouponDiscount(discountValue);
         setCouponType(response.type || "");
+        setCouponPercentage(response.percentage ?? null);
       } else {
         setCouponError(response.message);
         setIsCouponApplied(false);
         setCouponDiscount(0);
         setCouponType("");
+        setCouponPercentage(null);
       }
     } catch (error: any) {
       console.error("Error applying coupon:", error);
       setCouponError(
-        error?.response?.data?.message ||   // backend message, e.g. "The coupon has already reached its maximum number of uses."
-        error?.message ||
-        "Failed to apply coupon"
+        error?.response?.data?.message || error?.message || "Failed to apply coupon"
       );
       setIsCouponApplied(false);
       setCouponDiscount(0);
       setCouponType("");
+      setCouponPercentage(null);
     } finally {
       setCouponValidationLoading(false);
     }
@@ -788,7 +800,9 @@ const Page: React.FC = () => {
 
   const couponSub = displayValues.isFreeDelivery
     ? "Free Delivery"
-    : `Rs. ${formatPrice(displayValues.couponDiscount)} OFF`;
+    : couponPercentage != null
+      ? `${couponPercentage}% OFF (- Rs. ${formatPrice(displayValues.couponDiscount)})`
+      : `Rs. ${formatPrice(displayValues.couponDiscount)} OFF`;
 
   const noteContent: React.ReactNode = isFullyCoveredByCredit ? null : paymentMethod === "cash" && showCashOption ? (
     <>Please complete your payment, once you have received your order.</>
@@ -807,11 +821,11 @@ const Page: React.FC = () => {
       : "border-[#C9CFE0] bg-white hover:bg-[#FAFAFE]";
 
 
- return (
-  <div className="bg-white">
-    <Loader isVisible={isSubmitting} />
+  return (
+    <div className="bg-white">
+      <Loader isVisible={isSubmitting} />
 
-     {/* Modal - same as original */}
+      {/* Modal - same as original */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <div className="bg-white p-8 rounded-2xl text-center w-[90%] max-w-md shadow-xl">
@@ -897,432 +911,425 @@ const Page: React.FC = () => {
         </div>
       )}
 
-    <div className="px-3 py-3 sm:px-4 sm:py-5 md:px-8 lg:px-12">
-      <TopNavigation activeStep={3} />
+      <div className="px-3 py-3 sm:px-4 sm:py-5 md:px-8 lg:px-12">
+        <TopNavigation activeStep={3} />
 
-      <div className="mt-6 flex flex-col items-start gap-6 lg:flex-row">
-        {/* ═════════ LEFT ═════════ */}
-        <div className="w-full lg:w-2/3">
-          {remainingSeconds !== null && (
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#FF6338] bg-white px-4 py-1.5 text-[12px] font-medium text-[#FF6338]">
-              <span
-                className={`h-1.5 w-1.5 rounded-full bg-[#FF6338] ${remainingSeconds <= 60 ? "animate-pulse" : ""}`}
-              />
-              Session expires in: <span className="font-bold">{formatTimer(remainingSeconds)}</span>
-            </div>
-          )}
+        <div className="mt-6 flex flex-col items-start gap-6 lg:flex-row">
+          {/* ═════════ LEFT ═════════ */}
+          <div className="w-full lg:w-2/3">
+            {remainingSeconds !== null && (
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#FF6338] bg-white px-4 py-1.5 text-[12px] font-medium text-[#FF6338]">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full bg-[#FF6338] ${remainingSeconds <= 60 ? "animate-pulse" : ""}`}
+                />
+                Session expires in: <span className="font-bold">{formatTimer(remainingSeconds)}</span>
+              </div>
+            )}
 
-          {noteContent && (
-            <div className="mt-4 rounded-xl bg-[#FBFDE8] px-4 py-3 text-[13px] text-[#1B1D21]">
-              <span className="font-semibold">Note :</span> {noteContent}
-            </div>
-          )}
+            {noteContent && (
+              <div className="mt-4 rounded-xl bg-[#FBFDE8] px-4 py-3 text-[13px] text-[#1B1D21]">
+                <span className="font-semibold">Note :</span> {noteContent}
+              </div>
+            )}
 
-          <div className="mt-4">
-            {showCardChoice && shouldUseGateway ? (
-              <SavedCardSelection token={token} value={cardChoice} onChange={setCardChoice} />
-            ) : (
-              <div className="rounded-2xl border border-[#E6E3F5] bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] sm:p-6 md:p-8">
-                <h1 className="mb-5 text-[17px] font-semibold text-[#1B1D21]">Select Payment Method</h1>
+            <div className="mt-4">
+              {showCardChoice && shouldUseGateway ? (
+                <SavedCardSelection token={token} value={cardChoice} onChange={setCardChoice} />
+              ) : (
+                <div className="rounded-2xl border border-[#E6E3F5] bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] sm:p-6 md:p-8">
+                  <h1 className="mb-5 text-[17px] font-semibold text-[#1B1D21]">Select Payment Method</h1>
 
-                {/* ── Polygon Wallet ── */}
-                {creditBalance > 0 && (
-                  <div className={isFullyCoveredByCredit ? "" : "mb-5"}>
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1B1D21] text-white">
-                        <CreditCard size={18} />
-                      </span>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-[15px] font-semibold text-[#1B1D21]">Polygon Wallet</p>
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={useCredit}
-                            onClick={() => setUseCredit((prev) => !prev)}
-                            className={`relative inline-flex h-5 w-9 cursor-pointer items-center rounded-full transition ${
-                              useCredit ? "bg-[#FF6338]" : "bg-[#D5D8E2]"
-                            }`}
-                          >
-                            <span
-                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
-                                useCredit ? "translate-x-[18px]" : "translate-x-0.5"
-                              }`}
-                            />
-                          </button>
-                        </div>
-                        <p className="text-[12px] text-[#6B7280]">
-                          Available balance:{" "}
-                          <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(creditBalance)}</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    {useCredit && (
-                      <div className="mt-5 flex items-center gap-3 rounded-xl border border-[#BDEFDC] bg-[#E4FBF3] p-4">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#12A77F] text-white">
-                          <Check size={15} />
+                  {/* ── Polygon Wallet ── */}
+                  {creditBalance > 0 && (
+                    <div className={isFullyCoveredByCredit ? "" : "mb-5"}>
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1B1D21] text-white">
+                          <CreditCard size={18} />
                         </span>
                         <div>
-                          <p className="text-[14px] font-semibold text-[#1B1D21]">
-                            Rs. {formatPrice(creditApplied)} applied from your Polygon Wallet.
-                          </p>
-                          <p className="text-[12px] text-[#4B5F57]">
-                            {isFullyCoveredByCredit
-                              ? "No additional payment is required."
-                              : "Choose a payment method for the remaining amount."}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* ── Methods ── */}
-                {!isFullyCoveredByCredit && (
-                  <>
-                    {/* Card */}
-                    <div
-                      onClick={() => setPaymentMethod("card")}
-                      className={`flex cursor-pointer flex-col gap-3 rounded-xl border px-5 py-4 transition sm:flex-row sm:items-center sm:justify-between ${optionCls(
-                        paymentMethod === "card",
-                      )}`}
-                    >
-                      <div className="flex items-center gap-4">
-                        <Radio checked={paymentMethod === "card"} />
-                        <div>
-                          <span className="text-[15px] font-medium text-[#1B1D21]">Credit / Debit Card</span>
-                          <p className="mt-0.5 text-[12px] text-[#6B7280]">
-                            Pay securely via IPG Gateway with Visa, Mastercard, or Amex
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col items-start gap-2 sm:items-end">
-                        <p className="text-[12px] font-semibold text-[#1B1D21]">
-                          Remaining to Pay :{" "}
-                          <span className="text-[#FF6338]">Rs. {formatPrice(remainingAfterCredit)}</span>
-                        </p>
-                        <div className="flex items-center gap-3">
-                          <svg width="52" height="18" viewBox="0 0 60 20" aria-label="Visa">
-                            <text
-                              x="0"
-                              y="17"
-                              fontFamily="Arial, Helvetica, sans-serif"
-                              fontSize="22"
-                              fontWeight="900"
-                              fontStyle="italic"
-                              fill="#1434CB"
-                              letterSpacing="-1"
+                          <div className="flex items-center gap-2">
+                            <p className="text-[15px] font-semibold text-[#1B1D21]">Polygon Wallet</p>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={useCredit}
+                              onClick={() => setUseCredit((prev) => !prev)}
+                              className={`relative inline-flex h-5 w-9 cursor-pointer items-center rounded-full transition ${useCredit ? "bg-[#FF6338]" : "bg-[#D5D8E2]"
+                                }`}
                             >
-                              VISA
-                            </text>
-                          </svg>
-                          <svg width="34" height="22" viewBox="0 0 40 26" aria-label="Mastercard">
-                            <circle cx="13" cy="13" r="12" fill="#EB001B" />
-                            <circle cx="27" cy="13" r="12" fill="#F79E1B" />
-                          </svg>
-                          <Image
-                            src={Amex}
-                            alt="American Express"
-                            width={24}
-                            height={24}
-                            className="rounded-[3px] object-contain"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Cash */}
-                    <div className="mt-4">
-                      <div
-                        onClick={() => showCashOption && setPaymentMethod("cash")}
-                        className={`flex items-center justify-between gap-3 rounded-xl border px-5 py-4 transition ${
-                          showCashOption
-                            ? `cursor-pointer ${optionCls(paymentMethod === "cash")}`
-                            : "cursor-not-allowed border-[#E6E3F5] bg-[#FAFAFC]"
-                        }`}
-                      >
-                        <div className="flex items-center gap-4">
-                          <Radio checked={paymentMethod === "cash" && showCashOption} disabled={!showCashOption} />
-                          <span
-                            className={`text-[15px] font-medium ${showCashOption ? "text-[#1B1D21]" : "text-[#B1B5C4]"}`}
-                          >
-                            Pay by Cash
-                          </span>
-                          {!showCashOption && (
-                            <span className="rounded-full border border-[#F5B5B5] bg-[#FEF2F2] px-2.5 py-0.5 text-[11px] font-medium text-red-500">
-                              Not Available
-                            </span>
-                          )}
-                        </div>
-                        {showCashOption && (
-                          <p className="text-right text-[12px] font-semibold text-[#1B1D21]">
-                            Remaining to Pay :{" "}
-                            <span className="text-[#FF6338]">Rs. {formatPrice(remainingAfterCredit)}</span>
+                              <span
+                                className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${useCredit ? "translate-x-[18px]" : "translate-x-0.5"
+                                  }`}
+                              />
+                            </button>
+                          </div>
+                          <p className="text-[12px] text-[#6B7280]">
+                            Available balance:{" "}
+                            <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(creditBalance)}</span>
                           </p>
-                        )}
+                        </div>
                       </div>
 
-                      {isCashExpanded && (
-                        <div className="mt-3 flex gap-3 rounded-xl bg-[#F7F6FD] p-4 text-[12.5px] leading-relaxed text-[#4B5160]">
-                          <Info size={15} className="mt-0.5 shrink-0 text-[#3B6FE0]" />
-                          <div className="space-y-2">
-                            <p>You can pay in cash upon doorstep delivery or at our centre when collecting your parcel.</p>
-                            <p>
-                              Before agreeing to receive the parcel, check if your delivery status has been updated to
-                              “Out of Delivery” or “Ready to Pickup”.
+                      {useCredit && (
+                        <div className="mt-5 flex items-center gap-3 rounded-xl border border-[#BDEFDC] bg-[#E4FBF3] p-4">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#12A77F] text-white">
+                            <Check size={15} />
+                          </span>
+                          <div>
+                            <p className="text-[14px] font-semibold text-[#1B1D21]">
+                              Rs. {formatPrice(creditApplied)} applied from your Polygon Wallet.
                             </p>
-                            <p>Before receiving, confirm that the airway bill shows that the parcel from Polygon Holdings.</p>
-                            <p>
-                              Before you make the payment to the courier, confirm your order number, sender information
-                              and order number on the parcel.
+                            <p className="text-[12px] text-[#4B5F57]">
+                              {isFullyCoveredByCredit
+                                ? "No additional payment is required."
+                                : "Choose a payment method for the remaining amount."}
                             </p>
                           </div>
                         </div>
                       )}
+                    </div>
+                  )}
 
-                      {!showCashOption && (
-                        <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#F7F6FD] px-4 py-3 text-[12.5px] text-[#4B5160]">
-                          <Info size={15} className="shrink-0 text-[#3B6FE0]" />
-                          <span>{cashUnavailableMessage}</span>
+                  {/* ── Methods ── */}
+                  {!isFullyCoveredByCredit && (
+                    <>
+                      {/* Card */}
+                      <div
+                        onClick={() => setPaymentMethod("card")}
+                        className={`flex cursor-pointer flex-col gap-3 rounded-xl border px-5 py-4 transition sm:flex-row sm:items-center sm:justify-between ${optionCls(
+                          paymentMethod === "card",
+                        )}`}
+                      >
+                        <div className="flex items-center gap-4">
+                          <Radio checked={paymentMethod === "card"} />
+                          <div>
+                            <span className="text-[15px] font-medium text-[#1B1D21]">Credit / Debit Card</span>
+                            <p className="mt-0.5 text-[12px] text-[#6B7280]">
+                              Pay securely via IPG Gateway with Visa, Mastercard, or Amex
+                            </p>
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
 
-        {/* ═════════ RIGHT : ORDER SUMMARY ═════════ */}
-        <aside className="w-full lg:sticky lg:top-6 lg:w-1/3">
-          <div className="rounded-2xl border border-[#E9E7F3] bg-white p-4 shadow-[0_8px_30px_rgba(30,20,70,0.06)] md:p-6">
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-[18px] font-semibold text-[#1B1D21]">Order Summary</h2>
-              <span className="rounded-full bg-[#F4F2FA] px-3 py-1 text-[12px] font-semibold text-[#4B5160]">
-                {String(displayValues.totalItems).padStart(2, "0")} {displayValues.totalItems === 1 ? "Item" : "Items"}
-              </span>
-            </div>
+                        <div className="flex flex-col items-start gap-2 sm:items-end">
+                          <p className="text-[12px] font-semibold text-[#1B1D21]">
+                            Remaining to Pay :{" "}
+                            <span className="text-[#FF6338]">Rs. {formatPrice(remainingAfterCredit)}</span>
+                          </p>
+                          <div className="flex items-center gap-3">
+                            <svg width="52" height="18" viewBox="0 0 60 20" aria-label="Visa">
+                              <text
+                                x="0"
+                                y="17"
+                                fontFamily="Arial, Helvetica, sans-serif"
+                                fontSize="22"
+                                fontWeight="900"
+                                fontStyle="italic"
+                                fill="#1434CB"
+                                letterSpacing="-1"
+                              >
+                                VISA
+                              </text>
+                            </svg>
+                            <svg width="34" height="22" viewBox="0 0 40 26" aria-label="Mastercard">
+                              <circle cx="13" cy="13" r="12" fill="#EB001B" />
+                              <circle cx="27" cy="13" r="12" fill="#F79E1B" />
+                            </svg>
+                            <Image
+                              src={Amex}
+                              alt="American Express"
+                              width={24}
+                              height={24}
+                              className="rounded-[3px] object-contain"
+                            />
+                          </div>
+                        </div>
+                      </div>
 
-            {/* Promo / voucher */}
-            <div className="mb-4">
-              <h3 className="mb-3 text-[13px] font-semibold text-[#1B1D21]">Promo Coupon or Voucher</h3>
+                      {/* Cash */}
+                      <div className="mt-4">
+                        <div
+                          onClick={() => showCashOption && setPaymentMethod("cash")}
+                          className={`flex items-center justify-between gap-3 rounded-xl border px-5 py-4 transition ${showCashOption
+                            ? `cursor-pointer ${optionCls(paymentMethod === "cash")}`
+                            : "cursor-not-allowed border-[#E6E3F5] bg-[#FAFAFC]"
+                            }`}
+                        >
+                          <div className="flex items-center gap-4">
+                            <Radio checked={paymentMethod === "cash" && showCashOption} disabled={!showCashOption} />
+                            <span
+                              className={`text-[15px] font-medium ${showCashOption ? "text-[#1B1D21]" : "text-[#B1B5C4]"}`}
+                            >
+                              Pay by Cash
+                            </span>
+                            {!showCashOption && (
+                              <span className="rounded-full border border-[#F5B5B5] bg-[#FEF2F2] px-2.5 py-0.5 text-[11px] font-medium text-red-500">
+                                Not Available
+                              </span>
+                            )}
+                          </div>
+                          {showCashOption && (
+                            <p className="text-right text-[12px] font-semibold text-[#1B1D21]">
+                              Remaining to Pay :{" "}
+                              <span className="text-[#FF6338]">Rs. {formatPrice(remainingAfterCredit)}</span>
+                            </p>
+                          )}
+                        </div>
 
-              {isCouponApplied ? (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#BDEFDC] bg-[#E4FBF3] px-3 py-2.5">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#12A77F] text-white">
-                      <Check size={13} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[13px] font-bold text-[#1B1D21]">
-                        {couponCode.trim().toUpperCase()}
-                      </p>
-                      <p className="text-[11px] text-[#12806A]">{couponSub}</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCouponApplied(false);
-                      setCouponDiscount(0);
-                      setCouponType("");
-                      setCouponCode("");
-                      setCouponError("");
-                    }}
-                    className="cursor-pointer text-[12px] text-[#1B1D21] underline"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="Type Promo or Voucher Code"
-                    value={couponCode}
-                    onChange={(e) => {
-                      setCouponCode(e.target.value);
-                      if (couponError) setCouponError("");
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !isCouponApplied && !couponValidationLoading) {
-                        e.preventDefault();
-                        handleApplyCoupon();
-                      }
-                    }}
-                    disabled={couponValidationLoading}
-                    className={`h-11 min-w-0 flex-1 rounded-full border bg-[#F7F6FD] px-5 text-[13px] text-[#1B1D21] placeholder:text-[#9A9DB5] focus:outline-none focus:ring-2 focus:ring-[#FF6338]/20 ${
-                      couponError ? "border-red-400" : "border-[#E6E3F5]"
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyCoupon}
-                    disabled={!couponCode.trim() || couponValidationLoading}
-                    className={`h-11 rounded-full px-5 text-[13px] font-semibold transition ${
-                      couponCode.trim() && !couponValidationLoading
-                        ? "cursor-pointer bg-[#FF6338] text-white hover:bg-[#EB5530]"
-                        : "cursor-not-allowed border border-[#E6E3F5] bg-white text-[#1B1D21]"
-                    }`}
-                  >
-                    {couponValidationLoading ? "Verifying..." : "Apply"}
-                  </button>
+                        {isCashExpanded && (
+                          <div className="mt-3 flex gap-3 rounded-xl bg-[#F7F6FD] p-4 text-[12.5px] leading-relaxed text-[#4B5160]">
+                            <Info size={15} className="mt-0.5 shrink-0 text-[#3B6FE0]" />
+                            <div className="space-y-2">
+                              <p>You can pay in cash upon doorstep delivery or at our centre when collecting your parcel.</p>
+                              <p>
+                                Before agreeing to receive the parcel, check if your delivery status has been updated to
+                                “Out of Delivery” or “Ready to Pickup”.
+                              </p>
+                              <p>Before receiving, confirm that the airway bill shows that the parcel from Polygon Holdings.</p>
+                              <p>
+                                Before you make the payment to the courier, confirm your order number, sender information
+                                and order number on the parcel.
+                              </p>
+                            </div>
+                          </div>
+                        )}
+
+                        {!showCashOption && (
+                          <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#F7F6FD] px-4 py-3 text-[12.5px] text-[#4B5160]">
+                            <Info size={15} className="shrink-0 text-[#3B6FE0]" />
+                            <span>{cashUnavailableMessage}</span>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
+            </div>
+          </div>
 
-              {couponError && <p className="mt-2 text-[12px] text-red-600">{couponError}</p>}
+          {/* ═════════ RIGHT : ORDER SUMMARY ═════════ */}
+          <aside className="w-full lg:sticky lg:top-6 lg:w-1/3">
+            <div className="rounded-2xl border border-[#E9E7F3] bg-white p-4 shadow-[0_8px_30px_rgba(30,20,70,0.06)] md:p-6">
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="text-[18px] font-semibold text-[#1B1D21]">Order Summary</h2>
+                <span className="rounded-full bg-[#F4F2FA] px-3 py-1 text-[12px] font-semibold text-[#4B5160]">
+                  {String(displayValues.totalItems).padStart(2, "0")} {displayValues.totalItems === 1 ? "Item" : "Items"}
+                </span>
+              </div>
 
-              {AVAILABLE_PROMOS.length > 0 && (
-                <div className="mt-4">
-                  <div className="mb-2 flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-[#1B1D21]">Available Promos</span>
-                    <span className="text-[#6B7280]">Select one promo per order</span>
+              {/* Promo / voucher */}
+              <div className="mb-4">
+                <h3 className="mb-3 text-[13px] font-semibold text-[#1B1D21]">Promo Coupon or Voucher</h3>
+
+                {isCouponApplied ? (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-[#BDEFDC] bg-[#E4FBF3] px-3 py-2.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#12A77F] text-white">
+                        <Check size={13} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-bold text-[#1B1D21]">
+                          {couponCode.trim().toUpperCase()}
+                        </p>
+                        <p className="text-[11px] text-[#12806A]">{couponSub}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsCouponApplied(false);
+                        setCouponDiscount(0);
+                        setCouponType("");
+                        setCouponPercentage(null);
+                        setCouponCode("");
+                        setCouponError("");
+                      }}
+                      className="cursor-pointer text-[12px] text-[#1B1D21] underline"
+                    >
+                      Remove
+                    </button>
                   </div>
-                  <div className="flex gap-2 overflow-x-auto pb-2">
-                    {AVAILABLE_PROMOS.map((p) => {
-                      const applied = isCouponApplied && couponCode.trim().toUpperCase() === p.code.toUpperCase();
-                      return (
-                        <button
-                          key={p.code}
-                          type="button"
-                          disabled={isCouponApplied}
-                          onClick={() => setCouponCode(p.code)}
-                          className={`flex min-w-[150px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left ${
-                            applied
+                ) : (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Type Promo or Voucher Code"
+                      value={couponCode}
+                      onChange={(e) => {
+                        setCouponCode(e.target.value);
+                        if (couponError) setCouponError("");
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !isCouponApplied && !couponValidationLoading) {
+                          e.preventDefault();
+                          handleApplyCoupon();
+                        }
+                      }}
+                      disabled={couponValidationLoading}
+                      className={`h-11 min-w-0 flex-1 rounded-full border bg-[#F7F6FD] px-5 text-[13px] text-[#1B1D21] placeholder:text-[#9A9DB5] focus:outline-none focus:ring-2 focus:ring-[#FF6338]/20 ${couponError ? "border-red-400" : "border-[#E6E3F5]"
+                        }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleApplyCoupon()}
+                      disabled={!couponCode.trim() || couponValidationLoading}
+                      className={`h-11 rounded-full px-5 text-[13px] font-semibold transition ${couponCode.trim() && !couponValidationLoading
+                        ? "cursor-pointer bg-[#FF6338] text-white hover:bg-[#EB5530]"
+                        : "cursor-not-allowed border border-[#E6E3F5] bg-white text-[#1B1D21]"
+                        }`}
+                    >
+                      {couponValidationLoading ? "Verifying..." : "Apply"}
+                    </button>
+                  </div>
+                )}
+
+                {couponError && <p className="mt-2 text-[12px] text-red-600">{couponError}</p>}
+
+                {availablePromos.length > 0 && (
+                  <div className="mt-4">
+                    <div className="mb-2 flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-[#1B1D21]">Available Promos</span>
+                      <span className="text-[#6B7280]">Select one promo per order</span>
+                    </div>
+                    <div className="flex gap-2 overflow-x-auto pb-2">
+                      {availablePromos.map((p) => {
+                        const applied = isCouponApplied && couponCode.trim().toUpperCase() === p.code.toUpperCase();
+                        return (
+                          <button
+                            key={p.code}
+                            type="button"
+                            disabled={isCouponApplied || couponValidationLoading}
+                            onClick={() => handleApplyCoupon(p.code)}
+                            className={`flex min-w-[150px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left ${applied
                               ? "border-[#BDEFDC] bg-[#E4FBF3]"
                               : isCouponApplied
                                 ? "border-[#E6E3F5] bg-white opacity-60"
                                 : "cursor-pointer border-[#E6E3F5] bg-white hover:border-[#CFCBEA]"
-                          }`}
-                        >
-                          <span>
-                            <span className="block text-[11px] font-bold text-[#1B1D21]">{p.code}</span>
-                            <span className="block text-[10px] text-[#6B7280]">{p.label}</span>
-                          </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                              applied ? "bg-[#BDEFDC] text-[#12806A]" : "bg-[#FFF1EC] text-[#FF6338]"
-                            }`}
+                              }`}
                           >
-                            {applied ? "✓ Applied" : "+ Apply"}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Breakdown */}
-            <div className="space-y-2.5 border-t border-[#EEEEF2] pt-4 text-[12px]">
-              {alaCarteGross > 0 && (
-                <>
-                  <div className="flex justify-between gap-3 text-[#6B7280]">
-                    <span>À la Carte Products (Without Discount)</span>
-                    <span className="whitespace-nowrap">Rs. {formatPrice(alaCarteGross)}</span>
-                  </div>
-                  {displayValues.discountAmount > 0 && (
-                    <div className="flex justify-between gap-3 font-semibold text-[#12806A]">
-                      <span className="flex items-center gap-1">
-                        À la Carte Discount <Check size={12} className="rounded-full border border-[#12806A] p-px" />
-                      </span>
-                      <span className="whitespace-nowrap">- Rs. {formatPrice(displayValues.discountAmount)}</span>
+                            <span>
+                              <span className="block text-[11px] font-bold text-[#1B1D21]">{p.code}</span>
+                              <span className="block text-[10px] text-[#6B7280]">{p.label}</span>
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${applied ? "bg-[#BDEFDC] text-[#12806A]" : "bg-[#FFF1EC] text-[#FF6338]"
+                                }`}
+                            >
+                              {applied ? "✓ Applied" : "+ Apply"}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
-                  )}
-                  <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[13px] font-medium text-[#1B1D21]">
-                    <span>For À la Carte Products</span>
-                    <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(alaCarteNet)}</span>
                   </div>
-                </>
-              )}
+                )}
+              </div>
 
-              {pkgTotal > 0 && (
-                <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[13px] font-medium text-[#1B1D21]">
-                  <span>For Packages</span>
-                  <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(pkgTotal)}</span>
-                </div>
-              )}
+              {/* Breakdown */}
+              <div className="space-y-2.5 border-t border-[#EEEEF2] pt-4 text-[12px]">
+                {alaCarteGross > 0 && (
+                  <>
+                    <div className="flex justify-between gap-3 text-[#6B7280]">
+                      <span>À la Carte Products (Without Discount)</span>
+                      <span className="whitespace-nowrap">Rs. {formatPrice(alaCarteGross)}</span>
+                    </div>
+                    {displayValues.discountAmount > 0 && (
+                      <div className="flex justify-between gap-3 font-semibold text-[#12806A]">
+                        <span className="flex items-center gap-1">
+                          À la Carte Discount <Check size={12} className="rounded-full border border-[#12806A] p-px" />
+                        </span>
+                        <span className="whitespace-nowrap">- Rs. {formatPrice(displayValues.discountAmount)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[13px] font-medium text-[#1B1D21]">
+                      <span>For À la Carte Products</span>
+                      <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(alaCarteNet)}</span>
+                    </div>
+                  </>
+                )}
 
-              {isCouponApplied && displayValues.couponDiscount > 0 && (
-                <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[13px] font-medium text-[#12806A]">
-                  <span>Coupon Discount</span>
-                  <span className="whitespace-nowrap font-semibold">- Rs. {formatPrice(displayValues.couponDiscount)}</span>
-                </div>
-              )}
+                {pkgTotal > 0 && (
+                  <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[13px] font-medium text-[#1B1D21]">
+                    <span>For Packages</span>
+                    <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(pkgTotal)}</span>
+                  </div>
+                )}
 
-              {displayValues.showDeliveryCharges && (
-                <div className="flex items-start justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[13px] font-medium text-[#1B1D21]">
-                  <div>
-                    <span>Delivery Fee</span>
-                    {displayValues.isFreeDelivery && (
-                      <p className="text-[11px] font-semibold text-[#12806A]">Free Delivery Coupon Applied!</p>
+                {isCouponApplied && displayValues.couponDiscount > 0 && (
+                  <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[13px] font-medium text-[#12806A]">
+                    <span>Coupon Discount</span>
+                    <span className="whitespace-nowrap font-semibold">- Rs. {formatPrice(displayValues.couponDiscount)}</span>
+                  </div>
+                )}
+
+                {displayValues.showDeliveryCharges && (
+                  <div className="flex items-start justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[13px] font-medium text-[#1B1D21]">
+                    <div>
+                      <span>Delivery Fee</span>
+                      {displayValues.isFreeDelivery && (
+                        <p className="text-[11px] font-semibold text-[#12806A]">Free Delivery Coupon Applied!</p>
+                      )}
+                    </div>
+                    {displayValues.isFreeDelivery ? (
+                      <span className="whitespace-nowrap font-semibold text-[#12806A] line-through">
+                        Rs. {formatPrice(deliveryCharge)}
+                      </span>
+                    ) : (
+                      <span className="whitespace-nowrap font-semibold">
+                        Rs. {formatPrice(displayValues.deliveryCharges)}
+                      </span>
                     )}
                   </div>
-                  {displayValues.isFreeDelivery ? (
-                    <span className="whitespace-nowrap font-semibold text-[#12806A] line-through">
-                      Rs. {formatPrice(deliveryCharge)}
-                    </span>
-                  ) : (
-                    <span className="whitespace-nowrap font-semibold">
-                      Rs. {formatPrice(displayValues.deliveryCharges)}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
+                )}
+              </div>
 
-            {/* Remaining */}
-            <div className="mt-5 flex items-end justify-between border-t border-[#EEEEF2] pt-4">
-              <p className="text-[14px] font-semibold text-[#1B1D21]">Remaining to Pay</p>
-              <p className="text-[22px] font-bold leading-none text-[#1B1D21] md:text-[26px]">
-                Rs. {formatPrice(remainingAfterCredit)}
-              </p>
-            </div>
+              {/* Remaining */}
+              <div className="mt-5 flex items-end justify-between border-t border-[#EEEEF2] pt-4">
+                <p className="text-[14px] font-semibold text-[#1B1D21]">Remaining to Pay</p>
+                <p className="text-[22px] font-bold leading-none text-[#1B1D21] md:text-[26px]">
+                  Rs. {formatPrice(remainingAfterCredit)}
+                </p>
+              </div>
 
-            {/* Button */}
-            <button
-              onClick={handleSubmitOrder}
-              disabled={!canConfirmOrder()}
-              className={`mt-5 flex w-full items-center justify-center gap-2 rounded-full py-3.5 font-semibold transition ${
-                canConfirmOrder()
+              {/* Button */}
+              <button
+                onClick={handleSubmitOrder}
+                disabled={!canConfirmOrder()}
+                className={`mt-5 flex w-full items-center justify-center gap-2 rounded-full py-3.5 font-semibold transition ${canConfirmOrder()
                   ? "cursor-pointer bg-[#FF6338] text-white shadow-[0_10px_24px_rgba(255,99,56,0.35)] hover:bg-[#EB5530]"
                   : "cursor-not-allowed bg-[#EBEEF2] text-[#B1BAC3]"
-              }`}
-            >
-              {isSubmitting ? (
-                <>
-                  <svg className="h-5 w-5 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    />
-                  </svg>
-                  {paymentMethod === "card" && !isFullyCoveredByCredit
-                    ? "Redirecting to Payment Gateway..."
-                    : "Processing Order..."}
-                </>
-              ) : orderSubmitted ? (
-                "Order Submitted"
-              ) : paymentMethod === "card" && !isFullyCoveredByCredit && showCardChoice ? (
-                "Pay Now"
-              ) : (
-                <>
-                  Place My Order <span aria-hidden>→</span>
-                </>
-              )}
-            </button>
-          </div>
-        </aside>
+                  }`}
+              >
+                {isSubmitting ? (
+                  <>
+                    <svg className="h-5 w-5 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      />
+                    </svg>
+                    {paymentMethod === "card" && !isFullyCoveredByCredit
+                      ? "Redirecting to Payment Gateway..."
+                      : "Processing Order..."}
+                  </>
+                ) : orderSubmitted ? (
+                  "Order Submitted"
+                ) : paymentMethod === "card" && !isFullyCoveredByCredit && showCardChoice ? (
+                  "Pay Now"
+                ) : (
+                  <>
+                    Place My Order <span aria-hidden>→</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
 };
 
-export default Page; 
+export default Page;
