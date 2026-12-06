@@ -615,7 +615,7 @@ const ItemCard = ({
           <h3
             className={`line-clamp-2 leading-snug ${
               homeCategoryStyle
-                ? "text-base font-medium text-[#171d27] sm:text-lg lg:text-xl"
+                ? "text-[15px] font-medium text-[#171d27] sm:text-lg lg:text-xl"
                 : "text-xs font-medium text-gray-800 md:text-sm lg:text-base"
             }`}
           >
@@ -632,7 +632,7 @@ const ItemCard = ({
               <span
                 className={
                   homeCategoryStyle
-                    ? "text-sm font-semibold text-[#596579] sm:text-base"
+                    ? "text-[13px] font-semibold text-[#596579] sm:text-base"
                     : "text-xs font-medium text-purple-600"
                 }
               >
@@ -649,7 +649,7 @@ const ItemCard = ({
                       <span className="text-[11px] text-[#777] line-through sm:text-xs">
                         Rs. {formatPrice(cardFaceOriginalPrice)}
                       </span>
-                      <span className="text-base font-bold text-[#171d27] sm:text-lg">
+                      <span className="text-[15px] font-bold text-[#171d27] sm:text-lg">
                         Rs. {formatPrice(cardFaceCurrentPrice)}
                       </span>
                     </>
@@ -668,7 +668,7 @@ const ItemCard = ({
                 <span
                   className={
                     homeCategoryStyle
-                      ? "text-base font-bold text-[#171d27] sm:text-lg lg:text-xl"
+                      ? "text-[15px] font-bold text-[#171d27] sm:text-lg lg:text-xl"
                       : "text-xs font-semibold text-purple-900 md:text-sm"
                   }
                 >
@@ -809,7 +809,7 @@ const ItemCard = ({
                     <div
                       className={`flex-grow text-center ${
                         homeCategoryStyle
-                          ? "px-2 text-base font-semibold text-[#171d27]"
+                          ? "px-2 text-[15px] font-semibold text-[#171d27]"
                           : "py-1 text-sm"
                       }`}
                     >
@@ -839,12 +839,12 @@ const ItemCard = ({
                         <span className="text-sm text-[#777] line-through">
                           Rs. {formatPrice(selectorOriginalPrice)}
                         </span>
-                        <span className="text-xl font-bold text-[#171d27]">
+                        <span className="text-lg font-bold text-[#171d27] sm:text-xl">
                           Rs. {formatPrice(selectorCurrentPrice)}
                         </span>
                       </>
                     ) : (
-                      <span className="text-xl font-bold text-[#171d27]">
+                      <span className="text-lg font-bold text-[#171d27] sm:text-xl">
                         Rs. {formatPrice(selectorOriginalPrice)}
                       </span>
                     )}
