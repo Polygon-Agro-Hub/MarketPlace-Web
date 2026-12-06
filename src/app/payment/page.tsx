@@ -844,9 +844,9 @@ const Page: React.FC = () => {
             ) : (
               <div className="flex justify-center mb-4">
                 <div className="relative w-28 h-28">
-                  <div className="absolute inset-0 rounded-full border-4 border-purple-500 scale-100 opacity-100 transition-all duration-700 ease-out" />
+                  <div className="absolute inset-0 rounded-full border-4 border-[#FF6338] scale-100 opacity-100 transition-all duration-700 ease-out" />
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <svg className="w-14 h-14 text-[#8746ff]" viewBox="0 0 24 24" fill="none">
+                    <svg className="w-14 h-14 text-[#FF6338]" viewBox="0 0 24 24" fill="none">
                       <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </div>
@@ -870,7 +870,7 @@ const Page: React.FC = () => {
                 <button
                   onClick={handleViewInvoice}
                   disabled={!orderId}
-                  className={`px-6 py-2 rounded-lg transition cursor-pointer font-medium ${!orderId ? "bg-gray-400 text-gray-600 cursor-not-allowed" : "bg-[#3E206D] text-white hover:bg-[#3E206D]"
+                  className={`px-6 py-2 rounded-[10px] transition cursor-pointer font-medium ${!orderId ? "bg-gray-400 text-gray-600 cursor-not-allowed" : "bg-[#FF6338] text-white hover:bg-[#e5532b]"
                     }`}
                 >
                   View Invoice
