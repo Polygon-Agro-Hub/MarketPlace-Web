@@ -232,13 +232,13 @@ const OtpMainComponent: React.FC<OtpMainComponentProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 flex items-center justify-center bg-black/60 md:px-6 md:py-4"
+      className="fixed inset-0 flex items-center justify-center overflow-y-auto bg-black/60 md:px-6 md:py-4"
       style={{ zIndex: 2147483000 }}
       role="dialog"
       aria-modal="true"
       aria-label="Verify your account"
     >
-      <div className="relative flex h-full w-full flex-col overflow-y-auto bg-white md:h-auto md:min-h-[700px] md:max-h-[calc(100vh-2rem)] md:max-w-[1040px] md:flex-row md:overflow-hidden md:rounded-[28px] md:shadow-2xl">
+      <div className="relative flex h-[100dvh] w-full flex-col overflow-y-auto bg-white md:h-[min(700px,calc(100dvh-2rem))] md:max-w-[1040px] md:flex-row md:overflow-hidden md:rounded-[28px] md:shadow-2xl">
         {/* ===== Left image panel (below the form on mobile) ===== */}
         <div className="relative order-2 mx-5 mb-6 mt-6 h-[320px] shrink-0 overflow-hidden rounded-[28px] md:order-1 md:m-0 md:h-auto md:w-[46%] md:rounded-none">
           <Image
@@ -298,13 +298,13 @@ const OtpMainComponent: React.FC<OtpMainComponentProps> = ({
         </div>
 
         {/* ===== Right OTP panel ===== */}
-        <div className="relative order-1 flex shrink-0 flex-col px-5 pt-5 font-[Roboto,Inter,sans-serif] sm:px-8 md:order-2 md:min-h-0 md:min-w-0 md:flex-1 md:shrink md:overflow-y-auto md:pb-8 md:pt-8 lg:px-10">
+        <div className="relative order-1 flex shrink-0 flex-col px-4 pt-4 font-[Roboto,Inter,sans-serif] sm:px-8 sm:pt-5 md:order-2 md:min-h-0 md:min-w-0 md:flex-1 md:shrink md:overflow-y-auto md:pb-8 md:pt-8 lg:px-10">
           {/* Top bar */}
           <div className="flex items-center justify-between pb-4">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#4B5563] transition hover:text-[#111827] focus:outline-none md:text-base"
+              className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 text-xs font-medium text-[#4B5563] transition hover:text-[#111827] focus:outline-none sm:gap-2 sm:text-sm md:text-base"
             >
               <ArrowLeft size={18} />
               {backLabel}
@@ -315,16 +315,16 @@ const OtpMainComponent: React.FC<OtpMainComponentProps> = ({
               width={120}
               height={53}
               priority
-              className="h-[40px] w-auto md:h-[46px]"
+              className="h-[32px] w-auto sm:h-[40px] md:h-[46px]"
             />
           </div>
 
           <div className="border-t border-[#DDD6FE]" />
 
           {/* OTP form (rounded bordered card on mobile) */}
-          <div className="mt-4 rounded-[28px] border border-[#DDD6FE] p-5 md:mt-0 md:flex-1 md:rounded-none md:border-0 md:p-0 md:pt-8">
+          <div className="mt-4 rounded-[28px] border border-[#DDD6FE] p-4 sm:p-5 md:mt-0 md:flex-1 md:rounded-none md:border-0 md:p-0 md:pt-8">
             <h1
-              className={`text-[24px] font-[700] leading-tight tracking-tight text-[#111827] md:text-[34px]`}
+              className="text-[22px] font-[700] leading-tight tracking-tight text-[#111827] sm:text-[24px] md:text-[34px]"
             >
               {isEmail
                 ? "Verify your email address"
@@ -338,7 +338,7 @@ const OtpMainComponent: React.FC<OtpMainComponentProps> = ({
               {isEmail ? "Email" : "SMS"} to:
             </p>
 
-            <span className="mt-3 inline-block rounded-full bg-[#F3F4F6] px-4 py-2 text-sm font-semibold text-[#111827] md:text-base">
+            <span className="mt-3 inline-block max-w-full break-all rounded-full bg-[#F3F4F6] px-4 py-2 text-sm font-semibold text-[#111827] md:text-base">
               {displayContact}
             </span>
 
@@ -414,7 +414,7 @@ const OtpMainComponent: React.FC<OtpMainComponentProps> = ({
               type="button"
               onClick={handleVerify}
               disabled={!isComplete || expired || verifying}
-              className={`mt-6 flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6B35] text-[15px] font-semibold text-white shadow-[0_8px_20px_rgba(255,107,53,0.3)] transition-all hover:bg-[#F25A22] disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-[#94A3B8] disabled:shadow-none md:h-[70px] md:text-xl ${
+              className={`mt-6 flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6B35] px-3 text-center text-[14px] font-semibold leading-tight text-white shadow-[0_8px_20px_rgba(255,107,53,0.3)] transition-all hover:bg-[#F25A22] disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-[#94A3B8] disabled:shadow-none sm:text-[15px] md:h-[70px] md:text-xl ${
                 expired ? "md:mt-7" : "md:mt-10"
               }`}
             >

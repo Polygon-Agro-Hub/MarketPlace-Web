@@ -41,7 +41,7 @@ const RestoreAccountPopup: React.FC<RestoreAccountPopupProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/40 px-3 py-3 sm:px-4"
       onClick={onClose}
     >
       <div
@@ -49,7 +49,7 @@ const RestoreAccountPopup: React.FC<RestoreAccountPopupProps> = ({
         aria-modal="true"
         aria-labelledby="restore-account-title"
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[480px] rounded-[28px] bg-white px-6 pt-3 pb-5 shadow-xl"
+        className="relative my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-[480px] overflow-y-auto rounded-[28px] bg-white px-4 pt-3 pb-4 shadow-xl sm:px-6 sm:pb-5 md:px-5 md:pb-4 xl:px-6 xl:pb-5"
       >
         {/* handle */}
         <div className="mx-auto h-1 w-12 rounded-full bg-gray-300" />
@@ -64,60 +64,60 @@ const RestoreAccountPopup: React.FC<RestoreAccountPopupProps> = ({
         </button>
 
         {/* Title row */}
-        <div className="mt-4 flex items-center gap-3 pr-8">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFF3D6]">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F59E0B] text-[13px] font-bold text-white">
+        <div className="mt-3 flex items-center gap-2 pr-8 sm:mt-4 sm:gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFF3D6] sm:h-10 sm:w-10">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#F59E0B] text-xs font-bold text-white sm:h-6 sm:w-6 sm:text-[13px]">
               !
             </span>
           </div>
           <h3
             id="restore-account-title"
-            className="text-[18px] font-semibold leading-tight text-[#111827]"
+            className="text-base font-semibold leading-tight text-[#111827] sm:text-lg md:text-base xl:text-lg"
           >
             Account Found with Previous Order History
           </h3>
         </div>
 
-        <p className="mt-3 pl-[52px] text-[14px] leading-6 text-[#6B7280]">
+        <p className="mt-2 pl-10 text-xs leading-5 text-[#6B7280] sm:mt-3 sm:pl-[52px] sm:text-sm sm:leading-6 md:mt-2 md:pl-11 md:text-xs md:leading-5 xl:mt-3 xl:pl-[52px] xl:text-sm xl:leading-6">
           An existing profile registered under NIC{" "}
           <span className="font-medium text-[#111827]">{nicNumber}</span> was
           located. You can restore this account to keep your order history.
         </p>
 
         {/* Stats */}
-        <div className="mt-5 rounded-2xl border border-[#E5E7EB] bg-[#F8F9FB] p-3">
-          <div className="grid grid-cols-3 gap-3">
+        <div className="mt-4 rounded-2xl border border-[#E5E7EB] bg-[#F8F9FB] p-2.5 sm:mt-5 sm:p-3 md:mt-4 md:p-2.5 xl:mt-5 xl:p-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {stats.map((s) => (
               <div
                 key={s.label}
-                className="rounded-xl border border-[#E5E7EB] bg-white px-2 py-3 text-center"
+                className="rounded-xl border border-[#E5E7EB] bg-white px-1.5 py-2 text-center sm:px-2 sm:py-3"
               >
-                <p className="text-[18px] font-bold text-[#111827]">{s.value}</p>
-                <p className="mt-1 text-[12px] text-[#6B7280]">{s.label}</p>
+                <p className="text-base font-bold text-[#111827] sm:text-lg md:text-base xl:text-lg">{s.value}</p>
+                <p className="mt-1 text-[11px] text-[#6B7280] sm:text-xs">{s.label}</p>
               </div>
             ))}
           </div>
         </div>
 
         {/* Actions */}
-        <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3 md:mt-4 xl:mt-5">
           <button
             type="button"
             onClick={onGoBack}
-            className="rounded-full border border-[#D1D5DB] bg-white py-3 text-[14px] font-medium text-[#111827] hover:bg-gray-50 cursor-pointer"
+            className="cursor-pointer rounded-full border border-[#D1D5DB] bg-white px-2 py-2.5 text-xs font-medium leading-tight text-[#111827] hover:bg-gray-50 sm:py-3 sm:text-sm md:py-2.5 md:text-xs xl:py-3 xl:text-sm"
           >
             Go back &amp; Edit NIC
           </button>
           <button
             type="button"
             onClick={onContinue}
-            className="rounded-full bg-black py-3 text-[14px] font-medium text-white hover:bg-[#222] cursor-pointer"
+            className="cursor-pointer rounded-full bg-black px-2 py-2.5 text-xs font-medium leading-tight text-white hover:bg-[#222] sm:py-3 sm:text-sm md:py-2.5 md:text-xs xl:py-3 xl:text-sm"
           >
             Continue with Account
           </button>
         </div>
 
-        <p className="mt-4 text-center text-[12px] text-[#6B7280]">
+        <p className="mt-3 text-center text-[11px] text-[#6B7280] sm:mt-4 sm:text-xs md:mt-3 xl:mt-4 xl:text-xs">
           Not your account?{" "}
           <a
             href="tel:+94114313433"
