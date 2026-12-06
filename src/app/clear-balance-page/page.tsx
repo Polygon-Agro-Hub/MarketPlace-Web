@@ -77,7 +77,7 @@ export default function ClearBalancePage() {
       />
 
       {/* Breadcrumb */}
-      <div className="px-4 sm:px-8 pt-6 pb-2">
+      <div className="px-4 pt-2 pb-1 sm:px-8">
         <nav className="flex items-center gap-2 text-sm text-gray-400">
           <button
             onClick={() => router.push("/")}
@@ -93,9 +93,9 @@ export default function ClearBalancePage() {
       </div>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col items-center px-4 pt-8 pb-16">
+      <div className="flex-1 flex flex-col items-center px-4 pt-3 pb-10">
         {/* Wallet image — bigger */}
-        <div className="mb-6">
+        <div className="mb-3">
           <Image
             src={walletIllustration}
             alt="Negative credit balance wallet"

@@ -74,6 +74,7 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+  const sliderRef = useRef<Slider | null>(null);
   const [showLoading, setShowLoading] = useState(false);
 
   useEffect(() => {
@@ -220,8 +221,8 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
     };
 
     // Determine slides to show based on item count and screen size
-    let slidesToShow = Math.min(3, itemCount); // Never show more slides than items
-    let slidesToScroll = 1;
+    const slidesToShow = Math.min(3, itemCount); // Never show more slides than items
+    const slidesToScroll = 1;
 
     return {
       ...baseSettings,
@@ -249,14 +250,14 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
           },
         },
         {
-          breakpoint: 480,
+          breakpoint: 640,
           settings: {
-            slidesToShow: Math.min(2, itemCount),
+            slidesToShow: 1,
             slidesToScroll: 1,
-            centerMode: false,
-            dots: false, // Disabled for mobile
-            infinite: itemCount > 2,
-            arrows: itemCount > 2,
+            variableWidth: true,
+            dots: false,
+            infinite: itemCount > 1,
+            arrows: false,
           },
         },
       ],
@@ -444,12 +445,30 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
       {sectionIntro}
 
       <div className="relative w-full max-w-7xl">
-        <div className="-mx-2 sm:-mx-3">
-          <Slider {...getSliderSettings()}>
+        <div className="mb-3 flex justify-end gap-2 min-[641px]:hidden">
+          <button
+            type="button"
+            aria-label="Previous packages"
+            onClick={() => sliderRef.current?.slickPrev()}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D9DDE7] bg-white text-[#46536a] transition-colors hover:bg-[#F7F8FA]"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next packages"
+            onClick={() => sliderRef.current?.slickNext()}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D9DDE7] bg-white text-[#46536a] transition-colors hover:bg-[#F7F8FA]"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="min-[641px]:-mx-3">
+          <Slider ref={sliderRef} {...getSliderSettings()}>
             {productData.map((packageItem) => (
               <div
                 key={packageItem.id}
-                className="mx-auto flex items-center justify-center px-2 py-3 sm:px-3"
+                className="mx-auto flex w-[336px] items-center justify-center px-2 py-3 min-[641px]:w-full min-[641px]:px-3"
               >
                 <div className="mx-auto w-full">
                   <PackageCard
