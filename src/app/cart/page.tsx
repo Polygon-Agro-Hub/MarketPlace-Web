@@ -257,6 +257,7 @@ const Page: React.FC = () => {
     (state: RootState) => state.auth.user?.buyerType,
   );
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [successDescription, setSuccessDescription] = useState("");
   const [successPopupKey, setSuccessPopupKey] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
   const dispatch = useDispatch();
@@ -836,6 +837,7 @@ const Page: React.FC = () => {
       const updatedCartData = await getUserCart(token);
       applyCartRefresh(updatedCartData, pendingUpdates);
 
+      setSuccessDescription("Product removed successfully.");
       setSuccessPopupKey((prev) => prev + 1);
       setShowSuccessPopup(true);
     } catch (error: any) {
@@ -872,6 +874,10 @@ const Page: React.FC = () => {
         unitSelection,
         updatedCartData.cart?.creditBalance ?? authCart.creditBalance,
       );
+
+      setSuccessDescription("Package Removed Successfully.");
+      setSuccessPopupKey((prev) => prev + 1);
+      setShowSuccessPopup(true);
     } catch (error: any) {
       console.error("Error removing package:", error);
       alert("Failed to remove package. Please try again.");
@@ -970,6 +976,9 @@ const Page: React.FC = () => {
 
       setSelectedProducts(new Set());
       setSelectAll(false);
+      setSuccessDescription("Products Removed Successfully.");
+      setSuccessPopupKey((prev) => prev + 1);
+      setShowSuccessPopup(true);
     } catch (error: any) {
       console.error("Error bulk deleting products:", error);
       alert(error.message || "Failed to remove selected items. Please try again.");
@@ -1008,6 +1017,7 @@ const Page: React.FC = () => {
         console.error("Error fetching cart info:", cartError);
       }
 
+      setSuccessDescription("Package Removed Successfully.");
       setSuccessPopupKey((prev) => prev + 1);
       setShowSuccessPopup(true);
     } catch (error: any) {
@@ -1550,6 +1560,7 @@ const Page: React.FC = () => {
           isVisible={showSuccessPopup}
           onClose={() => setShowSuccessPopup(false)}
           title="Successfully Deleted!"
+          description={successDescription}
         />
         <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
 
@@ -1609,6 +1620,7 @@ const Page: React.FC = () => {
           setShowSuccessPopup(false);
         }}
         title="Successfully Deleted!"
+        description={successDescription}
       />
 
       {/* ───────── Confirm modal (unchanged) ───────── */}
@@ -1629,8 +1641,6 @@ const Page: React.FC = () => {
               </button>
               <button
                 onClick={async () => {
-                  setSuccessPopupKey((prev) => prev + 1);
-                  setShowSuccessPopup(true);
                   setShowConfirmModal(null);
 
                   if (showConfirmModal.type === "bulk") {
@@ -1654,7 +1664,7 @@ const Page: React.FC = () => {
       {/* ───────── Delivery method modal (unchanged) ───────── */}
       {showDeliveryModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
-          <div className="bg-[#3E206D] p-8 rounded-2xl shadow-2xl w-full max-w-md relative">
+          <div className="bg-[#FF6338] p-8 rounded-2xl shadow-2xl w-full max-w-md relative">
             <button
               onClick={() => setShowDeliveryModal(false)}
               className="absolute top-4 right-4 text-white hover:text-gray-300 transition-colors duration-200 border border-white p-1 hover:border-gray-300 cursor-pointer"

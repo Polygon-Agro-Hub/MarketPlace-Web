@@ -27,7 +27,6 @@ import {
 import {
   clearSearch,
   resetAndSearch,
-  setSearchTerm,
 } from "../../store/slices/searchSlice";
 import { X } from "lucide-react";
 import Image from "next/image";
@@ -278,11 +277,6 @@ useEffect(() => {
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setLocalSearchInput(e.target.value);
-  };
-
-  const handleMobileSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    dispatch(setSearchTerm(localSearchInput.trim()));
   };
 
   const handleSearchSubmit = useCallback(
@@ -688,7 +682,7 @@ useEffect(() => {
           </div>
         </div>
         <div className="mx-2 mt-2 md:hidden">
-          <form onSubmit={handleMobileSearchSubmit}>
+          <form onSubmit={handleSearchSubmit}>
             <div className="relative">
               <input
                 type="text"
