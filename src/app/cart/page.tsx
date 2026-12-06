@@ -1622,7 +1622,7 @@ const Page: React.FC = () => {
           key={successPopupKey}
           isVisible={showSuccessPopup}
           onClose={() => setShowSuccessPopup(false)}
-          title="Successfully Deleted!"
+          title="Item removed from the cart."
         />
         <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
 
@@ -1681,7 +1681,7 @@ const Page: React.FC = () => {
         onClose={() => {
           setShowSuccessPopup(false);
         }}
-        title="Successfully Deleted!"
+        title="Item removed from the cart."
       />
 
       {/* ───────── Confirm modal (unchanged) ───────── */}

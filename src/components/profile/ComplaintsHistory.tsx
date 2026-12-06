@@ -34,6 +34,15 @@ const filterOptions = [
   { value: 'All', label: 'All' },
 ];
 
+const complaintStatusClass = (status: string) =>
+  `rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap md:px-6 md:text-sm ${
+    status === 'Closed'
+      ? 'bg-[#FFE0D7] text-[#FF6338]'
+      : status === 'Opened'
+        ? 'bg-[#DBEAFE] text-[#3B82F6]'
+        : 'bg-gray-200 text-gray-800'
+  }`;
+
 const ComplaintsHistory = () => {
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -301,20 +310,31 @@ const ComplaintsHistory = () => {
                         <span className="text-[13px] text-[#9CA3AF] mb-1">Category:</span>
                         <span className="text-[14px] font-medium text-gray-800">{complaint.category}</span>
                       </div>
-                      <div className="flex flex-col">
-                        <span className="text-[13px] text-[#9CA3AF] mb-1">Date:</span>
-                        <span className="text-[14px] font-medium text-gray-800">{complaint.date}</span>
+                      <div className="col-span-2 flex items-center justify-between gap-2 md:col-span-1">
+                        <div className="flex min-w-0 flex-col">
+                          <span className="text-[13px] text-[#9CA3AF] mb-1">Date:</span>
+                          <span className="text-[14px] font-medium text-gray-800">{complaint.date}</span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2 md:hidden">
+                          <span className={complaintStatusClass(complaint.status)}>
+                            {complaint.status || 'Unknown'}
+                          </span>
+                          {complaint.status === 'Closed' && (
+                            <button
+                              type="button"
+                              onClick={() => handleViewReply(complaint)}
+                              className="cursor-pointer whitespace-nowrap rounded-full bg-[#FF5722] px-2.5 py-1.5 text-xs text-white transition-colors hover:bg-[#E64A19]"
+                            >
+                              View Reply
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 self-end lg:self-start mt-2 lg:mt-0">
+                    <div className="hidden items-center gap-3 self-end lg:self-start mt-2 lg:mt-0 md:flex">
                       <span
-                        className={`px-6 py-1.5 rounded-full text-sm font-medium ${complaint.status === 'Closed'
-                            ? 'bg-[#FFE0D7] text-[#FF6338]'
-                            : complaint.status === 'Opened'
-                              ? 'bg-[#DBEAFE] text-[#3B82F6]'
-                              : 'bg-gray-200 text-gray-800'
-                          }`}
+                        className={complaintStatusClass(complaint.status)}
                       >
                         {complaint.status || 'Unknown'}
                       </span>
