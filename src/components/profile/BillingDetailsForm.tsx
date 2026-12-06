@@ -96,6 +96,18 @@ const EMPTY_FORM: BillingFormData = {
   geoLongitude: null,
 };
 
+const capitalizeWordInitials = (value: string): string =>
+  value.replace(/(^|\s)([a-z])/g, (_, whitespace: string, letter: string) =>
+    `${whitespace}${letter.toUpperCase()}`,
+  );
+
+type CapitalizedBillingField =
+  | "saveAs"
+  | "billingName"
+  | "houseStreet"
+  | "apartmentName"
+  | "apartmentStreet";
+
 interface CustomDropdownProps {
   register: UseFormRegister<BillingFormData>;
   setValue: UseFormSetValue<BillingFormData>;
@@ -159,7 +171,7 @@ const CustomDropdown = ({
     <div className="relative cursor-pointer" ref={dropdownRef}>
       <input type="hidden" {...register(name)} />
       <div
-        className={`appearance-none border border-[#E4E1F5] bg-[#F8F7FF] rounded-full pl-4 pr-8 w-full h-[42px] text-[12px] md:text-[14px] flex items-center justify-between ${value ? "text-[#111827]" : "text-[#9CA3AF]"} ${disabled
+        className={`appearance-none border border-[#E4E1F5] bg-[#F8F7FF] rounded-full pl-4 pr-8 w-full h-[42px] text-[12px] md:text-[14px] flex items-center justify-between ${value ? "text-[#111827]" : "text-[#8787AC]"} ${disabled
           ? "cursor-not-allowed opacity-70"
           : hideArrow
             ? "cursor-default"
@@ -778,6 +790,18 @@ const BillingDetailsForm = () => {
     defaultValues: EMPTY_FORM,
     mode: "onChange",
   });
+
+  const handleCapitalizedTextChange = (
+    fieldName: CapitalizedBillingField,
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const capitalizedValue = capitalizeWordInitials(event.currentTarget.value);
+    event.currentTarget.value = capitalizedValue;
+    setValue(fieldName, capitalizedValue, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
 
   const buildingType = watch("buildingType");
   const billingTitleValue = watch("billingTitle");
@@ -1593,15 +1617,7 @@ const BillingDetailsForm = () => {
               className={fieldBase}
               onBlur={() => trigger("saveAs")}
               onKeyDown={handleInputKeyDown}
-              onChange={(e) => {
-                const val = e.target.value;
-                const capitalized =
-                  val.length > 0
-                    ? val.charAt(0).toUpperCase() + val.slice(1)
-                    : val;
-                e.target.value = capitalized;
-                register("saveAs").onChange(e);
-              }}
+              onChange={(e) => handleCapitalizedTextChange("saveAs", e)}
             />
             <p className={errorClass}>{errors.saveAs?.message}</p>
           </div>
@@ -1637,6 +1653,7 @@ const BillingDetailsForm = () => {
               })}
               className={fieldBase}
               onKeyDown={handleBillingNameKeyDown}
+              onChange={(e) => handleCapitalizedTextChange("billingName", e)}
               placeholder="Enter Receiver's Name"
             />
             <p className={errorClass}>{errors.billingName?.message}</p>
@@ -1690,6 +1707,7 @@ const BillingDetailsForm = () => {
                   className={fieldBase}
                   placeholder="Street Name"
                   onKeyDown={handleInputKeyDown}
+                  onChange={(e) => handleCapitalizedTextChange("houseStreet", e)}
                 />
                 <p className={errorClass}>{errors.houseStreet?.message}</p>
               </div>
@@ -1743,6 +1761,7 @@ const BillingDetailsForm = () => {
                   className={fieldBase}
                   placeholder="Apartment or Building Name"
                   onKeyDown={handleInputKeyDown}
+                  onChange={(e) => handleCapitalizedTextChange("apartmentName", e)}
                 />
                 <p className={errorClass}>{errors.apartmentName?.message}</p>
               </div>
@@ -1789,6 +1808,7 @@ const BillingDetailsForm = () => {
                   className={fieldBase}
                   placeholder="Street Name"
                   onKeyDown={handleInputKeyDown}
+                  onChange={(e) => handleCapitalizedTextChange("apartmentStreet", e)}
                 />
                 <p className={errorClass}>{errors.apartmentStreet?.message}</p>
               </div>

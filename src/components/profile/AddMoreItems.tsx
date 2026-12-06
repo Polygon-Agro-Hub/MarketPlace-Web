@@ -450,7 +450,7 @@ const UpdatePreferences = () => {
             />
             <input
               type="text"
-              placeholder="Search produce"
+              placeholder="Search Products"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search products"

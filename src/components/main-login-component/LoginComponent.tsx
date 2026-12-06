@@ -9,11 +9,13 @@ import WholesalePendingPopup from "@/components/login-components/WholesalePendin
 import WholesaleRejectedPopup from "@/components/login-components/WholesaleRejectedPopup";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
-import { setCredentials } from "@/store/slices/authSlice";
+import { logout, setCredentials } from "@/store/slices/authSlice";
 import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import ErrorPopup from "@/components/toast-messages/error-message";
+import UpdateYouerPassword from "@/components/password-update-firsttime/UpdateYouerPassword";
+import { countryOptions } from "@/components/registration-components/PhoneCodeDropdown";
 // OLD: import { Lock, Mail } from "lucide-react";
 import { ArrowRight } from "lucide-react";
 // OLD (Link no longer used in new design): import Link from "next/link";
@@ -47,6 +49,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
   const dispatch = useDispatch();
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [showErrorPopup, setShowErrorPopup] = useState(false);
+  const [showPasswordUpdate, setShowPasswordUpdate] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [wholesaleStatus, setWholesaleStatus] =
@@ -64,9 +67,22 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
     }
   }, []);
 
+  const returnToLogin = () => {
+    dispatch(logout());
+    setPassword("");
+    setPasswordError("");
+    setShowPasswordUpdate(false);
+  };
+
+  const handlePasswordUpdated = () => {
+    localStorage.removeItem("rememberedPassword");
+    returnToLogin();
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     let valid = true;
+    let loginIdentifier = email;
 
     if (!email.trim()) {
       setEmailError("Email / Mobile Number is required");
@@ -82,25 +98,27 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
         } else {
           setEmailError("");
         }
-      } else if (emailInput.startsWith("+94")) {
-        if (!/^\+947\d{8}$/.test(emailInput)) {
-          setEmailError("Enter the number in +947XXXXXXXX");
-          valid = false;
-        } else {
-          setEmailError("");
-        }
-      } else if (emailInput.startsWith("+")) {
-        // Overseas number: general E.164-style check (+ and 8-15 digits),
-        // not the strict Sri Lankan mobile format.
-        if (!/^\+\d{8,15}$/.test(emailInput)) {
-          setEmailError("Enter a valid phone number with country code");
-          valid = false;
-        } else {
-          setEmailError("");
-        }
       } else {
-        setEmailError("Enter a valid email address or phone number");
-        valid = false;
+        const hasPlusPrefix = emailInput.startsWith("+");
+        const phoneInput = emailInput.startsWith("+")
+          ? emailInput.slice(1)
+          : emailInput;
+        const hasSupportedCountryCode = countryOptions.some(({ value }) =>
+          phoneInput.startsWith(value.slice(1)),
+        );
+        const isSriLankanNumber = phoneInput.startsWith("94");
+        const validPhoneNumber =
+          /^\d{8,15}$/.test(phoneInput) &&
+          (hasPlusPrefix || hasSupportedCountryCode) &&
+          (!isSriLankanNumber || /^947\d{8}$/.test(phoneInput));
+
+        if (!validPhoneNumber) {
+          setEmailError("Enter a valid mobile number with country code");
+          valid = false;
+        } else {
+          setEmailError("");
+          loginIdentifier = hasPlusPrefix ? emailInput : `+${phoneInput}`;
+        }
       }
     }
 
@@ -116,8 +134,10 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
     try {
       setIsLoading(true);
       const data = await login({ email, password });
-
-      setShowSuccessPopup(true);
+      const needsDashPasswordUpdate =
+        Number(data.userData?.firstTimeUser) === 0 &&
+        Number(data.userData?.isDashUser) === 1 &&
+        Number(data.userData?.isPswUpdateed) === 0;
 
       // Store token and credentials
       if (data.token) {
@@ -138,15 +158,13 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
           localStorage.removeItem("rememberedEmail");
           localStorage.removeItem("rememberedPassword");
         }
+      }
 
-        if (
-          data.userData.firstTimeUser === 0 &&
-          data.userData.isDashUser === 1 &&
-          data.userData.isPswUpdateed === 0
-        ) {
-          // First-time dash user must set a new password first
-          router.push("/dash-password-update");
-        } else if (data.userData.buyerType === "Retail") {
+      if (needsDashPasswordUpdate) {
+        setShowPasswordUpdate(true);
+      } else if (data.token) {
+        setShowSuccessPopup(true);
+        if (data.userData.buyerType === "Retail") {
           // For retail users, check if it's their first time
           if (data.userData.firstTimeUser === 0) {
             router.push("/exclude/exclude"); // First-time retail user goes to exclude page
@@ -157,6 +175,8 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
           // Wholesale users always go to wholesale home (no exclude list needed)
           router.push("/wholesale/home");
         }
+      } else {
+        setShowSuccessPopup(true);
       }
     } catch (err: any) {
       // Wholesale account is pending approval or was rejected:
@@ -498,6 +518,13 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
         onClose={() => setWholesaleStatus(null)}
       />
 
+      {showPasswordUpdate && (
+        <UpdateYouerPassword
+          onBack={returnToLogin}
+          onUpdated={handlePasswordUpdated}
+        />
+      )}
+
       <div className="w-full">
         <h2
           className={`text-[24px] font-[700] text-[#161C26] leading-tight`}
@@ -522,7 +549,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
           <input
             type="text"
             name="email"
-            placeholder="+947XXXXXXXX / you@gmail.com"
+            placeholder="947XXXXXXXX / you@gmail.com"
             className={`w-full h-12 px-5 rounded-full border bg-[#F7F5FF] text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#FF6A3A] ${
               emailError ? "border-red-500" : "border-[#E3DDF7]"
             }`}

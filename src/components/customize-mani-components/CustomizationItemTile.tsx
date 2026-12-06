@@ -24,23 +24,23 @@ export default function CustomizationItemTile({
   const isExcluded = status === "exclude";
 
   const segmentBase =
-    "inline-flex items-center gap-1.5 rounded-md px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D]/40";
+    "inline-flex items-center gap-1 rounded-md px-1 py-1 text-[10px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D]/40 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs";
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E4E1F5] bg-white px-3 sm:px-4 py-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E4E1F5] bg-white px-2.5 py-2 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:gap-3 sm:px-4 sm:py-2.5">
       {/* Image + name */}
-      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-4">
         <img
           src={image}
           alt={displayName}
-          className="h-9 w-11 sm:h-10 sm:w-12 flex-shrink-0 object-contain"
+          className="h-8 w-9 flex-shrink-0 object-contain sm:h-10 sm:w-12"
           onError={(e) => {
             e.currentTarget.src = "/images/fallback.png";
           }}
         />
         <span
           title={displayName}
-          className="truncate text-[13px] sm:text-[15px] font-semibold text-[#0F172A]"
+          className="truncate text-[11px] font-semibold text-[#0F172A] sm:text-[15px]"
         >
           {displayName}
         </span>
@@ -50,7 +50,7 @@ export default function CustomizationItemTile({
       <div
         role="group"
         aria-label={`Preference for ${displayName}`}
-        className="flex flex-shrink-0 items-center gap-0.5 rounded-lg border border-[#E4E1F5] bg-[#F7F6FF] p-1 text-[16px]"
+        className="flex flex-shrink-0 items-center gap-0.5 rounded-lg border border-[#E4E1F5] bg-[#F7F6FF] p-1 text-sm sm:text-base"
       >
         <button
           type="button"

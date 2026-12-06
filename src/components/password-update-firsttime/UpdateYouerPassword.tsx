@@ -6,18 +6,16 @@ import Image from "next/image";
 import {
   ArrowLeft,
   ArrowRight,
+  Eye,
+  EyeOff,
   Loader2,
   MapPin,
   ShoppingBag,
   Truck,
 } from "lucide-react";
-// import { Roboto } from "next/font/google";
-import MainLoginComponent from "@/components/main-login-component/MainLoginComponent"; // adjust path
-
-// const roboto = Roboto({
-//   subsets: ["latin"],
-//   weight: ["400", "500", "700"],
-// });
+import SuccessPopup from "@/components/toast-messages/success-message";
+import ErrorPopup from "@/components/toast-messages/error-message";
+import { updatePasswordByNic } from "@/services/auth-service";
 
 const PASSWORD_RULES_TEXT =
   "Password must be at least 8 characters long and include at least one uppercase letter, one lowercase letter, one number, and one special character.";
@@ -26,11 +24,8 @@ const PASSWORD_REGEX =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
 interface UpdateYouerPasswordProps {
-  /** Optional now: the Back button opens MainLoginComponent itself. */
-  onBack?: () => void;
-  /** Call your update-password API here. Throw an Error to show a message. */
-  onSubmit: (currentPassword: string, newPassword: string) => Promise<void>;
-  children?: React.ReactNode; // e.g. success / error popups
+  onBack: () => void;
+  onUpdated: () => void;
 }
 
 const FEATURES = [
@@ -44,16 +39,22 @@ const inputClass = `h-[48px] w-full rounded-full border border-[#DDD6FE] bg-[#FA
 const labelClass = `mb-2 block text-[13px] font-semibold text-[#111827]`;
 
 const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
-  onSubmit,
-  children,
+  onBack,
+  onUpdated,
 }) => {
   const [mounted, setMounted] = useState(false);
-  const [showLogin, setShowLogin] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [currentPasswordError, setCurrentPasswordError] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [showErrorPopup, setShowErrorPopup] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const canSubmit =
     !!currentPassword && !!newPassword && !!confirmPassword && !submitting;
@@ -69,9 +70,18 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
     };
   }, []);
 
-  const handleSubmit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!canSubmit) return;
+
+    setCurrentPasswordError("");
+    const nicRegex = /^(\d{9}V|\d{12})$/;
+    const passportRegex = /^[A-Z0-9]{1,12}$/;
+    const normalizedNic = currentPassword.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!nicRegex.test(normalizedNic) && !passportRegex.test(normalizedNic)) {
+      setCurrentPasswordError("Enter a valid NIC or Passport ID");
+      return;
+    }
 
     if (!PASSWORD_REGEX.test(newPassword)) {
       setError(PASSWORD_RULES_TEXT);
@@ -85,22 +95,30 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit(currentPassword, newPassword);
-    } catch (err: any) {
-      setError(err?.message || "Failed to update password. Please try again.");
+      await updatePasswordByNic({
+        nicNumber: normalizedNic,
+        password: newPassword,
+      });
+      setShowSuccessPopup(true);
+      setTimeout(onUpdated, 1500);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to update password. Please try again.";
+      if (message.toLowerCase().includes("not registered")) {
+        setCurrentPasswordError(
+          "This NIC is not registered. Please check the NIC and try again.",
+        );
+      }
+      setErrorMessage(message);
+      setShowErrorPopup(true);
+      setError(message);
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Keep these after all hooks
-  if (showLogin)
-    return (
-      <MainLoginComponent
-        isOpen={showLogin}
-        onClose={() => setShowLogin(false)}
-      />
-    );
   if (!mounted) return null;
 
   return createPortal(
@@ -111,7 +129,20 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
       aria-modal="true"
       aria-label="Update your password"
     >
-      <div className="relative flex h-full w-full flex-col overflow-y-auto bg-white md:h-auto md:min-h-[700px] md:max-h-[calc(100vh-2rem)] md:max-w-[1040px] md:flex-row md:overflow-hidden md:rounded-[28px] md:shadow-2xl">
+      <div className="relative flex h-full w-full flex-col overflow-y-auto bg-white md:h-auto md:min-h-[480px] md:max-h-[calc(100vh-2rem)] md:max-w-[1040px] md:flex-row md:overflow-hidden md:rounded-[28px] md:shadow-2xl">
+        <SuccessPopup
+          isVisible={showSuccessPopup}
+          onClose={() => setShowSuccessPopup(false)}
+          title="Password Updated"
+          description="Your password has been changed successfully."
+        />
+        <ErrorPopup
+          isVisible={showErrorPopup}
+          onClose={() => setShowErrorPopup(false)}
+          title="Error!"
+          description={errorMessage}
+        />
+
         {/* ===== Left image panel ===== */}
         <div className="relative order-2 mx-5 mb-6 mt-6 h-[360px] shrink-0 overflow-hidden rounded-[28px] md:order-1 md:m-0 md:h-auto md:w-[46%] md:rounded-none">
           <Image
@@ -176,7 +207,7 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
           <div className="flex items-center justify-between pb-4">
             <button
               type="button"
-              onClick={() => setShowLogin(true)}
+              onClick={onBack}
               className={`inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#4B5563] transition hover:text-[#111827] focus:outline-none md:text-base`}
             >
               <ArrowLeft size={18} />
@@ -202,9 +233,7 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
               Update your password
             </h1>
 
-            <p
-              className={`mt-2 text-[14px] text-[#4B5563] md:text-base`}
-            >
+            <p className="mt-2 text-[14px] text-[#4B5563] md:text-base">
               Choose a strong password to protect your Polygon Account.
             </p>
 
@@ -213,54 +242,116 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
                 <label htmlFor="current-password" className={labelClass}>
                   Current Password
                 </label>
-                <input
-                  id="current-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={currentPassword}
-                  placeholder="Your NIC Number / Passport ID"
-                  onChange={(e) => {
-                    setCurrentPassword(e.target.value);
-                    setError(null);
-                  }}
-                  className={inputClass}
-                />
+                <div className="relative">
+                  <input
+                    id="current-password"
+                    type={showCurrentPassword ? "text" : "password"}
+                    autoComplete="off"
+                    value={currentPassword}
+                    placeholder="Your NIC Number / Passport ID"
+                    maxLength={12}
+                    onChange={(e) => {
+                      setCurrentPassword(
+                        e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
+                      );
+                      setCurrentPasswordError("");
+                      setError(null);
+                    }}
+                    className={`${inputClass} pr-12 ${
+                      currentPasswordError ? "border-red-500" : ""
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowCurrentPassword((visible) => !visible)
+                    }
+                    className="cursor-pointer absolute right-5 top-1/2 -translate-y-1/2 text-[#4B5563]"
+                    aria-label={showCurrentPassword ? "Hide ID" : "Show ID"}
+                  >
+                    {showCurrentPassword ? (
+                      <EyeOff size={18} />
+                    ) : (
+                      <Eye size={18} />
+                    )}
+                  </button>
+                </div>
+                {currentPasswordError && (
+                  <p className="mt-1 px-2 text-sm text-red-600">
+                    {currentPasswordError}
+                  </p>
+                )}
               </div>
 
               <div>
                 <label htmlFor="new-password" className={labelClass}>
                   Enter New Password
                 </label>
-                <input
-                  id="new-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  placeholder="Type Here"
-                  onChange={(e) => {
-                    setNewPassword(e.target.value);
-                    setError(null);
-                  }}
-                  className={inputClass}
-                />
+                <div className="relative">
+                  <input
+                    id="new-password"
+                    type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    placeholder="Type Here"
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      setError(null);
+                    }}
+                    className={`${inputClass} pr-12`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((visible) => !visible)}
+                    className="cursor-pointer absolute right-5 top-1/2 -translate-y-1/2 text-[#4B5563]"
+                    aria-label={
+                      showNewPassword ? "Hide password" : "Show password"
+                    }
+                  >
+                    {showNewPassword ? (
+                      <EyeOff size={18} />
+                    ) : (
+                      <Eye size={18} />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div>
                 <label htmlFor="confirm-password" className={labelClass}>
                   Re-enter New Password
                 </label>
-                <input
-                  id="confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  placeholder="Type Here"
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    setError(null);
-                  }}
-                  className={inputClass}
-                />
+                <div className="relative">
+                  <input
+                    id="confirm-password"
+                    type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    placeholder="Type Here"
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      setError(null);
+                    }}
+                    onPaste={(e) => e.preventDefault()}
+                    onDrop={(e) => e.preventDefault()}
+                    onDragOver={(e) => e.preventDefault()}
+                    className={`${inputClass} pr-12`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((visible) => !visible)}
+                    className="cursor-pointer absolute right-5 top-1/2 -translate-y-1/2 text-[#4B5563]"
+                    aria-label={
+                      showConfirmPassword ? "Hide password" : "Show password"
+                    }
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff size={18} />
+                    ) : (
+                      <Eye size={18} />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -308,7 +399,6 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
         </div>
       </div>
 
-      {children}
     </div>,
     document.body,
   );

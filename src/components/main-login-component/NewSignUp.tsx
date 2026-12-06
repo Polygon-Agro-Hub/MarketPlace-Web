@@ -87,7 +87,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex h-11 w-full cursor-pointer items-center justify-between gap-1 rounded-full border border-[#DDD6FE] bg-[#F7F5FF] px-4 text-sm font-medium outline-none transition focus:border-[#8639FF] focus:ring-2 focus:ring-[#8639FF]/20 md:text-base ${selectedValue ? "text-[#111827]" : "text-[#6B7280]"} ${className}`}
+        className={`flex h-11 w-full cursor-pointer items-center justify-between gap-1 rounded-full border border-[#DDD6FE] bg-[#F7F5FF] px-4 text-sm font-medium outline-none transition focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20 md:text-base ${selectedValue ? "text-[#111827]" : "text-[#6B7280]"} ${className}`}
       >
         <span className="flex items-center gap-2">
           {selectedOption?.flag && (
@@ -209,6 +209,18 @@ export default function NewSignUp({
   const [brFile, setBrFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const brInputRef = useRef<HTMLInputElement>(null);
+
+  const rememberSignupReturnLocation = () => {
+    if (selectedCity) {
+      sessionStorage.setItem(
+        "signupPolicyReturnCity",
+        JSON.stringify({
+          city: selectedCity,
+          pathname: window.location.pathname,
+        }),
+      );
+    }
+  };
 
   const checkPhoneLive = (
     fieldName: "phoneNumber" | "companyPhoneNumber",
@@ -764,7 +776,7 @@ export default function NewSignUp({
   const getInputClass = (fieldName: keyof FormErrors) => {
     return errors[fieldName]
       ? "border-red-500 focus:ring-red-500/20 focus:border-red-500"
-      : "border-[#DDD6FE] focus:ring-[#8639FF]/20 focus:border-[#8639FF]";
+      : "border-[#DDD6FE] focus:ring-[#FF6B35]/20 focus:border-[#FF6B35]";
   };
 
   const blockNonLetters = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -830,7 +842,7 @@ export default function NewSignUp({
   }
 
   const buyerTypeClass = (selected: boolean) =>
-    `flex flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border px-3 py-2.5 text-xs font-semibold transition-colors md:text-base ${
+    `flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-center text-[10px] font-semibold leading-tight transition-colors md:gap-2 md:whitespace-nowrap md:px-3 md:py-2.5 md:text-base ${
       selected
         ? "border-[#FF6B35] bg-[#FF6B35] text-white"
         : "border-[#E4DDFB] bg-white text-[#111827] hover:border-[#FF6B35]"
@@ -905,7 +917,7 @@ export default function NewSignUp({
         )}
 
         {/* ── Buyer type ── */}
-        <div className="mb-5 flex gap-2 md:gap-3">
+        <div className="mb-5 flex w-full min-w-0 gap-2 md:gap-3">
           <button
             type="button"
             role="radio"
@@ -1232,7 +1244,7 @@ export default function NewSignUp({
                     }
                   }}
                   placeholder="Company Name"
-                  className={`${PILL_INPUT} ${getInputClass("companyName")}`}
+                  className={`${PILL_INPUT} placeholder:text-sm md:placeholder:text-base ${getInputClass("companyName")}`}
                 />
                 <FieldError message={errors.companyName} />
               </div>
@@ -1402,6 +1414,7 @@ export default function NewSignUp({
                 I agree to Polygon&apos;s{" "}
                 <Link
                   href="/terms-conditions"
+                  onClick={rememberSignupReturnLocation}
                   className="font-medium text-[#111827] underline underline-offset-2"
                 >
                   Terms &amp; Conditions
@@ -1409,6 +1422,7 @@ export default function NewSignUp({
                 and understand the{" "}
                 <Link
                   href="/privacy-policy"
+                  onClick={rememberSignupReturnLocation}
                   className="font-medium text-[#111827] underline underline-offset-2"
                 >
                   Privacy Policy

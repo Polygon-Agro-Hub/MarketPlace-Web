@@ -22,6 +22,7 @@ export interface PersonalDetailsViewProps {
 
   handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleSaveClick: (e: React.MouseEvent) => void;
+  handlePasswordSaveClick: (e: React.MouseEvent) => void;
   handleCancel: () => void;
   handleNameInput: (value: string) => string;
   handlePhoneInput: (value: string, phoneCode: string) => string;
@@ -36,4 +37,5 @@ export interface PersonalDetailsViewProps {
   setShowNewPassword: (v: boolean) => void;
   showConfirmPassword: boolean;
   setShowConfirmPassword: (v: boolean) => void;
+  isAvalabaleChange: boolean;
 }

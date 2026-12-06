@@ -27,14 +27,14 @@ const GuestLoginPopup = ({ isOpen, onClose }: GuestLoginPopupProps) => {
       {isOpen &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 px-3 py-6"
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-3 py-6"
             onClick={onClose}
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="guest-login-title"
-              className="relative w-full max-w-[600px] rounded-[26px] bg-white px-6 py-12 text-center sm:px-12 sm:pb-[50px] sm:pt-16"
+              className="relative w-full max-w-[600px] rounded-[26px] bg-white px-4 py-8 text-center sm:px-12 sm:pb-[50px] sm:pt-16"
               onClick={(event) => event.stopPropagation()}
             >
               <button
@@ -45,14 +45,14 @@ const GuestLoginPopup = ({ isOpen, onClose }: GuestLoginPopupProps) => {
               >
                 <X size={22} />
               </button>
-              <div className="mb-9">
+              <div className="mb-6 sm:mb-9">
                 <h2
                   id="guest-login-title"
-                  className="mb-6 text-[26px] font-normal leading-tight text-black"
+                  className="mb-4 text-[20px] font-normal leading-tight text-black sm:mb-6 sm:text-[26px]"
                 >
-                  Welcome, Guest! <span className="text-2xl">👋🏻</span>
+                  Welcome, Guest! <span className="text-xl sm:text-2xl">👋🏻</span>
                 </h2>
-                <p className="text-[21px] leading-8 text-[#8492A3]">
+                <p className="text-[15px] leading-6 text-[#8492A3] sm:text-[21px] sm:leading-8">
                   We&apos;re excited to have you here!
                   <br />
                   To unlock the best experience,
@@ -60,18 +60,18 @@ const GuestLoginPopup = ({ isOpen, onClose }: GuestLoginPopupProps) => {
                   please log in or create a new account.
                 </p>
               </div>
-              <div className="flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-7">
+              <div className="flex flex-row items-center justify-center gap-3 sm:gap-7">
                 <button
                   type="button"
                   onClick={() => openAuthModal("signup")}
-                  className="h-14 w-full max-w-[148px] rounded-full bg-[#FFF0ED] text-[21px] font-medium text-[#FF5635] shadow-[0_3px_5px_rgba(0,0,0,0.16)] transition-colors hover:bg-[#FFE5DF] cursor-pointer"
+                  className="h-11 w-full max-w-[148px] rounded-full bg-[#FFF0ED] text-[16px] font-medium text-[#FF5635] shadow-[0_3px_5px_rgba(0,0,0,0.16)] transition-colors hover:bg-[#FFE5DF] cursor-pointer sm:h-14 sm:text-[21px]"
                 >
                   Register
                 </button>
                 <button
                   type="button"
                   onClick={() => openAuthModal("login")}
-                  className="h-14 w-full max-w-[148px] rounded-full bg-[#FF5635] text-[21px] font-medium text-white shadow-[0_3px_5px_rgba(0,0,0,0.16)] transition-colors hover:bg-[#F24E2C] cursor-pointer"
+                  className="h-11 w-full max-w-[148px] rounded-full bg-[#FF5635] text-[16px] font-medium text-white shadow-[0_3px_5px_rgba(0,0,0,0.16)] transition-colors hover:bg-[#F24E2C] cursor-pointer sm:h-14 sm:text-[21px]"
                 >
                   Login
                 </button>

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Plus,
   Minus,
@@ -17,7 +17,9 @@ import {
   removeCartProduct,
   removeCartPackage,
   bulkRemoveCartProducts,
+
 } from "@/services/cart-service";
+import { addPackageQty, decrementPackageQty } from "@/services/product-service";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
 import { useDispatch } from "react-redux";
@@ -30,8 +32,8 @@ import {
 } from "@/store/slices/cartItemsSlice";
 import { useRouter } from "next/navigation";
 import empty from "../../../public/empty.jpg";
-import pickup from "../../../public/IP.png";
-import delivery from "../../../public/HMI.png";
+import pickupBox from "../../../public/HMI.png";
+import deliveryStore from "../../../public/IP.png";
 import summary from "../../../public/summary.png";
 import Image from "next/image";
 import { updateCartInfo } from "@/store/slices/authSlice";
@@ -62,6 +64,7 @@ interface SeasonalNotice {
 
 interface CartPackage {
   id: number;
+  packageId?: number; 
   cartItemId: number;
   packageName: string;
   totalItems: number;
@@ -118,7 +121,65 @@ const PackageItemInfo = ({
 }) => {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const [mobileTooltipPosition, setMobileTooltipPosition] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    triggerTop: number;
+    triggerBottom: number;
+  } | null>(null);
   const list = item.marketplaceItems ?? [];
+
+  const handleMobileToggle = () => {
+    if (!isMobile) return;
+    if (open) {
+      setOpen(false);
+      return;
+    }
+
+    const triggerRect = triggerRef.current?.getBoundingClientRect();
+    if (!triggerRect) return;
+
+    const width = Math.min(260, window.innerWidth - 24);
+    const left = Math.min(
+      Math.max(12, triggerRect.left + triggerRect.width / 2 - width / 2),
+      window.innerWidth - width - 12,
+    );
+
+    setMobileTooltipPosition({
+      left,
+      top: triggerRect.bottom + 8,
+      width,
+      triggerTop: triggerRect.top,
+      triggerBottom: triggerRect.bottom,
+    });
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open || !isMobile || !mobileTooltipPosition || !tooltipRef.current) {
+      return;
+    }
+
+    const tooltipHeight = tooltipRef.current.getBoundingClientRect().height;
+    const topBelow = mobileTooltipPosition.triggerBottom + 8;
+    const top =
+      topBelow + tooltipHeight <= window.innerHeight - 12
+        ? topBelow
+        : Math.max(12, mobileTooltipPosition.triggerTop - tooltipHeight - 8);
+
+    if (top !== mobileTooltipPosition.top) {
+      setMobileTooltipPosition((current) =>
+        current ? { ...current, top } : current,
+      );
+    }
+  }, [
+    open,
+    isMobile,
+    mobileTooltipPosition,
+  ]);
 
   // Close on outside tap (mobile)
   useEffect(() => {
@@ -148,7 +209,8 @@ const PackageItemInfo = ({
       {/* Black "!" icon */}
       <button
         type="button"
-        onClick={() => isMobile && setOpen((o) => !o)}
+        ref={triggerRef}
+        onClick={handleMobileToggle}
         onFocus={() => !isMobile && setOpen(true)}
         onBlur={() => !isMobile && setOpen(false)}
         aria-label={`What is included in ${item.name}`}
@@ -161,10 +223,24 @@ const PackageItemInfo = ({
         // pt-2 (not margin) keeps the hover area continuous between the
         // icon and the card, so it doesn't flicker closed.
         <div
-          className={`absolute top-full z-50 pt-2 ${isMobile ? "right-0" : "left-1/2 -translate-x-1/2"
+          className={`z-50 ${isMobile ? "fixed" : "absolute left-1/2 top-full -translate-x-1/2 pt-2"
             }`}
+          style={
+            isMobile && mobileTooltipPosition
+              ? {
+                  left: mobileTooltipPosition.left,
+                  top: mobileTooltipPosition.top,
+                  width: mobileTooltipPosition.width,
+                  maxHeight: "calc(100dvh - 24px)",
+                  overflowY: "auto",
+                }
+              : undefined
+          }
         >
-          <div className="relative w-[260px] rounded-2xl border border-[#ECEAF5] bg-white p-3.5 shadow-[0_10px_30px_rgba(30,20,70,0.12)]">
+          <div
+            ref={tooltipRef}
+            className="relative w-full rounded-2xl border border-[#ECEAF5] bg-white p-3.5 shadow-[0_10px_30px_rgba(30,20,70,0.12)] md:w-[260px]"
+          >
             {/* Header */}
             <div className="flex items-start justify-between gap-2 border-b border-[#F0EEF7] pb-2.5">
               <div className="flex items-start gap-2">
@@ -256,7 +332,28 @@ const Page: React.FC = () => {
   const buyerType = useSelector(
     (state: RootState) => state.auth.user?.buyerType,
   );
+
+  const [updatingPkgId, setUpdatingPkgId] = useState<number | null>(null);
+
+  const getPkgKey = (p: any) => p.packageId ?? p.id;
+
+  const groupedPackages = useMemo(() => {
+    const map = new Map<number, CartPackage>();
+    (cartData.packages || []).forEach((p: CartPackage) => {
+      const key = getPkgKey(p);
+      const existing = map.get(key);
+      if (existing) {
+        map.set(key, { ...existing, quantity: existing.quantity + (p.quantity || 1) });
+      } else {
+        map.set(key, { ...p, quantity: p.quantity || 1 });
+      }
+    });
+    return Array.from(map.values());
+  }, [cartData.packages]);
+
+
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [successDescription, setSuccessDescription] = useState("");
   const [successPopupKey, setSuccessPopupKey] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
   const dispatch = useDispatch();
@@ -336,6 +433,8 @@ const Page: React.FC = () => {
     setUnitSelection((prev) => buildUnitSelection(mergedAdditionalItems, prev));
     return mergedAdditionalItems;
   };
+
+
 
   const syncCartInfoSummary = async (
     packages: CartPackage[],
@@ -836,6 +935,7 @@ const Page: React.FC = () => {
       const updatedCartData = await getUserCart(token);
       applyCartRefresh(updatedCartData, pendingUpdates);
 
+      setSuccessDescription("Product removed successfully.");
       setSuccessPopupKey((prev) => prev + 1);
       setShowSuccessPopup(true);
     } catch (error: any) {
@@ -872,6 +972,10 @@ const Page: React.FC = () => {
         unitSelection,
         updatedCartData.cart?.creditBalance ?? authCart.creditBalance,
       );
+
+      setSuccessDescription("Package Removed Successfully.");
+      setSuccessPopupKey((prev) => prev + 1);
+      setShowSuccessPopup(true);
     } catch (error: any) {
       console.error("Error removing package:", error);
       alert("Failed to remove package. Please try again.");
@@ -881,6 +985,45 @@ const Page: React.FC = () => {
         newSet.delete(itemKey);
         return newSet;
       });
+    }
+  };
+
+  const reloadAfterPackageQtyChange = async () => {
+    const updatedCartData = await getUserCart(token);
+    const merged = applyCartRefresh(updatedCartData, pendingUpdates);
+    await syncCartInfoSummary(
+      updatedCartData.packages,
+      merged,
+      unitSelection,
+      updatedCartData.cart?.creditBalance ?? authCart.creditBalance,
+    );
+  };
+
+  const handleIncreasePackage = async (pkg: CartPackage) => {
+    if (!token || updatingPkgId !== null) return;
+    try {
+      setUpdatingPkgId(getPkgKey(pkg));
+      await addPackageQty(getPkgKey(pkg), token, 1);
+      await reloadAfterPackageQtyChange();
+    } catch (error: any) {
+      console.error("Error increasing package quantity:", error);
+      alert(error.message || "Failed to update quantity. Please try again.");
+    } finally {
+      setUpdatingPkgId(null);
+    }
+  };
+
+  const handleDecreasePackage = async (pkg: CartPackage) => {
+    if (!token || updatingPkgId !== null || pkg.quantity <= 1) return;
+    try {
+      setUpdatingPkgId(getPkgKey(pkg));
+      await decrementPackageQty(getPkgKey(pkg), token);
+      await reloadAfterPackageQtyChange();
+    } catch (error: any) {
+      console.error("Error decreasing package quantity:", error);
+      alert(error.message || "Failed to update quantity. Please try again.");
+    } finally {
+      setUpdatingPkgId(null);
     }
   };
 
@@ -970,6 +1113,9 @@ const Page: React.FC = () => {
 
       setSelectedProducts(new Set());
       setSelectAll(false);
+      setSuccessDescription("Products Removed Successfully.");
+      setSuccessPopupKey((prev) => prev + 1);
+      setShowSuccessPopup(true);
     } catch (error: any) {
       console.error("Error bulk deleting products:", error);
       alert(error.message || "Failed to remove selected items. Please try again.");
@@ -1008,6 +1154,7 @@ const Page: React.FC = () => {
         console.error("Error fetching cart info:", cartError);
       }
 
+      setSuccessDescription("Package Removed Successfully.");
       setSuccessPopupKey((prev) => prev + 1);
       setShowSuccessPopup(true);
     } catch (error: any) {
@@ -1453,7 +1600,7 @@ const Page: React.FC = () => {
             <p className="text-[14px] font-bold md:text-[18px]">Rs. {formatPrice(pkg.price * pkg.quantity)}</p>
           </div>
           <TrashBtn
-            onClick={() => handleRemoveInvalidPackage(pkg.id)}
+            onClick={() => handleRemoveInvalidPackage(getPkgKey(pkg))}
             disabled={isRemoving}
             title={isRemoving ? "Removing..." : "Remove package"}
           />
@@ -1486,6 +1633,36 @@ const Page: React.FC = () => {
             changing package quantity yet. When you add it, put the same pill used for
             products here (bg-[#F1F2F4] rounded-full p-1, − qty +). */}
 
+          <div className="flex shrink-0 items-center gap-2 rounded-full bg-[#F1F2F4] p-1 md:gap-3">
+            <button
+              type="button"
+              onClick={() => handleDecreasePackage(pkg)}
+              disabled={pkg.quantity <= 1 || updatingPkgId !== null || isRemoving}
+              aria-label="Decrease package quantity"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || updatingPkgId !== null
+                ? "cursor-not-allowed bg-[#D5D8DE]"
+                : "cursor-pointer bg-[#1B1D21]"
+                }`}
+            >
+              <Minus size={12} />
+            </button>
+
+            <span className="min-w-[24px] text-center text-[12px] font-semibold text-[#1B1D21] md:text-sm">
+              {pkg.quantity}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => handleIncreasePackage(pkg)}
+              disabled={updatingPkgId !== null || isRemoving}
+              aria-label="Increase package quantity"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${updatingPkgId !== null ? "cursor-not-allowed bg-[#D5D8DE]" : "cursor-pointer bg-[#1B1D21]"
+                }`}
+            >
+              <Plus size={12} />
+            </button>
+          </div>
+
           <div className="shrink-0 text-right">
             <p className="text-[10px] text-[#8A91A0] md:text-[11px]">
               Rs. {formatPrice(pkg.price)} x {pkg.quantity}
@@ -1496,7 +1673,7 @@ const Page: React.FC = () => {
           </div>
 
           <TrashBtn
-            onClick={() => handleRemovePackage(pkg.id)}
+            onClick={() => handleRemovePackage(getPkgKey(pkg))}
             disabled={isRemoving}
             title={isRemoving ? "Removing..." : "Remove package"}
           />
@@ -1550,6 +1727,7 @@ const Page: React.FC = () => {
           isVisible={showSuccessPopup}
           onClose={() => setShowSuccessPopup(false)}
           title="Successfully Deleted!"
+          description={successDescription}
         />
         <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
 
@@ -1589,7 +1767,7 @@ const Page: React.FC = () => {
 
               <button
                 onClick={handleContinueShopping}
-                className="bg-[#3E206D] text-white font-semibold px-8 py-3 rounded-lg text-lg hover:bg-[#2F1A5B] transition-colors shadow-lg cursor-pointer"
+                className="bg-[#FF6338] text-white font-semibold px-8 py-3 rounded-lg text-lg hover:bg-[#EB5530] transition-colors shadow-[0_6px_16px_rgba(255,99,56,0.28)] cursor-pointer"
               >
                 Continue Shopping
               </button>
@@ -1609,6 +1787,7 @@ const Page: React.FC = () => {
           setShowSuccessPopup(false);
         }}
         title="Successfully Deleted!"
+        description={successDescription}
       />
 
       {/* ───────── Confirm modal (unchanged) ───────── */}
@@ -1623,14 +1802,12 @@ const Page: React.FC = () => {
             <div className="flex justify-center gap-3 md:gap-4">
               <button
                 onClick={() => setShowConfirmModal(null)}
-                className="px-4 md:px-6 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition-colors cursor-pointer"
+                className="px-4 md:px-6 py-2 bg-gray-200 text-gray-800 rounded-full hover:bg-gray-300 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={async () => {
-                  setSuccessPopupKey((prev) => prev + 1);
-                  setShowSuccessPopup(true);
                   setShowConfirmModal(null);
 
                   if (showConfirmModal.type === "bulk") {
@@ -1640,7 +1817,7 @@ const Page: React.FC = () => {
                   }
                 }}
                 disabled={showConfirmModal.type === "bulk" && bulkDeleteLoading}
-                className="px-4 md:px-6 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-4 md:px-6 py-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {showConfirmModal.type === "bulk" && bulkDeleteLoading
                   ? "Removing..."
@@ -1651,53 +1828,59 @@ const Page: React.FC = () => {
         </div>
       )}
 
-      {/* ───────── Delivery method modal (unchanged) ───────── */}
+      {/* ───────── Delivery method modal ───────── */}
       {showDeliveryModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
-          <div className="bg-[#3E206D] p-8 rounded-2xl shadow-2xl w-full max-w-md relative">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/55 p-3">
+          <div className="relative my-auto flex h-auto w-full max-w-[440px] shrink-0 flex-col items-center rounded-3xl bg-[#ff6338] px-4 py-6 shadow-xl sm:min-h-[360px] sm:px-6 sm:py-9">
             <button
+              type="button"
+              aria-label="Close delivery method selection"
               onClick={() => setShowDeliveryModal(false)}
-              className="absolute top-4 right-4 text-white hover:text-gray-300 transition-colors duration-200 border border-white p-1 hover:border-gray-300 cursor-pointer"
+              className="absolute right-3 top-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white transition-colors hover:bg-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-4 sm:top-4"
             >
-              <X size={15} />
+              <X size={17} />
             </button>
-            <h2 className="text-white text-2xl font-semibold text-center mb-8">
+            <h2 className="mb-5 text-center text-xl font-semibold text-white sm:mb-6 sm:text-2xl">
               Select a method
             </h2>
 
-            <div className="grid grid-cols-2 gap-4 mb-6">
+            <div className="grid w-full max-w-[350px] grid-cols-2 gap-3 sm:gap-4">
               <button
+                type="button"
+                aria-label="Select in-store pickup"
                 onClick={() => handleDeliveryMethodSelect("pickup")}
-                className="bg-white rounded-2xl p-6 flex flex-col items-center justify-center hover:shadow-lg transition-all duration-200 hover:scale-105 cursor-pointer"
+                className="flex aspect-[0.82] w-full cursor-pointer flex-col items-center justify-center rounded-[20px] bg-white p-3 text-black shadow-[0_6px_12px_rgba(0,0,0,0.12)] transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3E206D] sm:p-4"
               >
-                <div className="mb-4">
-                  <Image
-                    src={pickup}
-                    alt="Store Pickup"
-                    className="w-28 h-28 object-contain"
-                  />
-                </div>
-                <div className="text-center">
-                  <p className="font-semibold text-gray-800 text-lg">INSTORE</p>
-                  <p className="font-semibold text-gray-800 text-lg">PICKUP</p>
-                </div>
+                <Image
+                  src={pickupBox}
+                  alt=""
+                  width={100}
+                  height={100}
+                  className="h-14 w-14 object-contain sm:h-16 sm:w-16"
+                />
+                <p className="mt-3 text-center text-xs font-bold uppercase leading-snug sm:text-sm">
+                  Instore
+                  <br />
+                  Pickup
+                </p>
               </button>
 
               <button
+                type="button"
+                aria-label="Select home delivery"
                 onClick={() => handleDeliveryMethodSelect("delivery")}
-                className="bg-white rounded-2xl p-6 flex flex-col items-center justify-center hover:shadow-lg transition-all duration-200 hover:scale-105 cursor-pointer"
+                className="flex aspect-[0.82] w-full cursor-pointer flex-col items-center justify-center rounded-[20px] bg-white p-3 text-black shadow-[0_6px_12px_rgba(0,0,0,0.12)] transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3E206D] sm:p-4"
               >
-                <div className="mb-4">
-                  <Image
-                    src={delivery}
-                    alt="Home Delivery"
-                    className="w-28 h-28 object-contain"
-                  />
-                </div>
-                <div className="text-center">
-                  <p className="font-semibold text-gray-800 text-lg">HOME</p>
-                  <p className="font-semibold text-gray-800 text-lg">DELIVERY</p>
-                </div>
+                <Image
+                  src={deliveryStore}
+                  alt=""
+                  width={100}
+                  height={100}
+                  className="h-14 w-14 object-contain sm:h-16 sm:w-16"
+                />
+                <p className="mt-3 text-center text-xs font-bold uppercase leading-snug sm:text-sm">
+                  Delivery
+                </p>
               </button>
             </div>
           </div>
@@ -1771,7 +1954,7 @@ const Page: React.FC = () => {
                   dynamicSummary.packageTotal,
                 )}
                 <div className="space-y-3 md:space-y-4">
-                  {cartData.packages.map(renderPackageCard)}
+                  {groupedPackages.map(renderPackageCard)}
                 </div>
               </section>
             )}
@@ -1856,8 +2039,8 @@ const Page: React.FC = () => {
               {couponMessage && (
                 <div
                   className={`mt-3 rounded p-2 text-sm ${couponMessage.type === "success"
-                      ? "border border-green-200 bg-green-100 text-green-800"
-                      : "border border-red-200 bg-red-100 text-red-800"
+                    ? "border border-green-200 bg-green-100 text-green-800"
+                    : "border border-red-200 bg-red-100 text-red-800"
                     }`}
                 >
                   {couponMessage.text}

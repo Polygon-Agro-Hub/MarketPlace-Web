@@ -27,17 +27,43 @@ import {
 import {
   clearSearch,
   resetAndSearch,
-  setSearchTerm,
 } from "../../store/slices/searchSlice";
 import { X } from "lucide-react";
 import Image from "next/image";
 import glogo from "../../../public/glogo.png";
 import { CreditBalancePill } from "@/components/creditupdate/CreditBalancePill";
 import MainLoginComponent from "@/components/main-login-component/MainLoginComponent";
+import GuestLoginPopup from "@/components/toast-messages/guest-login-popup";
+import type { CityResult } from "@/services/auth-service";
 
 interface HeaderProps {
   onSearch?: (searchTerm: string) => void;
   searchValue?: string;
+}
+
+function isCityResult(value: unknown): value is CityResult {
+  if (typeof value !== "object" || value === null) return false;
+  const city = value as Record<string, unknown>;
+
+  return (
+    typeof city.id === "number" &&
+    typeof city.city === "string" &&
+    typeof city.district === "string" &&
+    typeof city.province === "string" &&
+    typeof city.isAvailable === "boolean"
+  );
+}
+
+function isSignupPolicyReturn(
+  value: unknown,
+): value is { city: CityResult; pathname: string } {
+  if (typeof value !== "object" || value === null) return false;
+  const signupReturn = value as Record<string, unknown>;
+
+  return (
+    typeof signupReturn.pathname === "string" &&
+    isCityResult(signupReturn.city)
+  );
 }
 
 const Header = ({ onSearch, searchValue }: HeaderProps = {}) => {
@@ -51,6 +77,22 @@ const Header = ({ onSearch, searchValue }: HeaderProps = {}) => {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showHeader, setShowHeader] = useState(true);
   const lastScrollY = useRef(0);
+  const headerWrapRef = useRef<HTMLDivElement>(null);
+
+  // Publish the real header height so sticky bars sit flush under it
+  useEffect(() => {
+    const el = headerWrapRef.current;
+    if (!el) return;
+    const update = () =>
+      document.documentElement.style.setProperty(
+        "--header-h",
+        `${el.getBoundingClientRect().height}px`,
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const [isTokenValid, setIsTokenValid] = useState(true);
 
   const user = useSelector((state: RootState) => state.auth.user);
@@ -71,12 +113,41 @@ const Header = ({ onSearch, searchValue }: HeaderProps = {}) => {
   const [showSignupModal, setShowSignupModal] = useState(false);
   const [selectedBuyerType, setSelectedBuyerType] = useState("");
   const [isMainLoginOpen, setIsMainLoginOpen] = useState(false);
+  const [showGuestPopup, setShowGuestPopup] = useState(false);
   const [mainLoginDefaultTab, setMainLoginDefaultTab] = useState<
     "login" | "signup"
   >("login");
+  const [signupPolicyReturnCity, setSignupPolicyReturnCity] =
+    useState<CityResult | null>(null);
   const [activeHeaderSection, setActiveHeaderSection] = useState<string | null>(
     null,
   );
+
+  useEffect(() => {
+    const savedSignupReturn = sessionStorage.getItem("signupPolicyReturnCity");
+    if (!savedSignupReturn) return;
+
+    sessionStorage.removeItem("signupPolicyReturnCity");
+    try {
+      const restoredSignup: unknown = JSON.parse(savedSignupReturn);
+      if (!isSignupPolicyReturn(restoredSignup)) {
+        console.error("Could not restore sign-up location from policy page.");
+        return;
+      }
+      if (restoredSignup.pathname !== pathname) return;
+
+      setSignupPolicyReturnCity(restoredSignup.city);
+      setMainLoginDefaultTab("signup");
+      setIsMainLoginOpen(true);
+    } catch (error) {
+      console.error("Could not restore sign-up location from policy page.", error);
+    }
+  }, [pathname]);
+
+  // Clear the highlighted section link on login/logout or when the page changes
+  useEffect(() => {
+    setActiveHeaderSection(null);
+  }, [token, pathname]);
 
   const dispatch = useDispatch();
   const searchTerm = useSelector((state: RootState) => state.search.searchTerm);
@@ -208,11 +279,6 @@ useEffect(() => {
     setLocalSearchInput(e.target.value);
   };
 
-  const handleMobileSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    dispatch(setSearchTerm(localSearchInput.trim()));
-  };
-
   const handleSearchSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
@@ -301,8 +367,10 @@ useEffect(() => {
     return user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
   };
   const homeUrl = getHomeUrl();
-  // The section-links bar only belongs on the retail / wholesale home pages
-  const isHomePage = pathname === "/" || pathname === "/wholesale/home";
+  const normalizedPath =
+    pathname && pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const isHomePage =
+    normalizedPath === "/" || normalizedPath === "/wholesale/home";
 
   const handleSectionNavigation = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -314,7 +382,7 @@ useEffect(() => {
     if (isSearchActive) dispatch(clearSearch());
 
     const section =
-      pathname === homeUrl ? document.getElementById(sectionId) : null;
+      normalizedPath === homeUrl ? document.getElementById(sectionId) : null;
     if (section) {
       section.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
@@ -327,9 +395,16 @@ useEffect(() => {
     return isHydrated && token && isTokenValid;
   };
 
+  const needsDashPasswordUpdate =
+    Number(user?.firstTimeUser) === 0 &&
+    Number(user?.isDashUser) === 1 &&
+    Number(user?.isPswUpdateed) === 0;
+
   useEffect(() => {
-    if (isHydrated && token && isTokenValid) setIsMainLoginOpen(false);
-  }, [isHydrated, token, isTokenValid]);
+    if (isHydrated && token && isTokenValid && !needsDashPasswordUpdate) {
+      setIsMainLoginOpen(false);
+    }
+  }, [isHydrated, token, isTokenValid, needsDashPasswordUpdate]);
 
   const getUserInfo = () => {
     return isHydrated ? user : null;
@@ -365,7 +440,7 @@ useEffect(() => {
     e.preventDefault();
 
     if (!isAuthenticated()) {
-      router.replace("/signin");
+      setShowGuestPopup(true);
       return;
     }
 
@@ -473,6 +548,7 @@ useEffect(() => {
 
   return (
     <div
+      ref={headerWrapRef}
       className={`fixed top-0 left-0 w-full z-50 transition-transform duration-500 ease-in-out ${showHeader ? "translate-y-0" : "-translate-y-full"
         }`}
     >
@@ -606,7 +682,7 @@ useEffect(() => {
           </div>
         </div>
         <div className="mx-2 mt-2 md:hidden">
-          <form onSubmit={handleMobileSearchSubmit}>
+          <form onSubmit={handleSearchSubmit}>
             <div className="relative">
               <input
                 type="text"
@@ -652,7 +728,7 @@ useEffect(() => {
             <nav className="hidden md:flex space-x-6">
               {/* <Link
                 href={getHomeUrl()}
-                className={`hover:text-[#383d39] text-[#000000] ${isHydrated && pathname === getHomeUrl()
+                className={`hover:text-[#383d39] text-[#000000] ${isHydrated && normalizedPath === getHomeUrl()
                   ? "underline underline-offset-4"
                   : ""
                   }`}
@@ -980,7 +1056,7 @@ useEffect(() => {
           >
             How it works
           </a>
-          {user?.buyerType !== "Wholesale" && (
+          {normalizedPath === "/" && (
             <a
               href={`${homeUrl}#everyday-bundles`}
               onClick={(event) =>
@@ -1126,10 +1202,15 @@ useEffect(() => {
           </div>
         </div>
       )}
+      <GuestLoginPopup
+        isOpen={showGuestPopup}
+        onClose={() => setShowGuestPopup(false)}
+      />
       <MainLoginComponent
         isOpen={isMainLoginOpen}
         onClose={() => setIsMainLoginOpen(false)}
         defaultTab={mainLoginDefaultTab}
+        resumeSignupCity={signupPolicyReturnCity}
       />
     </div>
   );

@@ -254,7 +254,7 @@ const DeleteAccount: React.FC<DeleteAccountProps> = ({
                                 box below.
                             </p>
 
-                            <div className="mt-3 mx-auto max-w-[466px] flex items-center gap-3 border border-[#D4D8DC] rounded-[10px] px-3 h-[40px] bg-white">
+                            <div className="mt-3 mx-auto flex h-[40px] w-full max-w-[466px] items-center gap-2 rounded-[10px] border border-[#D4D8DC] bg-white px-3 sm:gap-3">
                                 <span className="w-[24px] h-[24px] rounded-full bg-[#F1F2F4] flex items-center justify-center shrink-0">
                                     <FaLock className="text-[10px] text-[#6B7280]" />
                                 </span>
@@ -268,10 +268,10 @@ const DeleteAccount: React.FC<DeleteAccountProps> = ({
                                     autoCapitalize="characters"
                                     spellCheck={false}
                                     disabled={submitting || deleted}
-                                    className={`flex-1 bg-transparent outline-none text-[12px] font-semibold tracking-wide uppercase placeholder:font-normal placeholder:text-[#9CA3AF] ${isMatch ? "text-[#DC2626]" : "text-[#111827]"
+                                    className={`min-w-0 flex-1 bg-transparent text-[12px] font-semibold uppercase tracking-wide outline-none placeholder:font-normal placeholder:text-[#9CA3AF] ${isMatch ? "text-[#DC2626]" : "text-[#111827]"
                                         }`}
                                 />
-                                <span className="text-[10px] text-[#6B7280]">
+                                <span className="shrink-0 whitespace-nowrap text-[10px] text-[#6B7280]">
                                     {confirmText.length}/{CONFIRM_WORD.length}
                                 </span>
                             </div>

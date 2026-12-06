@@ -225,7 +225,7 @@ export default function CitySelection({
           {/* Pill input */}
           <div
             onClick={() => inputRef.current?.focus()}
-            className="flex items-center gap-2 rounded-full border border-[#DDD6FE] bg-[#F7F5FF] px-4 py-2.5 transition focus-within:border-[#8639FF] focus-within:ring-2 focus-within:ring-[#8639FF]/20 md:px-5 md:py-3"
+            className="flex items-center gap-2 rounded-full border border-[#DDD6FE] bg-[#F7F5FF] px-4 py-2.5 transition focus-within:border-[#FF6B35] focus-within:ring-2 focus-within:ring-[#FF6B35]/20 md:px-5 md:py-3"
           >
             <input
               ref={inputRef}

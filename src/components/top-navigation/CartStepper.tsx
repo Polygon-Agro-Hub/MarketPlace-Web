@@ -19,11 +19,11 @@ const CartStepper: React.FC<{ activeStep?: number }> = ({ activeStep = 1 }) => (
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-full border ${
                   active
-                    ? "border-[#FF6338] bg-[#FF6338] text-white"
+                    ? "border-[#FF6338] bg-[#FF6338] text-white ring-2 ring-[#FFF1ED]"
                     : "border-[#DADCE3] bg-white text-[#8A91A0]"
                 }`}
               >
-                <Icon size={18} />
+                <Icon size={16} className="sm:h-[18px] sm:w-[18px]" />
               </div>
               <span
                 className={`text-center text-[12px] font-medium sm:text-[13px] ${

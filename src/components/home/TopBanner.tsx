@@ -196,8 +196,8 @@ const TopBanner: React.FC = () => {
 
         {orderNotification && showOrderPopup && (
           <div
-            className="absolute top-2 right-2 sm:top-6 sm:right-6 z-10
-           w-[min(210px,calc(100%-1rem))] sm:w-[280px] md:w-[340px] lg:w-[400px]
+            className="relative z-10 mx-auto mt-2 w-[min(210px,calc(100%-1rem))] sm:w-[280px]
+           md:absolute md:right-6 md:top-6 md:mx-0 md:mt-0 md:w-[340px] lg:w-[400px]
            max-w-[calc(100%-1rem)]
            rounded-2xl sm:rounded-3xl bg-[#1C2536] shadow-xl
            p-2.5 sm:p-4"

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 import Header from './header'
 import HeaderSkeleton from '@/components/skeletons/HeaderSkeleton'
 import Footer from './footer'
@@ -9,6 +10,13 @@ export default function MainLayout({
   children: React.ReactNode
 }) {
   const [isHeaderLoaded, setIsHeaderLoaded] = useState(false)
+  const pathname = usePathname()
+  const normalizedPathname = pathname?.replace(/\/+$/, '') || '/'
+  const isHomePage =
+    normalizedPathname === '/' || normalizedPathname === '/wholesale/home'
+  const contentOffset = isHomePage
+    ? 'pt-[200px] md:pt-[160px]'
+    : 'pt-[140px] sm:pt-[180px] md:pt-[150px]'
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -21,7 +29,7 @@ export default function MainLayout({
   return (
     <>
       {isHeaderLoaded ? <Header /> : <HeaderSkeleton />}
-       <main className="pt-[140px] sm:pt-[180px] md:pt-[150px]">{children}</main>
+      <main className={contentOffset}>{children}</main>
       <Footer />
     </>
   )

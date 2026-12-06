@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { packageAddToCart } from '@/services/product-service';
 import { getCartInfo } from '@/services/auth-service';
 import { useSelector, useDispatch } from 'react-redux';
@@ -20,15 +20,17 @@ interface PackageProps {
   packageItem: {
     id: number;
     displayName: string;
+    description: string;
     image: string;
     subTotal: number;
   };
   isSelected: boolean;
+  isAddedToCart?: boolean;
   packageDetails?: PackageItem[];
   onPackageClick: (packageId: number) => void;
   onClosePopup: () => void;
   onAddToCartStart?: () => void;
-  onAddToCartSuccess?: (message: string) => void;
+  onAddToCartSuccess?: (packageId: number, message: string) => void;
   onAddToCartError?: (message: string) => void;
   isLoadingDetails: boolean;
   errorDetails?: string | null;
@@ -116,6 +118,7 @@ const MarqueeText: React.FC<{ text: string; className?: string }> = ({ text, cla
 const PackageCard: React.FC<PackageProps> = ({
   packageItem,
   isSelected,
+  isAddedToCart = false,
   packageDetails,
   onPackageClick,
   onClosePopup,
@@ -149,7 +152,10 @@ const PackageCard: React.FC<PackageProps> = ({
           console.error('Error fetching cart info:', cartError);
         }
 
-        onAddToCartSuccess?.(res.message || 'Package added to cart successfully!');
+        onAddToCartSuccess?.(
+          packageItem.id,
+          res.message || 'Package added to cart successfully!',
+        );
         onClosePopup();
       } else {
         onAddToCartError?.(res.message || 'Failed to add package to cart');
@@ -217,8 +223,11 @@ const PackageCard: React.FC<PackageProps> = ({
               text={packageItem.displayName}
               className="mb-2 text-left text-base font-bold leading-tight text-[#171d27] sm:text-lg"
             />
-            <p className="mb-3 text-xs leading-relaxed text-[#46536a] sm:text-sm">
-              A simple starting point for everyday cooking. Four vegetables for your next meal.
+            <p
+              className="mb-3 line-clamp-2 min-h-[2.8em] text-xs leading-[1.4] text-[#46536a] sm:text-sm"
+              title={packageItem.description}
+            >
+              {packageItem.description}
             </p>
             <div className="mt-auto">
               <div className="mb-2 flex items-center justify-between gap-2">
@@ -239,13 +248,25 @@ const PackageCard: React.FC<PackageProps> = ({
               </div>
               <button
                 type="button"
-                className="w-full rounded-full bg-[#171d27] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#303946] sm:text-sm cursor-pointer"
+                disabled={isAddedToCart}
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+                  isAddedToCart
+                    ? "cursor-default bg-[#FFEAE4] text-[#FF6338]"
+                    : "cursor-pointer bg-[#171d27] text-white hover:bg-[#303946]"
+                }`}
                 onClick={(event) => {
                   event.stopPropagation();
                   handlePackageActionClick();
                 }}
               >
-                Add {packageItem.displayName} +
+                {isAddedToCart ? (
+                  <>
+                    Added to the Cart
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  </>
+                ) : (
+                  `Add ${packageItem.displayName} +`
+                )}
               </button>
             </div>
           </div>
@@ -288,7 +309,7 @@ const PackageCard: React.FC<PackageProps> = ({
               {packageItem.displayName}
             </h3>
             <p className="mb-4 text-sm leading-relaxed text-[#46536a]">
-              A simple starting point for everyday cooking. Four vegetables for your next meal.
+              {packageItem.description}
             </p>
 
             <div className="mb-4 grid grid-cols-2 gap-x-6">
@@ -314,13 +335,26 @@ const PackageCard: React.FC<PackageProps> = ({
 
             <button
               type="button"
-              className="w-full rounded-full cursor-pointer bg-[#ff603d] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#f24e2c] disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors sm:text-base ${
+                isAddedToCart
+                  ? "cursor-default bg-[#FFEAE4] text-[#FF6338]"
+                  : "cursor-pointer bg-[#ff603d] text-white hover:bg-[#f24e2c] disabled:cursor-not-allowed disabled:opacity-50"
+              }`}
               onClick={handleAddToCartClick}
-              disabled={isLoadingDetails || !packageDetails?.length}
+              disabled={
+                isAddedToCart || isLoadingDetails || !packageDetails?.length
+              }
             >
-              {isLoadingDetails
-                ? 'Loading...'
-                : `Add to basket  ·  Rs. ${formatPrice(packageItem.subTotal)}`}
+              {isAddedToCart ? (
+                <>
+                  Added to the Cart
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                </>
+              ) : isLoadingDetails ? (
+                'Loading...'
+              ) : (
+                `Add to basket  ·  Rs. ${formatPrice(packageItem.subTotal)}`
+              )}
             </button>
           </div>
         </div>

@@ -12,7 +12,7 @@ import {
 } from './shared';
 
 const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
-  const { register, errors, setValue, trigger } = p;
+  const { register, errors, setValue, trigger, isAvalabaleChange } = p;
 
   return (
     <div className={cardClass}>

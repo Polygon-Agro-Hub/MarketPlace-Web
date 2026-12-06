@@ -227,6 +227,14 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
             ),
           ).values(),
         );
+        if (selectedCategory === "All") {
+          uniqueProducts.sort((a, b) =>
+            (a.displayName ?? "").localeCompare(b.displayName ?? "", undefined, {
+              sensitivity: "base",
+              numeric: true,
+            }),
+          );
+        }
         setProducts(uniqueProducts);
 
         // Always update category results state, regardless of results
@@ -278,10 +286,10 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
           <section id="shop-by-category" className="mx-auto mb-6 w-full max-w-7xl scroll-mt-[118px] md:scroll-mt-[184px]">
             <div className="mb-5 flex items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold tracking-tight text-[#171d27] sm:text-2xl">
+                <h2 className="text-lg font-bold tracking-tight text-[#171d27] sm:text-2xl">
                   Shop by category
                 </h2>
-                <p className="mt-1 text-xs text-[#737373] sm:text-sm">
+                <p className="mt-1 text-[11px] text-[#737373] sm:text-sm">
                   Find what you need, or try something new.
                 </p>
               </div>
@@ -339,8 +347,8 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
                   className="h-12 w-12 shrink-0 object-contain"
                 />
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-[#171d27]">All produce</h3>
-                  <p className="text-xs text-[#596579]">Your everyday shop</p>
+                  <h3 className="text-xs font-bold text-[#171d27] sm:text-sm">All produce</h3>
+                  <p className="text-[11px] text-[#596579] sm:text-xs">Your everyday shop</p>
                 </div>
               </button>
 
@@ -372,10 +380,10 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
                       className="h-12 w-12 shrink-0 object-contain"
                     />
                     <div className="min-w-0">
-                      <h3 className="truncate text-sm font-bold text-[#171d27]">
+                      <h3 className="truncate text-xs font-bold text-[#171d27] sm:text-sm">
                         {category.name}
                       </h3>
-                      <p className="truncate text-xs text-[#596579]">
+                      <p className="truncate text-[11px] text-[#596579] sm:text-xs">
                         {categorySubtitles[category.id]}
                       </p>
                     </div>
@@ -392,7 +400,7 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
                 type="button"
                 onClick={() => handleCategorySelect("All")}
                 aria-pressed={displayedCategory === "All"}
-                className={`shrink-0 rounded-full border px-5 py-2 text-lg font-semibold sm:px-6 cursor-pointer ${
+                className={`shrink-0 rounded-full border px-5 py-2 text-sm font-semibold sm:px-6 sm:text-base lg:text-lg cursor-pointer ${
                   displayedCategory === "All"
                     ? "border-[#ff603d] bg-[#ff603d] text-white"
                     : "border-[#e1ddf5] bg-gray-100 text-[#34343b] hover:border-[#ff9a80]"
@@ -406,7 +414,7 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
                   type="button"
                   onClick={() => handleCategorySelect(category.id)}
                   aria-pressed={displayedCategory === category.id}
-                  className={`shrink-0 rounded-full border px-5 py-2 text-lg font-semibold transition-colors sm:px-6 cursor-pointer ${
+                  className={`shrink-0 rounded-full border px-5 py-2 text-sm font-semibold transition-colors sm:px-6 sm:text-base lg:text-lg cursor-pointer ${
                     displayedCategory === category.id
                       ? "border-[#ff603d] bg-[#ff603d] text-white"
                       : "border-[#e1ddf5] bg-gray-100 text-[#34343b] hover:border-[#ff9a80]"
@@ -423,7 +431,7 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
 
         {isSearchActive && (
           <div className="mb-4 text-center">
-            <p className="text-sm text-gray-600">Searching for "{searchTerm}"</p>
+            <p className="text-xs text-gray-600 sm:text-sm">Searching for "{searchTerm}"</p>
           </div>
         )}
 
@@ -478,14 +486,14 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
       {showStickyCategoryNav && categories.length > 0 && !isSearchActive && (
         <nav
           aria-label="Product categories"
-          className="fixed inset-x-0 top-[106px] z-[60] border-b border-[#e8e7e4] bg-white px-3 py-3 md:top-[159px]"
+          className="fixed inset-x-0 top-[var(--header-h,106px)] z-[60] border-b border-[#e8e7e4] bg-white px-3 py-3"
         >
           <div className="mx-auto flex max-w-[1800px] gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => handleCategorySelect("All")}
               aria-pressed={displayedCategory === "All"}
-              className={`shrink-0 rounded-full border px-5 py-2 text-lg font-semibold sm:px-6 cursor-pointer ${
+              className={`shrink-0 rounded-full border px-5 py-2 text-sm font-semibold sm:px-6 sm:text-base lg:text-lg cursor-pointer ${
                 displayedCategory === "All"
                   ? "border-[#ff603d] bg-[#ff603d] text-white"
                   : "border-[#e1ddf5] bg-gray-100 text-[#34343b] hover:border-[#ff9a80]"
@@ -499,7 +507,7 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
                 type="button"
                 onClick={() => handleCategorySelect(category.id)}
                 aria-pressed={displayedCategory === category.id}
-                className={`shrink-0 rounded-full border px-5 py-2 text-lg font-semibold transition-colors sm:px-6 cursor-pointer ${
+                className={`shrink-0 rounded-full border px-5 py-2 text-sm font-semibold transition-colors sm:px-6 sm:text-base lg:text-lg cursor-pointer ${
                   displayedCategory === category.id
                     ? "border-[#ff603d] bg-[#ff603d] text-white"
                     : "border-[#e1ddf5] bg-gray-100 text-[#34343b] hover:border-[#ff9a80]"

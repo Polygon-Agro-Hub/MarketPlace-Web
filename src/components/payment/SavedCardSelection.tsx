@@ -147,12 +147,12 @@ const SavedCardSelection: React.FC<Props> = ({
                 </span>
               </div>
 
-              <p className="mt-4 text-[10px] font-semibold uppercase tracking-widest text-gray-400 sm:ml-[30px]">
+              {/* <p className="mt-4 text-[10px] font-semibold uppercase tracking-widest text-gray-400 sm:ml-[30px]">
                 Selected payment method
-              </p>
+              // </p> 
 
               {/* Card visual */}
-              <div className="mt-2 sm:ml-[30px]">
+              <div className="mt-6 sm:ml-[30px]">
                 <div className="relative aspect-[1.586/1] w-full max-w-[270px] overflow-hidden rounded-xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 shadow-lg">
                   <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-slate-700/20 to-slate-600/30" />
                   <div className="relative flex h-full flex-col justify-between p-4 text-white">
