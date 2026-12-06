@@ -135,7 +135,6 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
       setIsLoading(true);
       const data = await login({ email, password });
       const needsDashPasswordUpdate =
-        Number(data.userData?.firstTimeUser) === 0 &&
         Number(data.userData?.isDashUser) === 1 &&
         Number(data.userData?.isPswUpdateed) === 0;
 

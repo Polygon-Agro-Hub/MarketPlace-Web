@@ -393,7 +393,8 @@ const ItemCard = ({
         if (homeCategoryStyle) {
           setShowQuantitySelector(true);
           showCartToast("added");
-          await syncCartState();
+          setIsLoading(false);
+          void syncCartState(); // refresh in background, don't block the UI
         } else {
           try {
             const cartInfo = await getCartInfo(token);
@@ -428,7 +429,8 @@ const ItemCard = ({
         setIsInCart(true);
         setShowQuantitySelector(true);
         showCartToast("added");
-        await syncCartState();
+        setIsLoading(false);
+        void syncCartState(); // refresh in background, don't block the UI
       } catch (err: any) {
         setError(err.message || "Failed to add product to cart.");
       } finally {
@@ -687,13 +689,6 @@ const ItemCard = ({
             showQuantitySelector &&
             (!isInCart || homeCategoryStyle) && (
               <div className="w-full flex flex-col items-center gap-2">
-                {/* Inline discount pill — mobile only, replaces corner badge when selector is open */}
-                {showBadge && discount && discount > 0 && (
-                  <span className="md:hidden inline-block bg-[#EDE1FF] text-[#3E206D] text-xs  px-1 ">
-                    {discount}% Off
-                  </span>
-                )}
-
                 {!homeCategoryStyle && (
                   <div className="flex flex-col items-center gap-0.5">
                     {showStrikethrough &&
