@@ -9,11 +9,12 @@ import WholesalePendingPopup from "@/components/login-components/WholesalePendin
 import WholesaleRejectedPopup from "@/components/login-components/WholesaleRejectedPopup";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
-import { setCredentials } from "@/store/slices/authSlice";
+import { logout, setCredentials } from "@/store/slices/authSlice";
 import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import ErrorPopup from "@/components/toast-messages/error-message";
+import UpdateYouerPassword from "@/components/password-update-firsttime/UpdateYouerPassword";
 import { countryOptions } from "@/components/registration-components/PhoneCodeDropdown";
 // OLD: import { Lock, Mail } from "lucide-react";
 import { ArrowRight } from "lucide-react";
@@ -48,6 +49,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
   const dispatch = useDispatch();
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [showErrorPopup, setShowErrorPopup] = useState(false);
+  const [showPasswordUpdate, setShowPasswordUpdate] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [wholesaleStatus, setWholesaleStatus] =
@@ -64,6 +66,18 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
       setRememberMe(true);
     }
   }, []);
+
+  const returnToLogin = () => {
+    dispatch(logout());
+    setPassword("");
+    setPasswordError("");
+    setShowPasswordUpdate(false);
+  };
+
+  const handlePasswordUpdated = () => {
+    localStorage.removeItem("rememberedPassword");
+    returnToLogin();
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,9 +133,11 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
 
     try {
       setIsLoading(true);
-      const data = await login({ email: loginIdentifier, password });
-
-      setShowSuccessPopup(true);
+      const data = await login({ email, password });
+      const needsDashPasswordUpdate =
+        Number(data.userData?.firstTimeUser) === 0 &&
+        Number(data.userData?.isDashUser) === 1 &&
+        Number(data.userData?.isPswUpdateed) === 0;
 
       // Store token and credentials
       if (data.token) {
@@ -142,15 +158,13 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
           localStorage.removeItem("rememberedEmail");
           localStorage.removeItem("rememberedPassword");
         }
+      }
 
-        if (
-          data.userData.firstTimeUser === 0 &&
-          data.userData.isDashUser === 1 &&
-          data.userData.isPswUpdateed === 0
-        ) {
-          // First-time dash user must set a new password first
-          router.push("/dash-password-update");
-        } else if (data.userData.buyerType === "Retail") {
+      if (needsDashPasswordUpdate) {
+        setShowPasswordUpdate(true);
+      } else if (data.token) {
+        setShowSuccessPopup(true);
+        if (data.userData.buyerType === "Retail") {
           // For retail users, check if it's their first time
           if (data.userData.firstTimeUser === 0) {
             router.push("/exclude/exclude"); // First-time retail user goes to exclude page
@@ -161,6 +175,8 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
           // Wholesale users always go to wholesale home (no exclude list needed)
           router.push("/wholesale/home");
         }
+      } else {
+        setShowSuccessPopup(true);
       }
     } catch (err: any) {
       // Wholesale account is pending approval or was rejected:
@@ -501,6 +517,13 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
         onResubmitted={(info) => setWholesaleStatus({ type: "pending", info })}
         onClose={() => setWholesaleStatus(null)}
       />
+
+      {showPasswordUpdate && (
+        <UpdateYouerPassword
+          onBack={returnToLogin}
+          onUpdated={handlePasswordUpdated}
+        />
+      )}
 
       <div className="w-full">
         <h2

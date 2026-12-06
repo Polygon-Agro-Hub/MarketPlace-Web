@@ -64,7 +64,7 @@ const ErrorPopup = ({
                     type="button"
                     onClick={handleClose}
                     aria-label="Close"
-                    className={`absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-[#596579] text-white transition-all duration-200 hover:bg-[#46536a] ${
+                    className={`absolute cursor-pointer right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-[#596579] text-white transition-all duration-200 hover:bg-[#46536a] ${
                         animate ? 'opacity-100' : 'opacity-0'
                     }`}
                 >
