@@ -269,6 +269,7 @@ const MainLoginComponent: React.FC<MainLoginComponentProps> = ({
               <div role="tabpanel">
                 <LoginComponent
                   onForgotPassword={() => setShowForgotPassword(true)}
+                  onLoginSuccess={onClose}
                 />
               </div>
             )}

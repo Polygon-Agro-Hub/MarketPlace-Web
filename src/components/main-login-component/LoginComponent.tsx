@@ -36,9 +36,13 @@ import { ArrowRight } from "lucide-react";
 
 interface LoginComponentProps {
   onForgotPassword: () => void;
+  onLoginSuccess: () => void;
 }
 
-const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => {
+const LoginComponent: React.FC<LoginComponentProps> = ({
+  onForgotPassword,
+  onLoginSuccess,
+}) => {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -97,27 +101,25 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
           valid = false;
         } else {
           setEmailError("");
+          loginIdentifier = emailInput;
         }
       } else {
-        const hasPlusPrefix = emailInput.startsWith("+");
-        const phoneInput = emailInput.startsWith("+")
-          ? emailInput.slice(1)
-          : emailInput;
+        const phoneInput = emailInput.replace(/^\+/, "");
         const hasSupportedCountryCode = countryOptions.some(({ value }) =>
           phoneInput.startsWith(value.slice(1)),
         );
         const isSriLankanNumber = phoneInput.startsWith("94");
         const validPhoneNumber =
           /^\d{8,15}$/.test(phoneInput) &&
-          (hasPlusPrefix || hasSupportedCountryCode) &&
+          hasSupportedCountryCode &&
           (!isSriLankanNumber || /^947\d{8}$/.test(phoneInput));
 
         if (!validPhoneNumber) {
-          setEmailError("Enter a valid mobile number with country code");
+          setEmailError("Enter a valid mobile number like 94771144033");
           valid = false;
         } else {
           setEmailError("");
-          loginIdentifier = hasPlusPrefix ? emailInput : `+${phoneInput}`;
+          loginIdentifier = `+${phoneInput}`;
         }
       }
     }
@@ -133,9 +135,8 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
 
     try {
       setIsLoading(true);
-      const data = await login({ email, password });
+      const data = await login({ email: loginIdentifier, password });
       const needsDashPasswordUpdate =
-        Number(data.userData?.firstTimeUser) === 0 &&
         Number(data.userData?.isDashUser) === 1 &&
         Number(data.userData?.isPswUpdateed) === 0;
 
@@ -175,6 +176,8 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
           // Wholesale users always go to wholesale home (no exclude list needed)
           router.push("/wholesale/home");
         }
+        // Close the login modal ourselves: pushing the current page changes nothing
+        onLoginSuccess();
       } else {
         setShowSuccessPopup(true);
       }

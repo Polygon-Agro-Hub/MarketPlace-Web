@@ -396,7 +396,6 @@ useEffect(() => {
   };
 
   const needsDashPasswordUpdate =
-    Number(user?.firstTimeUser) === 0 &&
     Number(user?.isDashUser) === 1 &&
     Number(user?.isPswUpdateed) === 0;
 
@@ -669,7 +668,7 @@ useEffect(() => {
               </div>
             )}
 
-            {isMobile && (
+            {/* {isMobile && (
               <button
                 type="button"
                 onClick={toggleMenu}
@@ -678,7 +677,7 @@ useEffect(() => {
               >
                 <FontAwesomeIcon icon={isMenuOpen ? faTimes : faBars} />
               </button>
-            )}
+            )} */}
           </div>
         </div>
         <div className="mx-2 mt-2 md:hidden">
@@ -1087,7 +1086,7 @@ useEffect(() => {
       </nav>
       )}
 
-      {isMobile && isMenuOpen && (
+      {/* {isMobile && isMenuOpen && (
         <div className="relative flex w-full justify-end mobile-menu-container">
           <div className="absolute z-50">
             <div className="bg-[#2D2D2D] text-white w-40 flex flex-col mobile-menu-content">
@@ -1135,14 +1134,14 @@ useEffect(() => {
                       </div>
                     )}
                   </div>
-                )}
+                )} */}
                 {/* <Link
                   href="/promotions"
                   className="py-4 px-6 border-b border-[#828282] hover:bg-purple-800 text-[#FFFFFF]"
                 >
                   Promotions
                 </Link> */}
-                {isAuthenticated() && (
+                {/* {isAuthenticated() && (
                   <Link
                     href="/history/order"
                     className="py-4 px-6 border-b border-[#828282] hover:bg-purple-800"
@@ -1154,7 +1153,7 @@ useEffect(() => {
             </div>
           </div>
         </div>
-      )}
+      )} */}
 
       {showLogoutModal && (
         <div className="fixed inset-0 bg-black/60 bg-opacity-50 flex min-h-screen items-center justify-center z-50">

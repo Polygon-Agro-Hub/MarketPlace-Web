@@ -393,7 +393,8 @@ const ItemCard = ({
         if (homeCategoryStyle) {
           setShowQuantitySelector(true);
           showCartToast("added");
-          await syncCartState();
+          setIsLoading(false);
+          void syncCartState(); // refresh in background, don't block the UI
         } else {
           try {
             const cartInfo = await getCartInfo(token);
@@ -428,7 +429,8 @@ const ItemCard = ({
         setIsInCart(true);
         setShowQuantitySelector(true);
         showCartToast("added");
-        await syncCartState();
+        setIsLoading(false);
+        void syncCartState(); // refresh in background, don't block the UI
       } catch (err: any) {
         setError(err.message || "Failed to add product to cart.");
       } finally {

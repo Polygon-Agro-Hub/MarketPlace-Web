@@ -35,12 +35,11 @@ const filterOptions = [
 ];
 
 const complaintStatusClass = (status: string) =>
-  `rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap md:px-6 md:text-sm ${
-    status === 'Closed'
-      ? 'bg-[#FFE0D7] text-[#FF6338]'
-      : status === 'Opened'
-        ? 'bg-[#DBEAFE] text-[#3B82F6]'
-        : 'bg-gray-200 text-gray-800'
+  `rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap md:px-6 md:text-sm ${status === 'Closed'
+    ? 'bg-[#FFE0D7] text-[#FF6338]'
+    : status === 'Opened'
+      ? 'bg-[#DBEAFE] text-[#3B82F6]'
+      : 'bg-gray-200 text-gray-800'
   }`;
 
 const ComplaintsHistory = () => {
@@ -290,7 +289,7 @@ const ComplaintsHistory = () => {
             <div className="text-center text-sm text-red-600">Error: {error}</div>
           )}
           {!loading && !filterLoading && !error && filteredComplaints.length === 0 && (
-            <EmptyComplaints onReportClick={() => setIsReportModalOpen(true)}/>
+            <EmptyComplaints onReportClick={() => setIsReportModalOpen(true)} />
           )}
 
           {!loading && !filterLoading && !error && filteredComplaints.length > 0 && (
@@ -310,35 +309,19 @@ const ComplaintsHistory = () => {
                         <span className="text-[13px] text-[#9CA3AF] mb-1">Category:</span>
                         <span className="text-[14px] font-medium text-gray-800">{complaint.category}</span>
                       </div>
-                      <div className="col-span-2 flex items-center justify-between gap-2 md:col-span-1">
-                        <div className="flex min-w-0 flex-col">
-                          <span className="text-[13px] text-[#9CA3AF] mb-1">Date:</span>
-                          <span className="text-[14px] font-medium text-gray-800">{complaint.date}</span>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2 md:hidden">
-                          <span className={complaintStatusClass(complaint.status)}>
-                            {complaint.status || 'Unknown'}
-                          </span>
-                          {complaint.status === 'Closed' && (
-                            <button
-                              type="button"
-                              onClick={() => handleViewReply(complaint)}
-                              className="cursor-pointer whitespace-nowrap rounded-full bg-[#FF5722] px-2.5 py-1.5 text-xs text-white transition-colors hover:bg-[#E64A19]"
-                            >
-                              View Reply
-                            </button>
-                          )}
-                        </div>
+
+                      {/* Date — no longer shares a row with the status/button */}
+                      <div className="flex flex-col">
+                        <span className="text-[13px] text-[#9CA3AF] mb-1">Date:</span>
+                        <span className="text-[14px] font-medium text-gray-800">{complaint.date}</span>
                       </div>
                     </div>
 
+                    {/* Status + View Reply (desktop) */}
                     <div className="hidden items-center gap-3 self-end lg:self-start mt-2 lg:mt-0 md:flex">
-                      <span
-                        className={complaintStatusClass(complaint.status)}
-                      >
+                      <span className={complaintStatusClass(complaint.status)}>
                         {complaint.status || 'Unknown'}
                       </span>
-
                       {complaint.status === 'Closed' && (
                         <button
                           onClick={() => handleViewReply(complaint)}
@@ -350,7 +333,23 @@ const ComplaintsHistory = () => {
                     </div>
                   </div>
 
-                  <p className="text-[14px] text-[#4B5563]  whitespace-pre-wrap leading-relaxed mb-4">
+                  {/* Status + View Reply (mobile) — its own row, no overlap */}
+                  <div className="mb-4 flex items-center justify-between gap-2 md:hidden">
+                    <span className={complaintStatusClass(complaint.status)}>
+                      {complaint.status || 'Unknown'}
+                    </span>
+                    {complaint.status === 'Closed' && (
+                      <button
+                        type="button"
+                        onClick={() => handleViewReply(complaint)}
+                        className="cursor-pointer whitespace-nowrap rounded-full bg-[#FF5722] px-2.5 py-1.5 text-xs text-white transition-colors hover:bg-[#E64A19]"
+                      >
+                        View Reply
+                      </button>
+                    )}
+                  </div>
+
+                  <p className="text-[14px] text-[#4B5563] whitespace-pre-wrap leading-relaxed mb-4">
                     {complaint.description}
                   </p>
 

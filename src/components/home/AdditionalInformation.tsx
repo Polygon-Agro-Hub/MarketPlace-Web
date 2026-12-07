@@ -39,7 +39,7 @@ const FAQS: FaqItem[] = [
     id: 1,
     question: "Can I browse before creating an account?",
     answer:
-      "Absolutely. You can fill your basket, customize vegetable portions down to 250g, and check real-time hub availability with zero sign-up friction. An account is only requested when finalizing dispatch addresses.",
+      "Absolutely! You can browse our products and explore availability without signing up. However, creating an account is required to add items to your cart and proceed with your order.",
   },
   {
     id: 2,
@@ -49,15 +49,15 @@ const FAQS: FaqItem[] = [
   },
   {
     id: 3,
-    question: "How do you ensure zero plastic in transit?",
+    question: "What are the checkout options available?",
     answer:
-      "We pack produce in reusable and compostable materials, and our dispatch team avoids single-use plastic at every step of the journey.",
+      "At checkout, you can choose between two convenient options: in-store pickup, where you collect your order directly from our distribution centre, or home delivery, where our delivery team delivers your order straight to your doorstep.",
   },
   {
     id: 4,
     question: "What happens if produce doesn't match expectation?",
     answer:
-      "Contact our logistics desk and we will arrange a replacement or refund for any item that does not meet your expectations.",
+      "Please contact our support team by reporting the issue, and we'll be happy to assist you.",
   },
 ];
 

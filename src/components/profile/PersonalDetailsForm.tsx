@@ -230,7 +230,10 @@ const CancelSuccessPopup = ({ isVisible, onClose, title, duration }: CancelSucce
 
 const PersonalDetailsForm = () => {
   const token = useSelector((state: RootState) => state.auth.token);
-  const nearestCity = useSelector((state: RootState) => state.auth.user?.nearesCity);
+  const savedCity = useSelector((state: RootState) => state.auth.user?.nearesCity);
+  const [pendingCity, setPendingCity] = useState<string | null>(null); // picked but not saved yet
+  const nearestCity = pendingCity ?? savedCity;
+  const isCityChanged = pendingCity !== null && pendingCity !== (savedCity || '');
   const [profilePic, setProfilePic] = useState<File | null>(null);
   const [previewURL, setPreviewURL] = useState<string | null>(null);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -509,6 +512,43 @@ const PersonalDetailsForm = () => {
         setProfilePic(file);
         setPreviewURL(URL.createObjectURL(file));
       }
+      e.target.value = ''; // lets the same file be picked again after Undo
+    }
+  };
+
+  // Saves only the photo. Details are sent as last saved, so unsaved edits stay in the form.
+  const handlePhotoUpload = async () => {
+    if (!profilePic || !originalData) return;
+    if (!token) {
+      setErrorMessage('You are not authenticated. Please login first.');
+      setShowErrorPopup(true);
+      return;
+    }
+
+    setIsLoading(true);
+    setShowSuccessPopup(false);
+    setShowErrorPopup(false);
+    try {
+      const { countryCode, countryCode2, ...saved } = originalData;
+      await updateProfile({
+        token,
+        data: { ...saved, phoneCode: countryCode, phoneCode2: countryCode2 },
+        profilePic,
+      });
+
+      const updatedData = await fetchProfile({ token });
+      const image = updatedData.profileImageURL || updatedData.image || null;
+      dispatch(updateUser({ image }));
+      setOriginalProfilePic(image);
+      if (image) setPreviewURL(image);
+      setProfilePic(null);
+      setSuccessMessage('Profile photo updated successfully!');
+      setShowSuccessPopup(true);
+    } catch (error: any) {
+      setErrorMessage(error.message || 'Failed to upload photo.');
+      setShowErrorPopup(true);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -625,13 +665,6 @@ const PersonalDetailsForm = () => {
       return;
     }
 
-    if (isWholesale && profilePic) {
-      const valid = await trigger();
-      if (!valid) return;
-      await handleProfileUpdate(isPasswordReady);
-      return;
-    }
-
     const valid = await trigger([
       'currentPassword',
       'newPassword',
@@ -690,7 +723,7 @@ const PersonalDetailsForm = () => {
     }
   };
 
-  const handleProfileUpdate = async (includePassword = false) => {
+  const handleProfileUpdate = async () => {
     const formValues = getValues();
 
     setIsLoading(true);
@@ -743,31 +776,17 @@ const PersonalDetailsForm = () => {
         }
       }
 
+      // Sent only when changed
+      if (isCityChanged) {
+        profileData.nearesCity = pendingCity;
+      }
+
+      // The photo is saved separately by "Upload Photo"
       await updateProfile({
         token,
         data: profileData,
-        profilePic,
+        profilePic: null,
       });
-
-      let passwordUpdated = false;
-      if (
-        includePassword &&
-        formValues.newPassword &&
-        formValues.currentPassword &&
-        formValues.confirmPassword
-      ) {
-        try {
-          await updatePassword({
-            token,
-            currentPassword: formValues.currentPassword,
-            newPassword: formValues.newPassword,
-            confirmPassword: formValues.confirmPassword,
-          });
-          passwordUpdated = true;
-        } catch (passwordErr: any) {
-          throw new Error(passwordErr.message || 'Failed to update password.');
-        }
-      }
 
       // Fetch updated profile data
       const updatedData = await fetchProfile({ token });
@@ -779,8 +798,10 @@ const PersonalDetailsForm = () => {
         firstName: updatedData.firstName,
         lastName: updatedData.lastName,
         email: updatedData.email,
-        image: updatedData.profileImageURL || updatedData.image || null
+        image: updatedData.profileImageURL || updatedData.image || null,
+        ...(isCityChanged && { nearesCity: pendingCity }),
       }));
+      setPendingCity(null);
 
       const newFormData = {
         title: updatedData.title || '',
@@ -804,16 +825,12 @@ const PersonalDetailsForm = () => {
       setOriginalData(newFormData);
       setOriginalProfilePic(updatedData.profileImageURL || updatedData.image || null);
 
-      if (updatedData.profileImageURL || updatedData.image) {
+      // Keep the preview of a photo that is still waiting to be uploaded
+      if (!profilePic && (updatedData.profileImageURL || updatedData.image)) {
         setPreviewURL(updatedData.profileImageURL || updatedData.image || null);
       }
 
-      setProfilePic(null);
-      setSuccessMessage(
-        passwordUpdated
-          ? 'Password updated successfully!'
-          : 'Profile updated successfully!',
-      );
+      setSuccessMessage('Profile updated successfully!');
       setShowSuccessPopup(true);
       setTimeout(() => setShowSuccessPopup(false), 5000);
     } catch (error: any) {
@@ -833,6 +850,7 @@ const PersonalDetailsForm = () => {
 
   const handleCancel = () => {
     setIsLoading(true);
+    setPendingCity(null);
 
     if (originalData) {
       reset(originalData);
@@ -877,14 +895,14 @@ const PersonalDetailsForm = () => {
   ];
 
   // ── Button enable rules ──
-  // Personal details: enabled only after something is changed (fields or photo)
+  // Save Changes: enabled only after a detail field is changed (the photo has its own button)
   const PROFILE_FIELDS = [
     'title', 'firstName', 'lastName', 'email', 'countryCode', 'phoneNumber',
     'countryCode2', 'phoneNumber2', 'companyName', 'companyPhoneCode', 'companyPhone', 'nic',
   ] as const;
   const isProfileChanged =
     !!originalData &&
-    (profilePic !== null ||
+    (isCityChanged ||
       PROFILE_FIELDS.some((k) => ((formValues as any)[k] ?? '') !== (originalData[k] ?? '')));
 
   // Password: enabled only when all 3 fields are filled and pass validation
@@ -893,11 +911,9 @@ const PersonalDetailsForm = () => {
     !!(currentPassword?.trim() && newPassword?.trim() && confirmPassword?.trim()) && !hasPasswordErrors;
 
   const saveDisabled = isLoading || hasErrors || isPasswordFieldsIncomplete() || !isProfileChanged;
-  const undoDisabled = isLoading || !isProfileChanged;
-  // Wholesale has no Save button, so a new photo is also saved from the password card's button
-  const passwordSaveDisabled = isWholesale
-    ? isLoading || hasPasswordErrors || isPasswordFieldsIncomplete() || (!isPasswordReady && profilePic === null)
-    : isLoading || !isPasswordReady;
+  const undoDisabled = isLoading || (!isProfileChanged && !profilePic);
+  const passwordSaveDisabled = isLoading || !isPasswordReady;
+  const uploadDisabled = isLoading || !profilePic;
 
   // Props for the new Personal Details UI (src/components/profile/personal-details)
   const viewProps: PersonalDetailsViewProps = {
@@ -916,7 +932,10 @@ const PersonalDetailsForm = () => {
     saveDisabled,
     undoDisabled,
     passwordSaveDisabled,
+    uploadDisabled,
     handleFileChange,
+    handlePhotoUpload,
+    handleCityChange: setPendingCity,
     handleSaveClick,
     handlePasswordSaveClick,
     handleCancel,
