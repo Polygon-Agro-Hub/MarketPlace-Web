@@ -2,17 +2,20 @@
 
 import React from 'react';
 import { FiCamera } from 'react-icons/fi';
+import { primaryBtn } from './shared';
 
 interface ProfilePhotoRowProps {
   previewURL: string | null;
   initials: string;
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onUpload: () => void;
+  uploadDisabled: boolean;
 }
 
 const INPUT_ID = 'profile-photo-input';
 
-/** Avatar + "Upload Photo". Both open the same file input, which calls the existing handleFileChange. */
-const ProfilePhotoRow = ({ previewURL, initials, onFileChange }: ProfilePhotoRowProps) => (
+/** The avatar's camera icon picks a photo; "Upload Photo" saves the picked one. */
+const ProfilePhotoRow = ({ previewURL, initials, onFileChange, onUpload, uploadDisabled }: ProfilePhotoRowProps) => (
   <div className="flex items-center gap-3 sm:gap-4 mt-5 pb-5 border-b border-[#E4E1F5]">
     <div className="relative w-[52px] h-[52px] sm:w-[56px] sm:h-[56px] shrink-0">
       {previewURL ? (
@@ -37,12 +40,14 @@ const ProfilePhotoRow = ({ previewURL, initials, onFileChange }: ProfilePhotoRow
       <span className="text-[12px] md:text-[14px] text-[#4B5563]">JPG, JPEG or PNG, max 15MB</span>
     </div>
 
-    <label
-      htmlFor={INPUT_ID}
-      className="shrink-0 px-4 sm:px-6 h-[38px] sm:h-[40px] flex items-center rounded-full bg-[#E5E7EB] text-[#6B7280] text-[12px] md:text-[16px] font-medium leading-none hover:bg-[#D9DCE1] transition cursor-pointer"
+    <button
+      type="button"
+      onClick={onUpload}
+      disabled={uploadDisabled}
+      className={`shrink-0 ${primaryBtn(uploadDisabled)}`}
     >
       Upload Photo
-    </label>
+    </button>
 
     <input
       id={INPUT_ID}

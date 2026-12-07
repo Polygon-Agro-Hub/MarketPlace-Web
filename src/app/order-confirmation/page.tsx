@@ -492,7 +492,7 @@ const OrderConfirmationContent = () => {
         title="Order cancelled successfully!"
         description={
           order.summary.creditApplied
-            ? "Your order has been cancelled and your credit balance has been refunded."
+            ? "Your order has been cancelled, and your Polygon Wallet amount has been refunded."
             : "Your order has been cancelled."
         }
         onClose={() => router.replace("/")}

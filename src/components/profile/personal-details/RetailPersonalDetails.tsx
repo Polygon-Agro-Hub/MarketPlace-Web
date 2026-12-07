@@ -4,6 +4,7 @@ import React from 'react';
 import { FaCircleExclamation } from 'react-icons/fa6';
 import PhoneCodeDropdown, { getMaxPhoneLength } from '@/components/registration-components/PhoneCodeDropdown';
 import ProfilePhotoRow from './ProfilePhotoRow';
+import CityDropdown from './CityDropdown';
 import type { PersonalDetailsViewProps } from './types';
 import {
   cardClass, cardTitleClass, cardSubTitleClass, labelClass, fieldBase, fieldReadOnly,
@@ -19,7 +20,7 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
       <h2 className={cardTitleClass}>Personal Details</h2>
       <p className={cardSubTitleClass}>Update your name, contact information, and identification.</p>
 
-      <ProfilePhotoRow previewURL={p.previewURL} initials={p.initials} onFileChange={p.handleFileChange} />
+      <ProfilePhotoRow previewURL={p.previewURL} initials={p.initials} onFileChange={p.handleFileChange} onUpload={p.handlePhotoUpload} uploadDisabled={p.uploadDisabled} />
 
       <div className={gridClass}>
         {/* Title + First Name */}
@@ -160,21 +161,27 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
           <p className={errorClass}>{errors.nic?.message}</p>
         </div>
 
-        {/* Nearest City (display only) */}
+        {/* Nearest City: editable once an order has been delivered */}
         <div>
           <label className={labelClass}>Nearest City</label>
-          <input
-            type="text"
-            value={p.nearestCity || ''}
-            readOnly
-            tabIndex={-1}
-            className={fieldReadOnly}
-            placeholder="Not selected"
-          />
-          <p className="flex items-center justify-end gap-1.5 text-[11px] md:text-[12px] text-[#4B5563] mt-1.5">
-            <FaCircleExclamation className="shrink-0" />
-            You&apos;ll be able to change the city to another once an order is delivered.
-          </p>
+          {isAvalabaleChange ? (
+            <CityDropdown value={p.nearestCity || ''} onChange={p.handleCityChange} />
+          ) : (
+            <>
+              <input
+                type="text"
+                value={p.nearestCity || ''}
+                readOnly
+                tabIndex={-1}
+                className={fieldReadOnly}
+                placeholder="Not selected"
+              />
+              <p className="flex items-center justify-start gap-1.5 text-[11px] md:text-[12px] text-[#4B5563] mt-1.5">
+                <FaCircleExclamation className="shrink-0" />
+                You&apos;ll be able to change the city to another once an order is delivered.
+              </p>
+            </>
+          )}
         </div>
       </div>
 
