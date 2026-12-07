@@ -20,6 +20,7 @@ export const countryOptions = countries.map((country) => ({
     value: country.dialCode,
     label: country.dialCode,
     countryName: country.name,
+    countryCode: country.code,
 }));
 
 export type PhoneValidationRule = {
@@ -147,9 +148,16 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className={`flex h-10 w-full items-center justify-between rounded-md border border-[#E4E1F5] bg-white px-2 py-2 focus:border-[#FF6B35] focus:outline-none focus:ring-1 focus:ring-[#FF6B35] ${className} ${selectedValue ? "text-black" : "text-gray-500"}`}
+                className={`flex h-10 w-full cursor-pointer items-center justify-between rounded-md border border-[#E4E1F5] bg-white px-2 py-2 focus:border-[#FF6B35] focus:outline-none focus:ring-1 focus:ring-[#FF6B35] ${className} ${selectedValue ? "text-black" : "text-gray-500"}`}
             >
                 <div className="flex min-w-0 flex-1 items-center gap-2">
+                    {selectedOption && (
+                        <img
+                            src={getFlagUrl(selectedOption.countryCode)}
+                            alt={selectedOption.countryName}
+                            className="h-[18px] w-[24px] flex-shrink-0 rounded-sm object-cover"
+                        />
+                    )}
                     <span className="mr-1 whitespace-nowrap text-sm font-medium">
                         {selectedOption ? selectedOption.label : "Code"}
                     </span>
@@ -179,14 +187,15 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
                                 onSelect(option.value);
                                 setIsOpen(false);
                             }}
-                            className={`w-full text-left px-3 py-3 hover:bg-gray-100 flex items-center gap-2 transition-colors ${selectedValue === option.value
+                            className={`w-full cursor-pointer text-left px-3 py-3 hover:bg-gray-100 flex items-center gap-2 transition-colors ${selectedValue === option.value
                                 ? "bg-[#FFF3EB] text-[#E85D24] border-l-4 border-[#FF6B35]"
                                 : "text-gray-900"
                                 }`}
                         >
                             <span className="whitespace-nowrap text-sm font-medium flex flex-row items-center gap-2">
                                 <img
-                                    src={getFlagUrl(option.countryName === "Sri Lanka" ? "LK" : option.countryName === "Vietnam" ? "VN" : option.countryName === "Cambodia" ? "KH" : option.countryName === "Bangladesh" ? "BD" : option.countryName === "India" ? "IN" : option.countryName === "Netherlands" ? "NL" : "" )}
+                                    src={getFlagUrl(option.countryCode)}
+                                    alt={option.countryName}
                                     className="h-[18px] w-[24px] flex-shrink-0 rounded-sm object-cover"
                                     loading="lazy"
                                 />   {option.label}
