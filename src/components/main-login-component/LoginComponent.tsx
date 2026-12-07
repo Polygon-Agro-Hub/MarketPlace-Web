@@ -36,9 +36,13 @@ import { ArrowRight } from "lucide-react";
 
 interface LoginComponentProps {
   onForgotPassword: () => void;
+  onLoginSuccess: () => void;
 }
 
-const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => {
+const LoginComponent: React.FC<LoginComponentProps> = ({
+  onForgotPassword,
+  onLoginSuccess,
+}) => {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -172,6 +176,8 @@ const LoginComponent: React.FC<LoginComponentProps> = ({ onForgotPassword }) => 
           // Wholesale users always go to wholesale home (no exclude list needed)
           router.push("/wholesale/home");
         }
+        // Close the login modal ourselves: pushing the current page changes nothing
+        onLoginSuccess();
       } else {
         setShowSuccessPopup(true);
       }
