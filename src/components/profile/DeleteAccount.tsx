@@ -153,11 +153,11 @@ const DeleteAccount: React.FC<DeleteAccountProps> = ({
 
                 {/* Icon */}
                 <div className="flex flex-col items-center mt-4">
-                    <div className="w-[66px] h-[66px] rounded-full bg-[#FEF2F2] flex items-center justify-center">
-                        <FaTrash className="text-[#E53E3E] text-[22px]" />
+                    <div className="w-[48px] h-[48px] sm:w-[66px] sm:h-[66px] rounded-full bg-[#FEF2F2] flex items-center justify-center">
+                        <FaTrash className="text-[#E53E3E] text-[16px] sm:text-[22px]" />
                     </div>
 
-                    <p className="mt-5 text-[20px] sm:text-[15px] font-[700] text-[#111827]">
+                    <p className="mt-5 text-[15px] sm:text-[15px] font-[700] text-[#111827]">
                         Delete Your Account?
                     </p>
                     <p className="mt-2 text-center text-[13px] text-[#374151] leading-5">

@@ -346,8 +346,8 @@ export default function ExcludeItems() {
       {/* Info cards */}
       <div className="mt-3 grid grid-cols-1 gap-2 md:mt-5 md:grid-cols-2 md:gap-4">
         <div className="flex items-start gap-3 rounded-xl border border-[#D9F5EA] bg-gradient-to-br from-[#F4FDF9] to-white p-3 md:p-4">
-          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#DDF7EC] text-[#10B981]">
-            <FiHeart className="h-4 w-4" />
+          <span className="flex h-6 w-6 md:h-9 md:w-9 flex-shrink-0 items-center justify-center rounded-md md:rounded-lg bg-[#DDF7EC] text-[#10B981]">
+            <FiHeart className="h-3 w-3 md:h-4 md:w-4" />
           </span>
           <div>
             <p
@@ -370,8 +370,8 @@ export default function ExcludeItems() {
         </div>
 
         <div className="flex items-start gap-3 rounded-xl border border-[#FBDDE0] bg-gradient-to-br from-[#FFF6F7] to-white p-3 md:p-4">
-          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#FDE1E4] text-[#EF4444]">
-            <FiSlash className="h-4 w-4" />
+          <span className="flex h-6 w-6 md:h-9 md:w-9 flex-shrink-0 items-center justify-center rounded-md md:rounded-lg bg-[#FDE1E4] text-[#EF4444]">
+            <FiSlash className="h-3 w-3 md:h-4 md:w-4" />
           </span>
           <div>
             <p

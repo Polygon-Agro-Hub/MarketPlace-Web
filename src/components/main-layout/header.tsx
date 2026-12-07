@@ -602,7 +602,7 @@ useEffect(() => {
                     value={localSearchInput}
                     onChange={handleSearchChange}
                     onKeyPress={handleSearchKeyPress}
-                    className="w-full rounded-full border border-[#dedcff] bg-[#f8f7ff] py-2.5 pl-11 pr-10 text-sm text-[#3E206D] placeholder-[#596579] focus:outline-none focus:ring-2 focus:ring-[#dedcff]"
+                    className="w-full rounded-full border border-[#DBDBF8] bg-[#F9F9FF] py-2.5 pl-11 pr-10 text-sm text-[#3E206D] placeholder-[#596579] focus:outline-none focus:ring-2 focus:ring-[#dedcff]"
                   />
                   <FontAwesomeIcon
                     icon={faMagnifyingGlass}
@@ -689,7 +689,7 @@ useEffect(() => {
                 placeholder="Try tomatoes, bananas or broccoli..."
                 value={localSearchInput}
                 onChange={handleSearchChange}
-                className="w-full rounded-full border border-[#dedcff] bg-[#f8f7ff] py-2.5 pl-11 pr-10 text-sm text-[#3E206D] placeholder-[#596579] focus:outline-none focus:ring-2 focus:ring-[#dedcff]"
+                className="w-full rounded-full border border-[#DBDBF8] bg-[#F9F9FF] py-2.5 pl-11 pr-10 text-sm text-[#3E206D] placeholder-[#596579] focus:outline-none focus:ring-2 focus:ring-[#dedcff]"
               />
               <button
                 type="submit"
