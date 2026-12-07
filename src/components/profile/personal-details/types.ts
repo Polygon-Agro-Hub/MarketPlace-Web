@@ -19,8 +19,11 @@ export interface PersonalDetailsViewProps {
   saveDisabled: boolean;
   undoDisabled: boolean;
   passwordSaveDisabled: boolean;
+  uploadDisabled: boolean;
 
   handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handlePhotoUpload: () => void;
+  handleCityChange: (city: string) => void;
   handleSaveClick: (e: React.MouseEvent) => void;
   handlePasswordSaveClick: (e: React.MouseEvent) => void;
   handleCancel: () => void;
