@@ -16,7 +16,8 @@ interface AuthGuardProps {
 export default function AuthGuard({ 
   children, 
   requireAuth = true,
-  redirectTo = '/signin' 
+  // '/signin' page no longer exists (login is a modal) — send users to the landing page
+  redirectTo = '/'
 }: AuthGuardProps) {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
@@ -68,7 +69,7 @@ export default function AuthGuard({
   if (requireAuth && !isValidlyAuthenticated) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#ff7900]"></div>
       </div>
     );
   }

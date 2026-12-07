@@ -1,19 +1,20 @@
 // utils/schedule.ts
 export const dayOptions = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
+export const MAX_RECURRING_WEEKS = 4; // 28 days
+
 // TEMPORARY: Management can only deliver orders from 12 Dec 2026.
 // Blocking date only. Must match TEMP_MIN_DELIVERY_DATE in the backend.
 export const TEMP_MIN_DELIVERY_DATE = "2026-12-12";
 
-export const MAX_RECURRING_WEEKS = 12; // 84 days (was 4)
-
-// Weeks offered in the "Valid Period" dropdown
-export const VALID_PERIOD_WEEKS = [2, 3, 4, 12];
-
-export const validPeriodOptions = VALID_PERIOD_WEEKS.map((week) => {
-  const padded = String(week).padStart(2, "0");
-  return { value: padded, label: `${padded} weeks` };
-});
+export const validPeriodOptions = Array.from(
+  { length: MAX_RECURRING_WEEKS - 1 },
+  (_, i) => {
+    const week = i + 2;
+    const padded = String(week).padStart(2, "0");
+    return { value: padded, label: `${padded} weeks` };
+  },
+);
 
 export const dayNameToIndex: Record<string, number> = {
   Su: 0, Mo: 1, Tu: 2, We: 3, Th: 4, Fr: 5, Sa: 6,
@@ -34,7 +35,7 @@ export const TITLE_OPTIONS = [
 
 export const BUILDING_TYPE_OPTIONS = [
   { value: "Apartment", label: "Apartment" },
-  { value: "House", label: "House" },
+  { value: "House", label: "House or Industrial Building" },
 ];
 
 export const parseDateStr = (dateStr: string): Date => {

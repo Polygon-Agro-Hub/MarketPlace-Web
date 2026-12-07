@@ -1,14 +1,25 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
-import { Plus, Minus, Trash, ShoppingCart, X, ChevronLeft, ChevronRight, Trophy } from "lucide-react";
-import TopNavigation from "@/components/top-navigation/TopNavigation";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import {
+  Plus,
+  Minus,
+  Trash,
+  ShoppingCart,
+  X,
+  ArrowRight,
+  Award,
+  BadgeCheck,
+} from "lucide-react";
+import CartStepper from "@/components/top-navigation/CartStepper";
 import {
   getUserCart,
   updateCartProductQuantity,
   removeCartProduct,
   removeCartPackage,
   bulkRemoveCartProducts,
+
 } from "@/services/cart-service";
+import { addPackageQty, decrementPackageQty } from "@/services/product-service";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
 import { useDispatch } from "react-redux";
@@ -21,8 +32,8 @@ import {
 } from "@/store/slices/cartItemsSlice";
 import { useRouter } from "next/navigation";
 import empty from "../../../public/empty.jpg";
-import pickup from "../../../public/IP.png";
-import delivery from "../../../public/HMI.png";
+import pickupBox from "../../../public/HMI.png";
+import deliveryStore from "../../../public/IP.png";
 import summary from "../../../public/summary.png";
 import Image from "next/image";
 import { updateCartInfo } from "@/store/slices/authSlice";
@@ -53,6 +64,7 @@ interface SeasonalNotice {
 
 interface CartPackage {
   id: number;
+  packageId?: number; 
   cartItemId: number;
   packageName: string;
   totalItems: number;
@@ -109,7 +121,65 @@ const PackageItemInfo = ({
 }) => {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const [mobileTooltipPosition, setMobileTooltipPosition] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    triggerTop: number;
+    triggerBottom: number;
+  } | null>(null);
   const list = item.marketplaceItems ?? [];
+
+  const handleMobileToggle = () => {
+    if (!isMobile) return;
+    if (open) {
+      setOpen(false);
+      return;
+    }
+
+    const triggerRect = triggerRef.current?.getBoundingClientRect();
+    if (!triggerRect) return;
+
+    const width = Math.min(260, window.innerWidth - 24);
+    const left = Math.min(
+      Math.max(12, triggerRect.left + triggerRect.width / 2 - width / 2),
+      window.innerWidth - width - 12,
+    );
+
+    setMobileTooltipPosition({
+      left,
+      top: triggerRect.bottom + 8,
+      width,
+      triggerTop: triggerRect.top,
+      triggerBottom: triggerRect.bottom,
+    });
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open || !isMobile || !mobileTooltipPosition || !tooltipRef.current) {
+      return;
+    }
+
+    const tooltipHeight = tooltipRef.current.getBoundingClientRect().height;
+    const topBelow = mobileTooltipPosition.triggerBottom + 8;
+    const top =
+      topBelow + tooltipHeight <= window.innerHeight - 12
+        ? topBelow
+        : Math.max(12, mobileTooltipPosition.triggerTop - tooltipHeight - 8);
+
+    if (top !== mobileTooltipPosition.top) {
+      setMobileTooltipPosition((current) =>
+        current ? { ...current, top } : current,
+      );
+    }
+  }, [
+    open,
+    isMobile,
+    mobileTooltipPosition,
+  ]);
 
   // Close on outside tap (mobile)
   useEffect(() => {
@@ -136,37 +206,48 @@ const PackageItemInfo = ({
       onMouseEnter={() => !isMobile && setOpen(true)}
       onMouseLeave={() => !isMobile && setOpen(false)}
     >
+      {/* Black "!" icon */}
       <button
         type="button"
-        onClick={() => isMobile && setOpen((o) => !o)}
+        ref={triggerRef}
+        onClick={handleMobileToggle}
         onFocus={() => !isMobile && setOpen(true)}
         onBlur={() => !isMobile && setOpen(false)}
         aria-label={`What is included in ${item.name}`}
-        className="text-[#626D76] hover:text-[#3E206D] cursor-pointer"
+        className="flex h-[18px] w-[18px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#1B1D21] text-[11px] font-bold leading-none text-white"
       >
-        <FaInfoCircle className="w-4 h-4" />
+        !
       </button>
 
       {open && (
-        // pl-3 / pt-2 (not margin) keeps the hover area continuous
-        // between the icon and the card, so it doesn't flicker closed.
+        // pt-2 (not margin) keeps the hover area continuous between the
+        // icon and the card, so it doesn't flicker closed.
         <div
-          className={`absolute z-50 ${isMobile
-              ? "right-0 top-full pt-2"
-              : "left-full top-1/2 -translate-y-1/2 pl-3"
+          className={`z-50 ${isMobile ? "fixed" : "absolute left-1/2 top-full -translate-x-1/2 pt-2"
             }`}
+          style={
+            isMobile && mobileTooltipPosition
+              ? {
+                  left: mobileTooltipPosition.left,
+                  top: mobileTooltipPosition.top,
+                  width: mobileTooltipPosition.width,
+                  maxHeight: "calc(100dvh - 24px)",
+                  overflowY: "auto",
+                }
+              : undefined
+          }
         >
-          <div className="relative w-[260px] bg-white rounded-xl shadow-lg border border-[#EEEEEE] p-3">
-            {!isMobile && (
-              <span className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rotate-45 bg-white border-l border-b border-[#EEEEEE]" />
-            )}
-
-            <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#F0F0F0]">
+          <div
+            ref={tooltipRef}
+            className="relative w-full rounded-2xl border border-[#ECEAF5] bg-white p-3.5 shadow-[0_10px_30px_rgba(30,20,70,0.12)] md:w-[260px]"
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-2 border-b border-[#F0EEF7] pb-2.5">
               <div className="flex items-start gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#E6F7EA] text-[#4CAF50] flex items-center justify-center text-[10px] flex-shrink-0 mt-0.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E6F7F0] text-[10px] text-[#12806A]">
                   ✓
                 </span>
-                <p className="text-[12px] font-semibold text-[#001535] leading-tight">
+                <p className="text-[12px] font-semibold leading-tight text-[#1B1D21]">
                   What are included in {item.name}?
                 </p>
               </div>
@@ -174,22 +255,24 @@ const PackageItemInfo = ({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close"
-                className="text-[#626D76] hover:text-black cursor-pointer flex-shrink-0"
+                className="shrink-0 cursor-pointer rounded-full bg-[#F1F2F4] p-0.5 text-[#626D76] hover:text-black"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="h-3 w-3" />
               </button>
             </div>
 
-            <p className="text-[11px] text-[#626D76] mt-2 leading-snug">
+            {/* Description */}
+            <p className="mt-2.5 text-[11px] leading-snug text-[#626D76]">
               We include {item.quantity} of these products from time to time,
               depending on the season.
             </p>
 
-            <div className="flex flex-wrap gap-1.5 mt-2">
+            {/* Chips */}
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
               {list.map((m) => (
                 <span
                   key={m.id}
-                  className="px-2.5 py-1 rounded-full bg-[#E6F7EA] text-[#2E7D32] text-[11px]"
+                  className="rounded-full bg-[#E6F7F0] px-3 py-1 text-[11px] font-medium text-[#12806A]"
                 >
                   {m.name}
                 </span>
@@ -249,7 +332,28 @@ const Page: React.FC = () => {
   const buyerType = useSelector(
     (state: RootState) => state.auth.user?.buyerType,
   );
+
+  const [updatingPkgId, setUpdatingPkgId] = useState<number | null>(null);
+
+  const getPkgKey = (p: any) => p.packageId ?? p.id;
+
+  const groupedPackages = useMemo(() => {
+    const map = new Map<number, CartPackage>();
+    (cartData.packages || []).forEach((p: CartPackage) => {
+      const key = getPkgKey(p);
+      const existing = map.get(key);
+      if (existing) {
+        map.set(key, { ...existing, quantity: existing.quantity + (p.quantity || 1) });
+      } else {
+        map.set(key, { ...p, quantity: p.quantity || 1 });
+      }
+    });
+    return Array.from(map.values());
+  }, [cartData.packages]);
+
+
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [successDescription, setSuccessDescription] = useState("");
   const [successPopupKey, setSuccessPopupKey] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
   const dispatch = useDispatch();
@@ -329,6 +433,8 @@ const Page: React.FC = () => {
     setUnitSelection((prev) => buildUnitSelection(mergedAdditionalItems, prev));
     return mergedAdditionalItems;
   };
+
+
 
   const syncCartInfoSummary = async (
     packages: CartPackage[],
@@ -628,6 +734,56 @@ const Page: React.FC = () => {
     return `${formattedInteger}.${decimalPart}`;
   };
 
+
+  const pad2 = (n: number) => String(n).padStart(2, "0");
+
+  // min / max in the CURRENTLY SELECTED unit (same math your handler uses)
+  const getLimits = (item: CartItem) => {
+    const unit = unitSelection[item.id] || (item.unit.toLowerCase() as "kg" | "g");
+    const factor = unit === "g" ? 1000 : 1;
+    const min = parseFloat(((item.startValue || 1) * factor).toFixed(3));
+    const max =
+      item.maxQuantity !== undefined && item.maxQuantity !== null
+        ? parseFloat((item.maxQuantity * factor).toFixed(3))
+        : null;
+    return { unit, min, max };
+  };
+
+  const sectionHeader = (title: string, count: number, label: string, amount: number) => (
+    <div className="flex items-end justify-between mb-4">
+      <div className="flex items-center gap-3">
+        <h2 className="text-[22px] font-semibold text-[#1B1D21]">{title}</h2>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F4F2FA] text-[13px] font-semibold text-[#1B1D21]">
+          {pad2(count)}
+        </span>
+      </div>
+      <div className="text-right">
+        <p className="text-[11px] font-medium uppercase tracking-wider text-[#8A91A0]">{label}</p>
+        <p className="text-[18px] font-bold text-[#1B1D21]">Rs. {formatPrice(amount)}</p>
+      </div>
+    </div>
+  );
+
+  // Put this at the top level of the file, outside Page (e.g. above PackageItemInfo)
+  const TrashBtn: React.FC<{
+    onClick: () => void;
+    disabled?: boolean;
+    title: string;
+    className?: string;
+  }> = ({ onClick, disabled, title, className = "" }) => (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      className={`shrink-0 cursor-pointer p-1.5 text-[#FF3B5C] transition-transform hover:scale-110 disabled:cursor-not-allowed disabled:opacity-50 md:p-2 ${className}`}
+    >
+      <Trash size={18} fill="currentColor" strokeWidth={2} />
+    </button>
+  );
+
+
+
   const handleUnitChange = (itemId: number, newUnit: "kg" | "g") => {
     let currentItem: CartItem | null = null;
     for (const itemGroup of cartData.additionalItems) {
@@ -779,6 +935,7 @@ const Page: React.FC = () => {
       const updatedCartData = await getUserCart(token);
       applyCartRefresh(updatedCartData, pendingUpdates);
 
+      setSuccessDescription("Product removed successfully.");
       setSuccessPopupKey((prev) => prev + 1);
       setShowSuccessPopup(true);
     } catch (error: any) {
@@ -815,6 +972,10 @@ const Page: React.FC = () => {
         unitSelection,
         updatedCartData.cart?.creditBalance ?? authCart.creditBalance,
       );
+
+      setSuccessDescription("Package Removed Successfully.");
+      setSuccessPopupKey((prev) => prev + 1);
+      setShowSuccessPopup(true);
     } catch (error: any) {
       console.error("Error removing package:", error);
       alert("Failed to remove package. Please try again.");
@@ -824,6 +985,45 @@ const Page: React.FC = () => {
         newSet.delete(itemKey);
         return newSet;
       });
+    }
+  };
+
+  const reloadAfterPackageQtyChange = async () => {
+    const updatedCartData = await getUserCart(token);
+    const merged = applyCartRefresh(updatedCartData, pendingUpdates);
+    await syncCartInfoSummary(
+      updatedCartData.packages,
+      merged,
+      unitSelection,
+      updatedCartData.cart?.creditBalance ?? authCart.creditBalance,
+    );
+  };
+
+  const handleIncreasePackage = async (pkg: CartPackage) => {
+    if (!token || updatingPkgId !== null) return;
+    try {
+      setUpdatingPkgId(getPkgKey(pkg));
+      await addPackageQty(getPkgKey(pkg), token, 1);
+      await reloadAfterPackageQtyChange();
+    } catch (error: any) {
+      console.error("Error increasing package quantity:", error);
+      alert(error.message || "Failed to update quantity. Please try again.");
+    } finally {
+      setUpdatingPkgId(null);
+    }
+  };
+
+  const handleDecreasePackage = async (pkg: CartPackage) => {
+    if (!token || updatingPkgId !== null || pkg.quantity <= 1) return;
+    try {
+      setUpdatingPkgId(getPkgKey(pkg));
+      await decrementPackageQty(getPkgKey(pkg), token);
+      await reloadAfterPackageQtyChange();
+    } catch (error: any) {
+      console.error("Error decreasing package quantity:", error);
+      alert(error.message || "Failed to update quantity. Please try again.");
+    } finally {
+      setUpdatingPkgId(null);
     }
   };
 
@@ -913,6 +1113,9 @@ const Page: React.FC = () => {
 
       setSelectedProducts(new Set());
       setSelectAll(false);
+      setSuccessDescription("Products Removed Successfully.");
+      setSuccessPopupKey((prev) => prev + 1);
+      setShowSuccessPopup(true);
     } catch (error: any) {
       console.error("Error bulk deleting products:", error);
       alert(error.message || "Failed to remove selected items. Please try again.");
@@ -951,6 +1154,7 @@ const Page: React.FC = () => {
         console.error("Error fetching cart info:", cartError);
       }
 
+      setSuccessDescription("Package Removed Successfully.");
       setSuccessPopupKey((prev) => prev + 1);
       setShowSuccessPopup(true);
     } catch (error: any) {
@@ -1197,449 +1401,319 @@ const Page: React.FC = () => {
     </div>
   );
   // Mobile Product Card Component
-  const MobileProductCard: React.FC<{
-    item: CartItem;
-    selectedUnit: string;
-    isRemoving: boolean;
-    isSelected: boolean;
-    tooltipStates: Record<number, "min" | "max" | boolean>;
-    unitSelection: Record<number, "kg" | "g">;
-    onSelect: () => void;
-    onUnitChange: (unit: "kg" | "g") => void;
-    onQuantityChange: (delta: number) => void;
-    onRemove: () => void;
-    formatPrice: (price: number) => string;
-    getDisplayPrice: (item: CartItem) => number;
-    getDisplayDiscount: (item: CartItem) => number;
-  }> = ({
-    item,
-    selectedUnit,
-    isRemoving,
-    isSelected,
-    tooltipStates,
-    unitSelection,
-    onSelect,
-    onUnitChange,
-    onQuantityChange,
-    onRemove,
-    formatPrice,
-    getDisplayPrice,
-    getDisplayDiscount,
-  }) => {
+  const renderProductCard = (item: CartItem) => {
+    const { unit, min, max } = getLimits(item);
+    const isRemoving = removingItems.has(`product-${item.id}`);
+    const isSelected = selectedProducts.has(item.id);
+    const unavailable = item.isEnable === 0;
+    const atMin = item.quantity <= min; // visual only, click still shows your "min" tooltip
+    const finalPrice = getDisplayPrice(item) - getDisplayDiscount(item);
+
+    // ---------- UNAVAILABLE ----------
+    if (unavailable) {
       return (
-        <div className={`bg-white rounded-lg border border-gray-200 p-4 mb-3 ${isSelected ? 'bg-blue-50 border-blue-300' : ''}`}>
-          {/* Top Row - Checkbox, Image, Name, and Delete Button - Vertically Centered */}
-          <div className="flex items-center gap-3 mb-4">
-            {/* Checkbox - Vertically Centered */}
-            <input
-              type="checkbox"
-              className="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer flex-shrink-0"
-              checked={isSelected}
-              onChange={onSelect}
-              disabled={isRemoving}
+        <div
+          key={item.id}
+          className={`rounded-2xl border border-dashed border-[#F5A3AE] bg-[#FFF4F5] p-4 md:flex md:items-center md:gap-6 md:px-5 ${isRemoving ? "opacity-50" : ""
+            }`}
+        >
+          <div className="flex items-start gap-3 md:min-w-0 md:flex-1 md:items-center md:gap-4">
+            <img
+              src={item.image}
+              alt={item.name}
+              className="h-14 w-14 shrink-0 object-contain opacity-40"
+              onError={(e) => (e.currentTarget.src = "/placeholder-image.jpg")}
             />
-
-            {/* Product Image */}
-            <div className="w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden bg-gray-50">
-              <img
-                src={item.image}
-                alt={item.name}
-                className="w-full h-full object-contain"
-                onError={(e) => {
-                  e.currentTarget.src = "/placeholder-image.jpg";
-                }}
-              />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-semibold text-[#1B1D21]/30">{item.name}</p>
+              <p className="text-[12px] font-medium text-[#D32F2F] md:text-[13px]">
+                This item is currently unavailable.
+              </p>
             </div>
-
-            {/* Product Name and Unit Buttons Container */}
-            <div className="flex-1 min-w-0">
-              <h3 className="font-medium text-gray-900 text-sm mb-2 line-clamp-2">
-                {item.name}
-              </h3>
-
-              {/* Unit Buttons */}
-              <div className="flex gap-2">
-                {(["kg", "g"] as const).map((unit) => (
-                  <button
-                    key={unit}
-                    onClick={() => onUnitChange(unit)}
-                    disabled={isRemoving}
-                    className={`px-3 py-1 text-xs rounded-md border transition-colors cursor-pointer ${selectedUnit === unit
-                      ? "bg-purple-100 text-purple-700 border-purple-300 font-medium"
-                      : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
-                      } disabled:opacity-50`}
-                  >
-                    {unit}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Delete Button - Vertically Centered */}
-            <button
-              onClick={onRemove}
+            <TrashBtn
+              className="md:hidden"
+              onClick={() => handleRemoveProduct(item.id)}
               disabled={isRemoving}
-              className="text-red-500 hover:text-red-700 p-2 flex-shrink-0 disabled:opacity-50 transition-colors"
-              title={isRemoving ? "Removing..." : "Remove item"}
-            >
-              <Trash size={20} fill="red" strokeWidth={2} />
-            </button>
+              title="Remove item"
+            />
           </div>
 
-          {/* Quantity Controls */}
-          <div className="flex items-center justify-between mb-4 pt-2 border-t border-gray-100">
-            <span className="text-sm text-gray-600">Quantity</span>
-            <div className="relative flex items-center gap-3 border border-gray-300 rounded-lg px-3 py-2 bg-white">
+          <div className="pointer-events-none mt-3 flex items-center justify-between gap-3 opacity-40 md:mt-0 md:justify-end md:gap-6">
+            <div className="flex items-center gap-2 md:gap-6">
+              <div className="flex rounded-full bg-[#E3E5EA] p-1">
+                {(["kg", "g"] as const).map((u) => (
+                  <span key={u} className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#8A91A0] md:px-3.5 md:text-[12px]">
+                    {u}
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 rounded-full bg-[#E3E5EA] p-1 md:gap-3">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#C9CCD3] text-white md:h-7 md:w-7"><Minus size={12} /></span>
+                <span className="min-w-[48px] text-center text-[12px] font-semibold md:min-w-[56px] md:text-sm">
+                  {parseFloat(item.quantity.toFixed(3))} {unit}
+                </span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#C9CCD3] text-white md:h-7 md:w-7"><Plus size={12} /></span>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#8A91A0]">Final price</p>
+              <p className="text-[14px] font-bold md:text-[18px]">Rs. {formatPrice(finalPrice)}</p>
+            </div>
+          </div>
+
+          <TrashBtn
+            className="hidden md:inline-flex"
+            onClick={() => handleRemoveProduct(item.id)}
+            disabled={isRemoving}
+            title="Remove item"
+          />
+        </div>
+      );
+    }
+
+    // ---------- NORMAL ----------
+    return (
+      <div
+        key={item.id}
+        className={`rounded-2xl border bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] md:flex md:items-center md:gap-6 md:px-5 ${isSelected ? "border-[#9E8FB5]" : "border-[#ECEAF5]"
+          } ${isRemoving ? "opacity-50" : ""}`}
+      >
+        {/* image + name + price (+ trash on mobile) */}
+        <div className="flex items-start gap-3 md:min-w-0 md:flex-1 md:items-center md:gap-4">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 accent-[#1B1D21] md:mt-0"
+            checked={isSelected}
+            onChange={() => handleSelectProduct(item.id)}
+            disabled={isRemoving}
+          />
+          <img
+            src={item.image}
+            alt={item.name}
+            className="h-14 w-14 shrink-0 rounded-xl object-contain"
+            onError={(e) => (e.currentTarget.src = "/placeholder-image.jpg")}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold text-[#1B1D21]">{item.name}</p>
+            <p className="text-[12px] md:text-[13px]">
+              <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(item.normalPrice)}</span>{" "}
+              <span className="text-[#8A91A0]">/ per kg</span>
+            </p>
+          </div>
+          <TrashBtn
+            className="md:hidden"
+            onClick={() => handleRemoveProduct(item.id)}
+            disabled={isRemoving}
+            title={isRemoving ? "Removing..." : "Remove item"}
+          />
+        </div>
+
+        {/* divider – mobile only */}
+        <div className="my-3 border-t border-[#F0EEF7] md:hidden" />
+
+        {/* unit + quantity + final price */}
+        <div className="flex items-center justify-between gap-3 md:justify-end md:gap-6">
+          <div className="flex items-center gap-2 md:gap-6">
+            {/* unit toggle */}
+            <div className="flex rounded-full bg-[#F1F2F4] p-1">
+              {(["kg", "g"] as const).map((u) => (
+                <button
+                  key={u}
+                  onClick={() => handleUnitChange(item.id, u)}
+                  disabled={isRemoving}
+                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed md:px-3.5 md:text-[12px] ${unit === u ? "bg-[#1B1D21] text-white" : "text-[#8A91A0] hover:text-[#1B1D21]"
+                    }`}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+
+            {/* quantity stepper + tooltips */}
+            <div className="relative flex items-center gap-2 rounded-full bg-[#F1F2F4] p-1 md:gap-3">
               <button
-                onClick={() => onQuantityChange(-1)}
+                onClick={() => handleProductQuantityChange(item.id, -1)}
                 disabled={isRemoving}
-                className="hover:bg-gray-100 p-1 rounded-full disabled:opacity-50 transition-colors"
+                className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-white disabled:cursor-not-allowed md:h-7 md:w-7 ${atMin ? "bg-[#D5D8DE]" : "bg-[#1B1D21]"
+                  }`}
               >
-                <Minus size={16} />
+                <Minus size={12} />
+              </button>
+
+              <span className="min-w-[48px] text-center text-[12px] font-semibold text-[#1B1D21] md:min-w-[56px] md:text-sm">
+                {parseFloat(item.quantity.toFixed(3))} {unit}
+              </span>
+
+              <button
+                onClick={() => handleProductQuantityChange(item.id, 1)}
+                disabled={isRemoving}
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-[#1B1D21] text-white disabled:cursor-not-allowed md:h-7 md:w-7"
+              >
+                <Plus size={12} />
               </button>
 
               {tooltipStates[item.id] && (
-                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 z-10 whitespace-nowrap">
-                  <div className="bg-[#191D28] text-white text-xs px-2 py-1 rounded shadow-lg">
-                    {tooltipStates[item.id] === "min"
-                      ? `Minimum quantity is ${(() => {
-                        const selectedUnit = unitSelection[item.id] || item.unit;
-                        return selectedUnit === "g"
-                          ? parseFloat((item.startValue * 1000).toFixed(3))
-                          : item.startValue || 1;
-                      })()
-                      } ${unitSelection[item.id] || item.unit}`
-                      : `Maximum quantity is ${(() => {
-                        const selectedUnit = unitSelection[item.id] || item.unit;
-                        const maxValueInKg = item.maxQuantity;
-                        if (!maxValueInKg) return "∞";
-                        return selectedUnit === "g"
-                          ? parseFloat((maxValueInKg * 1000).toFixed(3))
-                          : maxValueInKg;
-                      })()
-                      } ${unitSelection[item.id] || item.unit}`
-                    }
-                  </div>
+                <div className="absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#191D28] px-3 py-2 text-xs text-white shadow-lg">
+                  {tooltipStates[item.id] === "min"
+                    ? `Minimum quantity is ${min} ${unit}`
+                    : `Maximum quantity is ${max ?? "∞"} ${unit}`}
                 </div>
               )}
-
-              <span className="text-sm font-medium w-16 text-center">
-                {parseFloat(item.quantity.toFixed(3))}
-              </span>
-
-              <button
-                onClick={() => onQuantityChange(1)}
-                disabled={isRemoving}
-                className="hover:bg-gray-100 p-1 rounded-full disabled:opacity-50 transition-colors"
-              >
-                <Plus size={16} />
-              </button>
             </div>
           </div>
 
-          {/* Price Information Grid */}
-          <div className="space-y-2 pt-2 border-t border-gray-100">
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-600">Price</span>
-              <span className="font-medium">Rs. {formatPrice(getDisplayPrice(item))}</span>
-            </div>
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-600">Discount</span>
-              <span className="font-medium text-[#3E206D]">Rs. {formatPrice(getDisplayDiscount(item))}</span>
-            </div>
-            <div className="flex justify-between items-center text-base font-bold pt-1">
-              <span>Final Price</span>
-              <span className="text-[#3E206D]">
-                Rs. {formatPrice(getDisplayPrice(item) - getDisplayDiscount(item))}
-              </span>
-            </div>
+          {/* final price */}
+          <div className="text-right md:min-w-[96px]">
+            <p className="text-[10px] font-medium uppercase tracking-wider text-[#8A91A0]">Final price</p>
+            <p className="whitespace-nowrap text-[14px] font-bold text-[#1B1D21] md:text-[18px]">
+              Rs. {formatPrice(finalPrice)}
+            </p>
           </div>
         </div>
-      );
-    };
 
-  // Horizontal Scroll Component with Indicators
-  const HorizontalScrollWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
-    const [showLeftArrow, setShowLeftArrow] = useState(false);
-    const [showRightArrow, setShowRightArrow] = useState(false);
-
-    const checkScroll = () => {
-      const container = scrollContainerRef.current;
-      if (container) {
-        setShowLeftArrow(container.scrollLeft > 0);
-        setShowRightArrow(
-          container.scrollLeft < container.scrollWidth - container.clientWidth - 10
-        );
-      }
-    };
-
-    useEffect(() => {
-      const container = scrollContainerRef.current;
-      if (container) {
-        checkScroll();
-        container.addEventListener('scroll', checkScroll);
-        window.addEventListener('resize', checkScroll);
-
-        return () => {
-          container.removeEventListener('scroll', checkScroll);
-          window.removeEventListener('resize', checkScroll);
-        };
-      }
-    }, []);
-
-    const scroll = (direction: 'left' | 'right') => {
-      const container = scrollContainerRef.current;
-      if (container) {
-        const scrollAmount = direction === 'left' ? -300 : 300;
-        container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-      }
-    };
-
+        <TrashBtn
+          className="hidden md:inline-flex"
+          onClick={() => handleRemoveProduct(item.id)}
+          disabled={isRemoving}
+          title={isRemoving ? "Removing..." : "Remove item"}
+        />
+      </div>
+    );
+  };
+  const renderUnavailablePackage = (pkg: CartPackage) => {
+    const isRemoving = removingItems.has(`package-${pkg.id}`);
     return (
-      <div className="relative">
-        {showLeftArrow && (
-          <button
-            onClick={() => scroll('left')}
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 backdrop-blur-sm rounded-full p-2 shadow-lg border border-gray-200 hover:bg-gray-50 transition-all cursor-pointer"
-            aria-label="Scroll left"
-          >
-            <ChevronLeft size={20} className="text-[#3E206D]" />
-          </button>
-        )}
-
-        {showRightArrow && (
-          <button
-            onClick={() => scroll('right')}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 backdrop-blur-sm rounded-full p-2 shadow-lg border border-gray-200 hover:bg-gray-50 transition-all cursor-pointer"
-            aria-label="Scroll right"
-          >
-            <ChevronRight size={20} className="text-[#3E206D]" />
-          </button>
-        )}
-
-        <div
-          ref={scrollContainerRef}
-          className="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
-          style={{
-            scrollbarWidth: 'thin',
-            WebkitOverflowScrolling: 'touch',
-          }}
-        >
-          <div className="md:hidden text-center text-xs text-gray-400 mb-2 animate-pulse">
-            ← Swipe to see more →
+      <div
+        key={pkg.id}
+        className={`flex items-center justify-between gap-3 rounded-2xl border border-dashed border-[#F5A3AE] bg-[#FFF4F5] p-4 md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
+          }`}
+      >
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-semibold text-[#1B1D21]/30 md:text-[18px]">{pkg.packageName}</p>
+          <p className="text-[12px] font-medium text-[#D32F2F] md:text-[13px]">This item is currently unavailable.</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 md:gap-4">
+          <div className="text-right opacity-40">
+            <p className="text-[10px] text-[#8A91A0] md:text-[11px]">
+              Rs. {formatPrice(pkg.price)} x {pkg.quantity}
+            </p>
+            <p className="text-[14px] font-bold md:text-[18px]">Rs. {formatPrice(pkg.price * pkg.quantity)}</p>
           </div>
-          {children}
+          <TrashBtn
+            onClick={() => handleRemoveInvalidPackage(getPkgKey(pkg))}
+            disabled={isRemoving}
+            title={isRemoving ? "Removing..." : "Remove package"}
+          />
         </div>
       </div>
     );
   };
 
-  // Desktop Table Component
-  const TableDesktop = ({ itemGroup }: { itemGroup: AdditionalItems }) => (
-    <div className="bg-white rounded-xl border border-[#CFCFCF] overflow-hidden">
-      <div className="overflow-x-auto">
-        <div className="min-w-[800px]">
-          <table className="w-full">
-            <thead className="border-b border-gray-200 font-bold">
-              <tr>
-                <th className="p-4 text-left w-12">
-                  <input
-                    type="checkbox"
-                    className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
-                    checked={selectAll}
-                    onChange={handleSelectAll}
-                  />
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  ITEM
-                </th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  UNIT
-                </th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  QUANTITY
-                </th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  PRICE
-                </th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  DISCOUNT
-                </th>
-                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  FINAL PRICE
-                </th>
-                <th className="px-4 py-3 text-center w-12"></th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-100">
-              {itemGroup.Items.map((item) => {
-                const selectedUnit = unitSelection[item.id] || item.unit;
-                const isRemoving = removingItems.has(`product-${item.id}`);
-                const isSelected = selectedProducts.has(item.id);
+  const renderPackageCard = (pkg: CartPackage) => {
+    if (pkg.status === "Disabled") return renderUnavailablePackage(pkg);
+    const isRemoving = removingItems.has(`package-${pkg.id}`);
 
-                return (
-                  <tr
-                    key={item.id}
-                    className={`hover:bg-gray-50 transition-colors ${isRemoving ? "opacity-50" : ""} ${isSelected ? "bg-blue-50" : ""}`}
-                  >
-                    <td className="p-4 align-middle">
-                      <input
-                        type="checkbox"
-                        className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer disabled:cursor-not-allowed"
-                        checked={isSelected}
-                        onChange={() => handleSelectProduct(item.id)}
-                        disabled={isRemoving}
-                      />
-                    </td>
-                    <td className="px-4 py-4 align-middle">
-                      <div className="flex items-center gap-3">
-                        <div className="w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden">
-                          <img
-                            src={item.image}
-                            alt={item.name}
-                            className="w-full h-full object-contain"
-                            onError={(e) => {
-                              e.currentTarget.src = "/placeholder-image.jpg";
-                            }}
-                          />
-                        </div>
-                        <span className="text-sm font-medium text-gray-900">
-                          {item.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 align-middle">
-                      <div className="flex gap-1 justify-center">
-                        {(["kg", "g"] as const).map((unit) => (
-                          <button
-                            key={unit}
-                            onClick={() => handleUnitChange(item.id, unit)}
-                            disabled={isRemoving}
-                            className={`px-3 py-1 text-sm rounded-md border transition-colors cursor-pointer ${selectedUnit === unit
-                              ? "bg-purple-100 text-purple-700 border-purple-300 font-medium"
-                              : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
-                              } disabled:opacity-50 disabled:cursor-not-allowed`}
-                          >
-                            {unit}
-                          </button>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 align-middle">
-                      <div className="relative flex items-center gap-2 border border-gray-300 rounded-lg px-3 py-2 w-32 mx-auto bg-white">
+    return (
+      <div
+        key={pkg.id}
+        className={`rounded-2xl border border-[#E6E3F5] bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
+          }`}
+      >
+        {/* name | (qty stepper) | price | trash */}
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold text-[#1B1D21] md:text-[18px]">{pkg.packageName}</p>
+            <p className="text-[11px] md:text-[13px]">
+              <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(pkg.price)}</span>{" "}
+              <span className="text-[#8A91A0]">/ per package</span>
+            </p>
+          </div>
 
-                        {/* Minus button with MIN tooltip */}
-                        <div className="relative">
-                          <button
-                            onClick={() => handleProductQuantityChange(item.id, -1)}
-                            disabled={isRemoving}
-                            className="hover:bg-gray-100 p-1 rounded-full flex items-center justify-center disabled:opacity-50 transition-colors cursor-pointer disabled:cursor-not-allowed"
-                          >
-                            <Minus size={14} />
-                          </button>
+          {/* PACKAGE QTY STEPPER: the design has one here, but your page has no handler for
+            changing package quantity yet. When you add it, put the same pill used for
+            products here (bg-[#F1F2F4] rounded-full p-1, − qty +). */}
 
-                          {tooltipStates[item.id] === "min" && (
-                            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 z-10">
-                              <div className="bg-[#191D28] text-white text-xs px-3 py-2 rounded-lg shadow-lg whitespace-nowrap">
-                                Minimum quantity is{" "}
-                                {(() => {
-                                  const selectedUnit = unitSelection[item.id] || item.unit;
-                                  const displayValue = selectedUnit === "g"
-                                    ? parseFloat((item.startValue * 1000).toFixed(3))
-                                    : item.startValue || 1;
-                                  return displayValue;
-                                })()}{" "}
-                                {unitSelection[item.id] || item.unit}
-                                <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-red-600"></div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
+          <div className="flex shrink-0 items-center gap-2 rounded-full bg-[#F1F2F4] p-1 md:gap-3">
+            <button
+              type="button"
+              onClick={() => handleDecreasePackage(pkg)}
+              disabled={pkg.quantity <= 1 || updatingPkgId !== null || isRemoving}
+              aria-label="Decrease package quantity"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || updatingPkgId !== null
+                ? "cursor-not-allowed bg-[#D5D8DE]"
+                : "cursor-pointer bg-[#1B1D21]"
+                }`}
+            >
+              <Minus size={12} />
+            </button>
 
-                        <span className="text-sm font-medium flex-1 text-center">
-                          {parseFloat(item.quantity.toFixed(3))}
-                        </span>
+            <span className="min-w-[24px] text-center text-[12px] font-semibold text-[#1B1D21] md:text-sm">
+              {pkg.quantity}
+            </span>
 
-                        {/* Plus button with MAX tooltip */}
-                        <div className="relative">
-                          <button
-                            onClick={() => handleProductQuantityChange(item.id, 1)}
-                            disabled={isRemoving}
-                            className="hover:bg-gray-100 p-1 rounded-full flex items-center justify-center disabled:opacity-50 transition-colors cursor-pointer disabled:cursor-not-allowed"
-                          >
-                            <Plus size={14} />
-                          </button>
+            <button
+              type="button"
+              onClick={() => handleIncreasePackage(pkg)}
+              disabled={updatingPkgId !== null || isRemoving}
+              aria-label="Increase package quantity"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${updatingPkgId !== null ? "cursor-not-allowed bg-[#D5D8DE]" : "cursor-pointer bg-[#1B1D21]"
+                }`}
+            >
+              <Plus size={12} />
+            </button>
+          </div>
 
-                          {tooltipStates[item.id] === "max" && (
-                            <div className="absolute bottom-full left-0 mb-2 z-10">
-                              <div className="bg-[#191D28] text-white text-xs px-3 py-2 rounded-lg shadow-lg whitespace-nowrap">
-                                Maximum quantity is{" "}
-                                {(() => {
-                                  const selectedUnit = unitSelection[item.id] || item.unit;
-                                  const maxValueInKg = item.maxQuantity;
-                                  if (!maxValueInKg) return "∞";
-                                  const displayValue = selectedUnit === "g"
-                                    ? parseFloat((maxValueInKg * 1000).toFixed(3))
-                                    : maxValueInKg;
-                                  return displayValue;
-                                })()}{" "}
-                                {unitSelection[item.id] || item.unit}
-                                <div className="absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-red-600"></div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
+          <div className="shrink-0 text-right">
+            <p className="text-[10px] text-[#8A91A0] md:text-[11px]">
+              Rs. {formatPrice(pkg.price)} x {pkg.quantity}
+            </p>
+            <p className="text-[14px] font-bold text-[#1B1D21] md:text-[18px]">
+              Rs. {formatPrice(pkg.price * pkg.quantity)}
+            </p>
+          </div>
 
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 align-middle text-center">
-                      <span className="text-sm font-bold text-[#212121] whitespace-nowrap">
-                        Rs. {formatPrice(getDisplayPrice(item))}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 align-middle text-center">
-                      <span className="text-sm font-medium text-[#3E206D] whitespace-nowrap">
-                        Rs. {formatPrice(getDisplayDiscount(item))}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 align-middle text-center">
-                      <span className="text-sm font-bold text-[#212121] whitespace-nowrap">
-                        Rs. {formatPrice(getDisplayPrice(item) - getDisplayDiscount(item))}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 align-middle text-center">
-                      <button
-                        onClick={() => handleRemoveProduct(item.id)}
-                        disabled={isRemoving}
-                        className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 rounded-lg transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed inline-flex items-center justify-center"
-                        title={isRemoving ? "Removing..." : "Remove item"}
-                      >
-                        <Trash size={20} fill="red" strokeWidth={2} />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <TrashBtn
+            onClick={() => handleRemovePackage(getPkgKey(pkg))}
+            disabled={isRemoving}
+            title={isRemoving ? "Removing..." : "Remove package"}
+          />
+        </div>
+
+        {pkg.seasonalNotice && (
+          <div className="mt-3 md:mt-4">
+            <SeasonalNoticeBox notice={pkg.seasonalNotice} compact={isMobile} />
+          </div>
+        )}
+
+        <div className="mt-3 border-t border-[#F0EEF7] pt-3 md:mt-4 md:pt-4">
+          <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-wide text-[#6B7280] md:mb-3 md:text-[12px] md:font-medium md:normal-case md:tracking-normal">
+            Package Content
+          </p>
+          <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-3">
+            {pkg.items.map((it, idx) => (
+              <div
+                key={idx}
+                className="flex items-center justify-between gap-2 rounded-xl border border-[#E6E3F5] bg-white px-3 py-2 md:px-4 md:py-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
+                  <span className="truncate text-[12px] font-medium text-[#1B1D21] md:text-[13px]">{it.name}</span>
+                  <PackageItemInfo item={it} isMobile={isMobile} />
+                </div>
+                <span className="shrink-0 text-[12px] font-bold text-[#1B1D21] md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-full md:bg-[#F4F2FA]">
+                  {pad2(it.quantity)}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
-  );
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
-      </div>
     );
-  }
+  };
 
   if (error) {
     return (
       <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <TopNavigation NavArray={NavArray} />
+        <CartStepper activeStep={1} />
         <div className="text-red-500 text-center py-10">{error}</div>
       </div>
     );
@@ -1653,6 +1727,7 @@ const Page: React.FC = () => {
           isVisible={showSuccessPopup}
           onClose={() => setShowSuccessPopup(false)}
           title="Successfully Deleted!"
+          description={successDescription}
         />
         <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
 
@@ -1666,7 +1741,8 @@ const Page: React.FC = () => {
               </div>
             )
           }
-          <TopNavigation NavArray={NavArray} />
+          <CartStepper activeStep={1} />
+
           <div className="flex flex-col items-center justify-center py-8 px-4">
             <div className="mb-6">
               <Image
@@ -1691,7 +1767,7 @@ const Page: React.FC = () => {
 
               <button
                 onClick={handleContinueShopping}
-                className="bg-[#3E206D] text-white font-semibold px-8 py-3 rounded-lg text-lg hover:bg-[#2F1A5B] transition-colors shadow-lg cursor-pointer"
+                className="bg-[#FF6338] text-white font-semibold px-8 py-3 rounded-lg text-lg hover:bg-[#EB5530] transition-colors shadow-[0_6px_16px_rgba(255,99,56,0.28)] cursor-pointer"
               >
                 Continue Shopping
               </button>
@@ -1711,8 +1787,10 @@ const Page: React.FC = () => {
           setShowSuccessPopup(false);
         }}
         title="Successfully Deleted!"
+        description={successDescription}
       />
 
+      {/* ───────── Confirm modal (unchanged) ───────── */}
       {showConfirmModal && (
         <div className="fixed inset-0 bg-black/40 bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-sm md:max-w-md lg:max-w-lg text-center mx-4 md:mx-0">
@@ -1724,14 +1802,12 @@ const Page: React.FC = () => {
             <div className="flex justify-center gap-3 md:gap-4">
               <button
                 onClick={() => setShowConfirmModal(null)}
-                className="px-4 md:px-6 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition-colors cursor-pointer"
+                className="px-4 md:px-6 py-2 bg-gray-200 text-gray-800 rounded-full hover:bg-gray-300 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={async () => {
-                  setSuccessPopupKey((prev) => prev + 1);
-                  setShowSuccessPopup(true);
                   setShowConfirmModal(null);
 
                   if (showConfirmModal.type === "bulk") {
@@ -1741,7 +1817,7 @@ const Page: React.FC = () => {
                   }
                 }}
                 disabled={showConfirmModal.type === "bulk" && bulkDeleteLoading}
-                className="px-4 md:px-6 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-4 md:px-6 py-2 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {showConfirmModal.type === "bulk" && bulkDeleteLoading
                   ? "Removing..."
@@ -1752,332 +1828,199 @@ const Page: React.FC = () => {
         </div>
       )}
 
+      {/* ───────── Delivery method modal ───────── */}
       {showDeliveryModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
-          <div className="bg-[#3E206D] p-8 rounded-2xl shadow-2xl w-full max-w-md relative">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/55 p-3">
+          <div className="relative my-auto flex h-auto w-full max-w-[440px] shrink-0 flex-col items-center rounded-3xl bg-[#ff6338] px-4 py-6 shadow-xl sm:min-h-[360px] sm:px-6 sm:py-9">
             <button
+              type="button"
+              aria-label="Close delivery method selection"
               onClick={() => setShowDeliveryModal(false)}
-              className="absolute top-4 right-4 text-white hover:text-gray-300 transition-colors duration-200 border border-white p-1 hover:border-gray-300 cursor-pointer"
+              className="absolute right-3 top-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-white transition-colors hover:bg-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-4 sm:top-4"
             >
-              <X size={15} />
+              <X size={17} />
             </button>
-            <h2 className="text-white text-2xl font-semibold text-center mb-8">
+            <h2 className="mb-5 text-center text-xl font-semibold text-white sm:mb-6 sm:text-2xl">
               Select a method
             </h2>
 
-            <div className="grid grid-cols-2 gap-4 mb-6">
+            <div className="grid w-full max-w-[350px] grid-cols-2 gap-3 sm:gap-4">
               <button
+                type="button"
+                aria-label="Select in-store pickup"
                 onClick={() => handleDeliveryMethodSelect("pickup")}
-                className="bg-white rounded-2xl p-6 flex flex-col items-center justify-center hover:shadow-lg transition-all duration-200 hover:scale-105 cursor-pointer"
+                className="flex aspect-[0.82] w-full cursor-pointer flex-col items-center justify-center rounded-[20px] bg-white p-3 text-black shadow-[0_6px_12px_rgba(0,0,0,0.12)] transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3E206D] sm:p-4"
               >
-                <div className="mb-4">
-                  <Image
-                    src={pickup}
-                    alt="Store Pickup"
-                    className="w-28 h-28 object-contain"
-                  />
-                </div>
-                <div className="text-center">
-                  <p className="font-semibold text-gray-800 text-lg">INSTORE</p>
-                  <p className="font-semibold text-gray-800 text-lg">PICKUP</p>
-                </div>
+                <Image
+                  src={pickupBox}
+                  alt=""
+                  width={100}
+                  height={100}
+                  className="h-14 w-14 object-contain sm:h-16 sm:w-16"
+                />
+                <p className="mt-3 text-center text-xs font-bold uppercase leading-snug sm:text-sm">
+                  Instore
+                  <br />
+                  Pickup
+                </p>
               </button>
 
               <button
+                type="button"
+                aria-label="Select home delivery"
                 onClick={() => handleDeliveryMethodSelect("delivery")}
-                className="bg-white rounded-2xl p-6 flex flex-col items-center justify-center hover:shadow-lg transition-all duration-200 hover:scale-105 cursor-pointer"
+                className="flex aspect-[0.82] w-full cursor-pointer flex-col items-center justify-center rounded-[20px] bg-white p-3 text-black shadow-[0_6px_12px_rgba(0,0,0,0.12)] transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3E206D] sm:p-4"
               >
-                <div className="mb-4">
-                  <Image
-                    src={delivery}
-                    alt="Home Delivery"
-                    className="w-28 h-28 object-contain"
-                  />
-                </div>
-                <div className="text-center">
-                  <p className="font-semibold text-gray-800 text-lg">HOME</p>
-                  <p className="font-semibold text-gray-800 text-lg">DELIVERY</p>
-                </div>
+                <Image
+                  src={deliveryStore}
+                  alt=""
+                  width={100}
+                  height={100}
+                  className="h-14 w-14 object-contain sm:h-16 sm:w-16"
+                />
+                <p className="mt-3 text-center text-xs font-bold uppercase leading-snug sm:text-sm">
+                  Delivery
+                </p>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <TopNavigation NavArray={NavArray} />
+      {/* ───────── PAGE ───────── */}
+      <div className="px-3 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
+        <CartStepper activeStep={1} />
 
-        <div className="flex flex-col lg:flex-row lg:items-start gap-4 sm:gap-6 items-start">
+        {/* catalog notice (from the realtime refresh) */}
+        {catalogNotice && (
+          <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-[#FFD9A0] bg-[#FFF8EB] px-4 py-3 text-sm text-[#7A4B00]">
+            <span>{catalogNotice}</span>
+            <button onClick={() => setCatalogNotice(null)} className="cursor-pointer">
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
+        <div className="flex flex-col items-start gap-6 lg:flex-row">
+          {/* ═════════ LEFT COLUMN ═════════ */}
           <div className="w-full lg:w-2/3">
+            {/* À la carte products */}
             {cartData.additionalItems.map((itemGroup: AdditionalItems) => (
-              <div key={itemGroup.id} className="my-4 sm:my-6 lg:my-8">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex items-center gap-2">
-                    <p className="text-[20px] font-normal text-gray-700">
-                      Your{" "}
-                      {itemGroup.packageName == "Selected Items"
-                        ? "Additional Selections"
-                        : "Selected Items"}
-                    </p>
-                  </div>
+              <section key={itemGroup.id} className="mb-8 md:mb-10">
+                {sectionHeader(
+                  "À la carte products",
+                  itemGroup.Items.length,
+                  "À la carte subtotal",
+                  calculateItemGroupTotal(itemGroup),
+                )}
 
-                  <span className="text-lg font-bold text-[#3E206D]">
-                    Rs. {formatPrice(calculateItemGroupTotal(itemGroup))}
-                  </span>
-                </div>
+                {/* select all + bulk delete (existing logic, kept) */}
+                <div className="mb-3 flex items-center justify-between">
+                  <label className="flex cursor-pointer items-center gap-2 text-[13px] text-[#6B7280]">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[#1B1D21]"
+                      checked={selectAll}
+                      onChange={handleSelectAll}
+                    />
+                    Select all
+                  </label>
 
-                <div className="w-full h-0.5 bg-[#9E8FB5] mb-2"></div>
-
-                {selectedProducts.size > 0 && (
-                  <div className="flex justify-end mb-4">
+                  {selectedProducts.size > 0 && (
                     <button
                       onClick={handleBulkDelete}
                       disabled={bulkDeleteLoading}
-                      className="flex items-center gap-2 text-[#FF000D] px-4 py-2 rounded-lg transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                      className="flex cursor-pointer items-center gap-2 text-[#FF3B5C] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <Trash size={20} fill="red" strokeWidth={2} />
-                      <span className="text-sm underline">
-                        Delete Selected Items
-                      </span>
+                      <Trash size={16} fill="currentColor" />
+                      <span className="text-sm underline">Delete Selected Items</span>
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
 
-                {/* Conditional rendering based on screen size */}
-                {isMobile ? (
-                  <>
-                    {/* Mobile Card View */}
-                    {itemGroup.Items.map((item) => {
-                      const selectedUnit = unitSelection[item.id] || item.unit;
-                      const isRemoving = removingItems.has(`product-${item.id}`);
-                      const isSelected = selectedProducts.has(item.id);
-
-                      return (
-                        <MobileProductCard
-                          key={item.id}
-                          item={item}
-                          selectedUnit={selectedUnit}
-                          isRemoving={isRemoving}
-                          isSelected={isSelected}
-                          tooltipStates={tooltipStates}
-                          unitSelection={unitSelection}
-                          onSelect={() => handleSelectProduct(item.id)}
-                          onUnitChange={(unit) => handleUnitChange(item.id, unit)}
-                          onQuantityChange={(delta) => handleProductQuantityChange(item.id, delta)}
-                          onRemove={() => handleRemoveProduct(item.id)}
-                          formatPrice={formatPrice}
-                          getDisplayPrice={getDisplayPrice}
-                          getDisplayDiscount={getDisplayDiscount}
-                        />
-                      );
-                    })}
-                  </>
-                ) : (
-                  <HorizontalScrollWrapper>
-                    <TableDesktop itemGroup={itemGroup} />
-                  </HorizontalScrollWrapper>
-                )}
-              </div>
+                <div className="space-y-3 md:space-y-4">
+                  {itemGroup.Items.map(renderProductCard)}
+                </div>
+              </section>
             ))}
 
-            <div className="space-y-4 sm:space-y-6 mt-6 sm:mt-8">
-              {/* Mobile View */}
-              {isMobile && cartData.packages.length > 0 && (
-                <div>
-                  <div className="flex justify-between items-center mb-3 pb-2 border-b border-gray-300">
-                    <h3 className="text-[18px] font-normal text-[#252525]">
-                      Your Selected Packages
-                    </h3>
-                  </div>
-
-                  <div className="space-y-3">
-                    {cartData.packages.map((pkg, index) => {
-                      if (pkg.status === "Disabled") {
-                        return (
-                          <InvalidPackageCard
-                            key={index}
-                            pkg={pkg}
-                            onRemove={handleRemoveInvalidPackage}
-                            isRemoving={removingItems.has(`package-${pkg.id}`)}
-                          />
-                        );
-                      }
-
-                      const isRemoving = removingItems.has(`package-${pkg.id}`);
-                      return (
-                        <div
-                          key={index}
-                          className={`bg-white border border-gray-200 rounded-xl p-4 shadow-sm ${isRemoving ? "opacity-50" : ""}`}
-                        >
-                          {/* Package Name Row */}
-                          <div className="flex items-start justify-between gap-2 mb-1">
-                            <span className="font-semibold text-[#252525] text-base leading-snug flex-1">
-                              {pkg.packageName}
-                            </span>
-                            <button
-                              onClick={() => handleRemovePackage(pkg.id)}
-                              disabled={isRemoving}
-                              className="text-red-500 hover:scale-105 transition-transform disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed flex-shrink-0"
-                              title={isRemoving ? "Removing..." : "Remove package"}
-                            >
-                              <Trash size={18} fill="red" strokeWidth={2} />
-                            </button>
-                          </div>
-
-                          {/* Items Count */}
-                          <p className="text-sm text-gray-500 mb-3">
-                            {pkg.totalItems} {pkg.totalItems === 1 ? "Item" : "Items"}
-                          </p>
-
-                          {pkg.seasonalNotice && (
-                            <SeasonalNoticeBox notice={pkg.seasonalNotice} compact />
-                          )}
-
-                          {/* Price */}
-                          <div className="flex justify-between items-center mb-3 pb-3 border-b border-gray-100">
-                            <span className="text-sm text-gray-500">Package Price</span>
-                            <span className="font-bold text-[#3E206D]">
-                              Rs. {formatPrice(pkg.price * pkg.quantity)}
-                            </span>
-                          </div>
-
-                          {/* Items List */}
-                          <div className="space-y-2">
-                            <div className="grid grid-cols-2 mb-2">
-                              <span className="text-xs font-medium text-gray-400 uppercase tracking-wide">Items</span>
-                              <span className="text-xs font-medium text-gray-400 uppercase tracking-wide text-right">Quantity</span>
-                            </div>
-                            {pkg.items.map((item, idx) => (
-                              <div key={idx} className="flex items-center justify-between ...">
-                                <span>{item.name}</span>
-
-                                <div className="flex items-center gap-3">
-                                  <span>{String(item.quantity).padStart(2, "0")}</span>
-                                  <PackageItemInfo item={item} isMobile={isMobile} />
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+            {/* Packages */}
+            {cartData.packages.length > 0 && (
+              <section>
+                {sectionHeader(
+                  "Packages",
+                  cartData.packages.length,
+                  "Package subtotal",
+                  dynamicSummary.packageTotal,
+                )}
+                <div className="space-y-3 md:space-y-4">
+                  {groupedPackages.map(renderPackageCard)}
                 </div>
-              )}
-
-              {/* Desktop View - unchanged */}
-              {!isMobile && cartData.packages.map((pkg, index) => {
-                if (pkg.status === "Disabled") {
-                  return (
-                    <InvalidPackageCard
-                      key={index}
-                      pkg={pkg}
-                      onRemove={handleRemoveInvalidPackage}
-                      isRemoving={removingItems.has(`package-${pkg.id}`)}
-                    />
-                  );
-                }
-                const isRemoving = removingItems.has(`package-${pkg.id}`);
-                return (
-                  <div
-                    key={index}
-                    className={`w-full ${isRemoving ? "opacity-50" : ""}`}
-                  >
-                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 sm:mb-4 pb-2 border-b border-gray-300 gap-2 sm:gap-0">
-                      <div className="flex items-start gap-2">
-                        <h3 className="text-[20px] font-normal text-[#252525] leading-relaxed">
-                          Your Selected Package :{" "}
-                          <span className="font-semibold">{pkg.packageName}</span>{" "}
-                          ({pkg.totalItems} Items)
-                        </h3>
-                        <button
-                          onClick={() => handleRemovePackage(pkg.id)}
-                          disabled={isRemoving}
-                          className="text-red-500 hover:scale-105 transition-transform disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed flex-shrink-0 mt-1"
-                          title={isRemoving ? "Removing..." : "Remove package"}
-                        >
-                          <Trash size={20} fill="red" strokeWidth={2} />
-                        </button>
-                      </div>
-                      <div className="flex items-center justify-end">
-                        <span className="text-base sm:text-lg font-bold text-[#3E206D]">
-                          Rs. {formatPrice(pkg.price * pkg.quantity)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {pkg.seasonalNotice && (
-                      <SeasonalNoticeBox notice={pkg.seasonalNotice} />
-                    )}
-
-                    <div className="bg-white border border-gray-200 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm">
-                      <div className="grid grid-cols-2 pb-3 sm:pb-4 mb-3 sm:mb-4 border-b border-gray-200">
-                        <span className="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wide">
-                          ITEMS
-                        </span>
-                        <span className="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wide text-right">
-                          QUANTITY
-                        </span>
-                      </div>
-                      <div className="space-y-3 sm:space-y-4">
-                        {pkg.items.map((item, index) => (
-                          <div key={index} className="grid grid-cols-2 items-center gap-2">
-                            <span className="text-sm sm:text-base text-gray-900 font-medium truncate pr-1">
-                              {item.name}
-                            </span>
-                            <div className="flex items-center justify-end gap-3">
-                              <span className="text-sm sm:text-base text-gray-900 font-medium">
-                                {String(item.quantity).padStart(2, "0")}
-                              </span>
-                              {/* Fixed-width slot keeps quantities aligned even when a row has no icon */}
-                              <div className="w-4 h-4 flex items-center justify-center">
-                                <PackageItemInfo item={item} isMobile={isMobile} />
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+              </section>
+            )}
           </div>
 
-          <div className="w-full lg:w-1/3 mt-2 lg:mt-0 lg:pt-14">
-            <div className="border border-[#171717] rounded-lg shadow-md p-4 sm:p-5 md:p-6 md:mx-10 sm:mr-10">
-              <h2 className="font-semibold text-base sm:text-lg mb-3 sm:mb-4">
-                Your Order
-              </h2>
-
-              <div className="flex justify-between items-center mb-3 sm:mb-4">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <div className="w-12 sm:w-14 md:w-16 h-12 sm:h-14 md:h-16 border border-[gray] rounded-lg flex items-center justify-center">
-                    <Image
-                      src={summary}
-                      alt="Shopping bag"
-                      width={40}
-                      height={40}
-                      className="object-contain"
-                    />
-                  </div>
-                  <p className="text-sm sm:text-base">
-                    {dynamicSummary.totalItems}{" "}
-                    {dynamicSummary.totalItems === 1 ? "item" : "items"}
-                  </p>
-                </div>
-                <p className="font-semibold text-sm sm:text-base">
-                  Rs. {formatPrice(dynamicSummary.grandTotal)}
-                </p>
+          {/* ═════════ RIGHT COLUMN – ORDER SUMMARY ═════════ */}
+          <div className="w-full lg:sticky lg:top-6 lg:w-1/3">
+            <div className="rounded-2xl border border-[#E9E7F3] bg-white p-4 shadow-[0_8px_30px_rgba(30,20,70,0.06)] md:p-6">
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="text-[18px] font-semibold text-[#1B1D21] md:text-[22px]">
+                  Order Summary
+                </h2>
+                <span className="rounded-full bg-[#F4F2FA] px-3 py-1 text-[12px] font-semibold text-[#4B5160]">
+                  {pad2(dynamicSummary.totalItems)}{" "}
+                  {dynamicSummary.totalItems === 1 ? "Item" : "Items"}
+                </span>
               </div>
 
-              {cartData.cart?.isCoupon === 1 ? (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-3">
-                  <div className="flex justify-between items-center">
+              <div className="space-y-2.5 text-[13px]">
+                {dynamicSummary.productTotal > 0 && (
+                  <>
+                    <div className="flex justify-between gap-3 text-[#4B5160]">
+                      <span>À la Carte Products (Without Discount)</span>
+                      <span className="whitespace-nowrap font-medium">
+                        Rs. {formatPrice(dynamicSummary.productTotal)}
+                      </span>
+                    </div>
+
+                    {dynamicSummary.totalDiscount > 0 && (
+                      <div className="flex justify-between gap-3 font-medium text-[#12806A]">
+                        <span className="flex items-center gap-1">
+                          À la Carte Discount <BadgeCheck size={14} />
+                        </span>
+                        <span className="whitespace-nowrap">
+                          - Rs.{" "}
+                          {formatPrice(Math.round(dynamicSummary.totalDiscount * 100) / 100)}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[15px] font-medium text-[#1B1D21] md:text-[14px]">
+                      <span>For À la Carte Products</span>
+                      <span className="whitespace-nowrap font-semibold">
+                        Rs.{" "}
+                        {formatPrice(dynamicSummary.productTotal - dynamicSummary.totalDiscount)}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {dynamicSummary.packageTotal > 0 && (
+                  <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[15px] font-medium text-[#1B1D21] md:text-[14px]">
+                    <span>For Packages</span>
+                    <span className="whitespace-nowrap font-semibold">
+                      Rs. {formatPrice(dynamicSummary.packageTotal)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* coupon applied block (existing logic, kept) */}
+              {cartData.cart?.isCoupon === 1 && (
+                <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3">
+                  <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-green-800 font-medium">
-                        Coupon Applied
-                      </p>
+                      <p className="text-sm font-medium text-green-800">Coupon Applied</p>
                       <p className="text-xs text-green-600">
                         You saved Rs.{" "}
                         {calculatedSummary?.totalDiscount?.toFixed(2) || "0.00"}
@@ -2085,63 +2028,47 @@ const Page: React.FC = () => {
                     </div>
                     <button
                       disabled={couponLoading}
-                      className="text-red-500 hover:text-red-700 text-sm font-medium"
+                      className="text-sm font-medium text-red-500 hover:text-red-700"
                     >
                       Remove
                     </button>
                   </div>
                 </div>
-              ) : (
-                <div className="flex flex-row gap-3 w-full mt-2 sm:mt-3"></div>
               )}
 
               {couponMessage && (
                 <div
-                  className={`mt-2 text-sm p-2 rounded ${couponMessage.type === "success"
-                    ? "bg-green-100 text-green-800 border border-green-200"
-                    : "bg-red-100 text-red-800 border border-red-200"
+                  className={`mt-3 rounded p-2 text-sm ${couponMessage.type === "success"
+                    ? "border border-green-200 bg-green-100 text-green-800"
+                    : "border border-red-200 bg-red-100 text-red-800"
                     }`}
                 >
                   {couponMessage.text}
                 </div>
               )}
 
-              <div className="border-t border-dotted border-gray-300 my-3 sm:my-4" />
-
-              <div className="space-y-2 mb-4">
-                <div className="flex justify-between text-sm sm:text-base">
-                  <p className="text-gray-600">Total</p>
-                  <p>Rs. {formatPrice(dynamicSummary.grandTotal)}</p>
-                </div>
-
-                {dynamicSummary.totalDiscount > 0 && (
-                  <div className="flex justify-between text-sm sm:text-base">
-                    <p className="text-gray-600">Discount</p>
-                    <p className="text-[#BE2A45]">
-                      - Rs. {formatPrice(Math.round(dynamicSummary.totalDiscount * 100) / 100)}
-                    </p>
-                  </div>
-                )}
-
-                <div className="border-t border-gray-200 pt-2">
-                  <div className="flex justify-between text-[20px] text-[#414347] font-semibold">
-                    <p>Grand Total</p>
-                    <p>Rs. {formatPrice(dynamicSummary.finalTotal)}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Price difference notice */}
-              <div className="flex items-start gap-1.5 rounded-lg bg-[#FFF5E9] px-3 py-3 mb-4 text-[12px] leading-relaxed text-[#31111D]">
-                <FaInfoCircle className="mt-[3px] flex-shrink-0 text-[12px]" />
-                <p>
-                  Please note that the total amount on the delivery date may
-                  differ from the amount shown on the order date. If there is
-                  any price difference, the final amount applicable on the
-                  delivery date will be charged later.
+              {/* grand total */}
+              <div className="mt-5 flex items-end justify-between border-t border-[#EEEEF2] pt-4">
+                <p className="text-[18px] font-semibold text-[#1B1D21] md:text-[16px]">
+                  Grand Total
+                </p>
+                <p className="text-[20px] font-bold leading-none text-[#1B1D21] md:text-[26px]">
+                  Rs. {formatPrice(dynamicSummary.finalTotal)}
                 </p>
               </div>
 
+              {/* price difference notice */}
+              <div className="mt-5 flex items-start gap-1.5 rounded-lg bg-[#FFF5E9] px-3 py-3 text-[12px] leading-relaxed text-[#31111D]">
+                <FaInfoCircle className="mt-[3px] shrink-0 text-[12px]" />
+                <p>
+                  Please note that the total amount on the delivery date may differ
+                  from the amount shown on the order date. If there is any price
+                  difference, the final amount applicable on the delivery date will
+                  be charged later.
+                </p>
+              </div>
+
+              {/* checkout button */}
               <button
                 onClick={handleCheckout}
                 disabled={
@@ -2150,29 +2077,39 @@ const Page: React.FC = () => {
                   dynamicSummary.totalItems === 0 ||
                   hasInvalidPackage()
                 }
-                className="w-full bg-[#3E206D] text-white font-semibold rounded-xl py-3.5 hover:bg-[#2f1854] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#3E206D]"
                 title={
                   hasInvalidPackage()
                     ? "Remove the invalid package before checking out"
                     : undefined
                 }
+                className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6338] py-3.5 font-semibold text-white shadow-[0_10px_24px_rgba(255,99,56,0.35)] transition hover:bg-[#EB5530] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#FF6338]"
               >
-                {checkoutLoading ? "Processing..." : "Checkout Now"}
+                {checkoutLoading ? (
+                  "Processing..."
+                ) : (
+                  <>
+                    Proceed to Checkout <ArrowRight size={16} />
+                  </>
+                )}
               </button>
             </div>
+
+            {/* savings box */}
             {dynamicSummary.savedAmount > 0 && (
-              <div className="bg-[#EEFFE9] border border-[#D4F6CC] rounded-lg p-4 mt-4 md:mx-10 sm:mr-10">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-[#12802E] mb-1">
-                  <Trophy size={16} />
-                  Congratulations!
-                </p>
-                <p className="text-sm text-gray-700">
-                  You have saved{" "}
-                  <span className="font-bold text-gray-900">
-                    Rs. {formatPrice(dynamicSummary.savedAmount)}
-                  </span>{" "}
-                  with Polygon than the market price.
-                </p>
+              <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#CBF3E3] bg-[#E4FBF3] p-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#12806A] text-white">
+                  <Award size={18} />
+                </span>
+                <div>
+                  <p className="text-[14px] font-semibold text-[#12806A]">Congratulations!</p>
+                  <p className="text-[12.5px] leading-snug text-[#12806A]">
+                    You saved{" "}
+                    <span className="font-bold">
+                      Rs. {formatPrice(dynamicSummary.savedAmount)}
+                    </span>{" "}
+                    compared to the average market price by shopping with Polygon.
+                  </p>
+                </div>
               </div>
             )}
           </div>

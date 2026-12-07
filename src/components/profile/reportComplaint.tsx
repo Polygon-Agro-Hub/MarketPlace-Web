@@ -19,6 +19,8 @@ interface Complaint {
 
 interface ReportComplaintFormProps {
   complaint?: Complaint;
+  onClose?: () => void;
+  onSuccess?: () => void; // 👈 New prop for refreshing the parent list
 }
 
 type FormData = {
@@ -77,40 +79,38 @@ const CustomDropdown = ({ register, name, value, onChange, options, disabled, wi
       {register && <input type="hidden" {...register(name)} value={value} />}
 
       <div
-        className={`appearance-none border border-[#CECECE] cursor-pointer rounded-lg p-2 w-full h-[42px] text-[12px] md:text-[14px] pr-8 flex items-center justify-between ${disabled ? 'opacity-50 cursor-not-allowed' : ''
+        className={`appearance-none border border-[#E2E8F0] bg-[#F8FAFC] cursor-pointer rounded-lg p-2 w-full h-[42px] text-[12px] md:text-[14px] pr-8 flex items-center justify-between text-[#334155] ${disabled ? 'opacity-50 cursor-not-allowed' : ''
           }`}
         onClick={() => !disabled && setIsOpen(!isOpen)}
       >
         <span>
-          {value && options.find((opt) => opt.value === value)?.label || '--Select Complaint Category--'}
+          {value && options.find((opt) => opt.value === value)?.label || 'Select Category'}
         </span>
-        <FaAngleDown className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 text-sm pointer-events-none" />
+        <FaAngleDown className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm pointer-events-none" />
       </div>
 
       {isOpen && (
-        <div className="absolute z-10 w-full bg-white border border-[#CECECE] rounded-lg mt-1 shadow-lg max-h-[300px] overflow-hidden">
-          {/* Search Bar */}
+        <div className="absolute z-[60] w-full bg-white border border-[#E2E8F0] rounded-lg mt-1 shadow-lg max-h-[300px] overflow-hidden">
           {withSearch && (
-            <div className="sticky top-0 bg-white p-2 border-b border-[#CECECE]">
+            <div className="sticky top-0 bg-white p-2 border-b border-[#E2E8F0]">
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search..."
-                className="w-full p-2 text-[12px] md:text-[14px] border border-[#CECECE] rounded-md focus:outline-none focus:border-[#3E206D]"
+                className="w-full p-2 text-[12px] md:text-[14px] border border-[#E2E8F0] rounded-md focus:outline-none focus:border-[#3E206D]"
                 onClick={(e) => e.stopPropagation()}
               />
             </div>
           )}
 
-          {/* Options List */}
           <ul className="overflow-y-auto" style={{ maxHeight: withSearch ? '252px' : '300px' }}>
             {filteredOptions.length > 0 ? (
               filteredOptions.map((option) => (
                 <li
                   key={option.value}
-                  className="p-2 text-[12px] md:text-[14px] cursor-pointer hover:bg-gray-100"
+                  className="p-2 text-[12px] md:text-[14px] cursor-pointer hover:bg-gray-100 text-[#334155]"
                   onClick={() => handleSelect(option.value)}
                 >
                   {option.label}
@@ -128,34 +128,7 @@ const CustomDropdown = ({ register, name, value, onChange, options, disabled, wi
   );
 };
 
-interface CancelSuccessPopupProps {
-  isVisible: boolean;
-  onClose: () => void;
-  title: string;
-  duration?: number;
-}
-
-const CancelSuccessPopup = ({ isVisible, onClose, title, duration }: CancelSuccessPopupProps) => {
-  useEffect(() => {
-    if (isVisible && duration) {
-      const timer = setTimeout(() => {
-        onClose();
-      }, duration);
-      return () => clearTimeout(timer);
-    }
-  }, [isVisible, duration, onClose]);
-
-  if (!isVisible) return null;
-
-  return (
-    <div className="fixed top-4 right-4 bg-green-500 text-white p-4 rounded-lg shadow-lg z-50" role="alert">
-      <p>{title}</p>
-    </div>
-  );
-};
-
-const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) => {
-  // State variables
+const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint, onClose, onSuccess }) => {
   const [categoryId, setCategoryId] = useState<string>('');
   const [complaintText, setComplaintText] = useState('');
   const [images, setImages] = useState<File[]>([]);
@@ -165,13 +138,14 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
   const [errorMessage, setErrorMessage] = useState('');
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
-  const [showCancelSuccessPopup, setShowCancelSuccessPopup] = useState(false);
   const [imagesToDelete, setImagesToDelete] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
 
   const { token, user } = useSelector((state: RootState) => state.auth);
   const userId = user?.id;
+
+  const isFormValid = categoryId.trim() !== '' && complaintText.trim() !== '';
 
   const categoryOptions = categories
     .map((cat) => ({
@@ -181,6 +155,7 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
     .sort((a, b) =>
       a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })
     );
+
   useEffect(() => {
     const loadCategories = async () => {
       setIsLoading(true);
@@ -215,7 +190,6 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
       setExistingImages(complaint.images || []);
     }
   }, [complaint, categories]);
-
 
   const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
     e.preventDefault();
@@ -332,8 +306,6 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
       }
 
       if (validImages.length > 0) {
-        // Compress each valid image before adding it to state — falls back
-        // to the original file if compression fails for any single image
         const compressedImages = await Promise.all(
           validImages.map((file) =>
             compressImage(file).catch((err) => {
@@ -409,7 +381,8 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
       }
     }
   };
-  // Clear form
+
+  // Resets fields ONLY (does not close the popup)
   const clearForm = () => {
     setCategoryId('');
     setComplaintText('');
@@ -419,12 +392,17 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
     setErrorMessage('');
     setShowErrorPopup(false);
     setShowSuccessPopup(false);
-    setShowCancelSuccessPopup(true);
-    setTimeout(() => setShowCancelSuccessPopup(false), 3000);
   };
 
-  // Submit or update complaint
+  // Cancel button handler — clears fields AND closes the popup
+  const handleCancel = () => {
+    clearForm();
+    if (onClose) onClose();
+  };
+
   const sendForm = async () => {
+    if (!isFormValid) return;
+
     setIsLoading(true);
     setErrorMessage('');
     setShowErrorPopup(false);
@@ -433,20 +411,6 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
 
     if (!userId || !token) {
       setErrorMessage('You are not authenticated. Please log in first.');
-      setShowErrorPopup(true);
-      setIsLoading(false);
-      return;
-    }
-
-    if (!categoryId) {
-      setErrorMessage('Please select a complaint category.');
-      setShowErrorPopup(true);
-      setIsLoading(false);
-      return;
-    }
-
-    if (!complaintText.trim()) {
-      setErrorMessage('Please provide a complaint description.');
       setShowErrorPopup(true);
       setIsLoading(false);
       return;
@@ -463,20 +427,25 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
         complaintId: complaint?.id,
       };
 
-      const response = await submitComplaint(payload);
+      await submitComplaint(payload);
 
       setSuccessMessage(
         `Complaint ${complaint?.id ? 'updated' : 'submitted'} successfully! Your feedback has been recorded. Thank you!`
       );
 
-      // Scroll to top of the page
       window.scrollTo({ top: 0, behavior: 'smooth' });
-
       setShowSuccessPopup(true);
 
       setTimeout(() => {
         clearForm();
         setIsLoading(false);
+
+        // 👇 Notify parent so it can refresh the backend list AND close the modal
+        if (onSuccess) {
+          onSuccess();
+        } else if (onClose) {
+          onClose();
+        }
       }, 3000);
     } catch (error: any) {
       console.error('Form submission error:', error);
@@ -486,7 +455,6 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
     }
   };
 
-  // Remove an image
   const removeImage = (index: number, isExisting: boolean, imageId?: number) => {
     if (isExisting && imageId) {
       setExistingImages((prev) => prev.filter((_, i) => i !== index));
@@ -497,7 +465,7 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
   };
 
   return (
-    <div className="relative z-10 px-4 sm:px-6 min-h-screen bg-white blur-effect py-4">
+    <div className="relative w-full">
       <Loader isVisible={isLoading} />
       <ErrorPopup
         isVisible={showErrorPopup}
@@ -513,25 +481,25 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
         duration={3000}
       />
 
-      <h2 className="font-medium text-[14px] text-base md:text-[17.5px]">
-        {complaint?.id ? 'Update Complaint' : 'Report a Complaint'}
-      </h2>
-      <p className="text-[12px] md:text-[16px] text-[#626D76] mb-3">
-        Have a concern or issue? This section is here to help.
-      </p>
+      {/* Header Content */}
+      <div className="px-6 pt-6 pb-4">
+        <h2 className="font-semibold text-lg md:text-xl text-gray-900">
+          {complaint?.id ? 'Update Complaint' : 'Report a Complaint'}
+        </h2>
+        <div className="border-t border-[#E2E8F0] mt-3" />
+      </div>
 
-      <div className="border-t border-[#BDBDBD] mb-6 mt-1" />
-
-      <div className="md:w-[95%]">
+      {/* Form Body */}
+      <div className="px-6 pb-24 md:pb-6">
         {/* Complaint Category Dropdown */}
-        <div className="mb-6">
+        <div className="mb-5">
           <label
             htmlFor="complaint-category"
-            className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1"
+            className="block text-[13px] font-medium text-[#475569] mb-1.5"
           >
-            Related Complaint Category
+            Complaint Category
           </label>
-          <div className="relative w-full md:w-[47%]">
+          <div className="relative w-full">
             <CustomDropdown
               name="categoryId"
               value={categoryId}
@@ -540,56 +508,51 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
               disabled={isLoading}
               withSearch={true}
             />
-            <p id="category-help" className="text-xs text-[#626D76] mt-1 sr-only">
-              Select the category that best describes your complaint.
-            </p>
           </div>
         </div>
 
         {/* Complaint Textarea */}
-        <div className="mb-6">
+        <div className="mb-5">
           <label
             htmlFor="complaint-text"
-            className="block text-[12px] md:text-[14px] font-medium text-[#626D76] mb-1"
+            className="block text-[13px] font-medium text-[#475569] mb-1.5"
           >
-            Please Explain the Complaint
+            Please explain the complaint
           </label>
           <textarea
             id="complaint-text"
             value={complaintText}
             onChange={(e) => {
               const value = e.target.value;
-              // Auto-capitalize first letter
               if (value.length === 1 && value !== value.toUpperCase()) {
                 setComplaintText(value.charAt(0).toUpperCase());
               } else {
                 setComplaintText(value);
               }
             }}
-            className={`border border-[#CECECE] rounded-lg p-2 w-full h-52 text-[12px] md:text-[14px] font-medium resize-none focus:ring-0 focus:border-[#3E206D] ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
-              }`}
-            placeholder="Type here..."
+            className={`border border-[#E2E8F0] bg-[#F8FAFC] rounded-lg p-3 w-full h-32 text-[13px] text-[#334155] font-normal resize-none focus:ring-1 focus:ring-[#3E206D] focus:border-[#3E206D] ${
+              isLoading ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
+            placeholder="Type here.."
             disabled={isLoading}
-            aria-describedby="complaint-help"
           />
-          <p id="complaint-help" className="text-xs text-[#626D76] mt-1 sr-only">
-            Provide a detailed description of your complaint.
-          </p>
         </div>
+
         {/* Image Upload and Preview */}
-        <div className="flex flex-col lg:flex-row gap-6 mb-6">
+        <div className="flex flex-col lg:flex-row gap-5 mb-6">
           <div className="flex-1">
             <label
-              className={`min-h-[250px] border border-dashed border-[#CECECE] rounded-lg flex flex-col items-center justify-center text-center transition-colors ${isDragging ? 'bg-gray-100' : ''
-                } ${isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+              className={`min-h-[160px] border-2 border-dashed border-[#E2E8F0] rounded-xl flex flex-col items-center justify-center text-center transition-colors bg-white ${
+                isDragging ? 'bg-blue-50 border-blue-300' : ''
+              } ${isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
               onDragOver={handleDragOver}
               onDragEnter={handleDragEnter}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
             >
-              <FaCloudUploadAlt className="text-4xl text-[#626D76] mb-4" />
-              <span className="text-[12px] md:text-[14px] font-medium text-[#626D76] px-4">
-                <p>Click or drag files here to upload </p>(maximum 6 photos)
+              <FaCloudUploadAlt className="text-3xl text-[#94A3B8] mb-2" />
+              <span className="text-[12px] md:text-[13px] font-medium text-[#64748B] px-4 leading-relaxed">
+                Click or drag files here to upload <br /> one or more photos.
               </span>
               <input
                 type="file"
@@ -602,85 +565,82 @@ const ReportComplaintForm: React.FC<ReportComplaintFormProps> = ({ complaint }) 
             </label>
           </div>
 
-          <div className="flex-1 min-h-[250px] border border-[#CECECE] rounded-lg px-2 py-4 text-center text-[12px] md:text-[14px] font-medium text-[#848D95]">
+          <div className="flex-1 min-h-[160px] border border-[#E2E8F0] rounded-xl px-3 py-3 text-center text-[12px] md:text-[13px] font-medium text-[#848D95] flex items-center justify-center bg-white">
             {images.length === 0 && existingImages.length === 0 ? (
-              <div className="flex items-center justify-center h-full">
-                <span className="text-sm text-[#626D76] italic">
-                  -- No photos added to preview --
-                </span>
-              </div>
+              <span className="text-[#94A3B8] italic">
+                -- No photos added to preview --
+              </span>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-x-1 gap-y-2 w-full justify-items-center">
+              <div className="grid grid-cols-3 gap-2 w-full justify-items-center">
                 {existingImages.map((img, i) => (
-                  <div key={`existing-${i}`} className="flex flex-col items-center">
-                    <div className="relative w-[6.5rem] h-[6.5rem] md:w-[8.5rem] md:h-[8.5rem]">
-                      <img
-                        src={img.url}
-                        alt={`Existing image ${i}`}
-                        className="w-full h-full object-cover rounded-md"
-                      />
-                      <button
-                        onClick={() => removeImage(i, true, img.id)}
-                        className={`absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center cursor-pointer bg-[#FA0000] rounded-full text-white hover:bg-[#D00000] ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
-                          }`}
-                        disabled={isLoading}
-                      >
-                        <FaTimes className="text-xs" />
-                      </button>
-                    </div>
-                    <span className="text-xs text-[#626D76] mt-0.5 truncate w-24">
-                      Existing image
-                    </span>
+                  <div key={`existing-${i}`} className="relative w-16 h-16">
+                    <img
+                      src={img.url}
+                      alt={`Existing image ${i}`}
+                      className="w-full h-full object-cover rounded-md border border-gray-200"
+                    />
+                    <button
+                      onClick={(e) => { e.preventDefault(); removeImage(i, true, img.id); }}
+                      className={`absolute -top-1.5 -right-1.5 w-5 h-5 flex items-center justify-center cursor-pointer bg-red-500 rounded-full text-white hover:bg-red-600 shadow-sm ${
+                        isLoading ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                      disabled={isLoading}
+                    >
+                      <FaTimes className="text-[10px]" />
+                    </button>
                   </div>
                 ))}
                 {images.map((img, i) => (
-                  <div key={`new-${i}`} className="flex flex-col items-center">
-                    <div className="relative w-[6.5rem] h-[6.5rem] md:w-[8.5rem] md:h-[8.5rem]">
-                      <img
-                        src={URL.createObjectURL(img)}
-                        alt={img.name}
-                        className="w-full h-full object-cover rounded-md"
-                      />
-                      <button
-                        onClick={() => removeImage(i, false)}
-                        className={`absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center cursor-pointer bg-[#FA0000] rounded-full text-white hover:bg-[#D00000] ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
-                          }`}
-                        disabled={isLoading}
-                      >
-                        <FaTimes className="text-xs" />
-                      </button>
-                    </div>
-                    <span className="text-xs text-[#626D76] mt-0.5 truncate w-24">
-                      {img.name}
-                    </span>
+                  <div key={`new-${i}`} className="relative w-16 h-16">
+                    <img
+                      src={URL.createObjectURL(img)}
+                      alt={img.name}
+                      className="w-full h-full object-cover rounded-md border border-gray-200"
+                    />
+                    <button
+                      onClick={(e) => { e.preventDefault(); removeImage(i, false); }}
+                      className={`absolute -top-1.5 -right-1.5 w-5 h-5 flex items-center justify-center cursor-pointer bg-red-500 rounded-full text-white hover:bg-red-600 shadow-sm ${
+                        isLoading ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                      disabled={isLoading}
+                    >
+                      <FaTimes className="text-[10px]" />
+                    </button>
                   </div>
                 ))}
               </div>
             )}
           </div>
         </div>
+      </div>
 
-        {/* Form Buttons */}
-        <div className="flex justify-end gap-4 mt-10">
-          <button
-            type="button"
-            className={`w-[90px] h-[36px] sm:w-[110px] sm:h-[44px] text-[16px] md:text-[20px] font-medium rounded-lg text-[#757E87] bg-[#F3F4F7] hover:bg-[#e1e2e5] ${isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-              }`}
-            onClick={clearForm}
-            disabled={isLoading}
-          >
-            Clear
-          </button>
-          <button
-            type="submit"
-            className={`w-[90px] h-[36px] sm:w-[110px] sm:h-[44px] text-[16px] md:text-[20px] font-medium rounded-lg text-white bg-[#3E206D] hover:bg-[#341a5a] mb-4 ${isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-              }`}
-            onClick={sendForm}
-            disabled={isLoading}
-          >
-            Send
-          </button>
-        </div>
+      {/* Fixed Footer for Buttons */}
+      <div className="sticky bottom-0 bg-white px-6 py-4 border-t border-[#E2E8F0] rounded-b-xl flex justify-end gap-3 mt-auto">
+        <button
+          type="button"
+          className={`px-6 py-2 text-[14px] font-medium rounded-lg text-white bg-[#64748B] hover:bg-[#475569] transition-colors ${
+            isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+          }`}
+          onClick={handleCancel}
+          disabled={isLoading}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          className={`px-6 py-2 text-[14px] font-medium rounded-lg transition-colors ${
+            isLoading
+              ? 'opacity-50 cursor-not-allowed bg-[#FF5722] text-white'
+              : !isFormValid
+              ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              : 'bg-[#FF5722] hover:bg-[#E64A19] text-white cursor-pointer'
+          }`}
+          onClick={sendForm}
+          disabled={isLoading || !isFormValid}
+        >
+          Send
+        </button>
       </div>
     </div>
   );

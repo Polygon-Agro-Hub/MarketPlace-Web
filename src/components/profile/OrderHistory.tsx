@@ -1,0 +1,1154 @@
+"use client";
+
+import React, { useEffect, useState, useRef } from "react";
+import { createPortal } from "react-dom";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
+import { useRouter } from "next/navigation";
+import Select, { ActionMeta, SingleValue } from "react-select";
+import Loader from "@/components/loader-spinner/Loader";
+import { getOrderHistory, getOrderDetails, getOrderComplaint } from "@/services/retail-order-service";
+import type { OrderComplaint } from "@/services/retail-order-service";
+import { FaAngleDown, FaInfoCircle, FaCommentDots, FaShoppingCart } from "react-icons/fa";
+import { ArrowLeft, ArrowRight, Truck, Store } from "lucide-react";
+import SuccessPopup from "@/components/toast-messages/success-message";
+import {
+  ReportComplaintModal,
+  ViewComplaintModal,
+  ComplaintReplyModal,
+  COMPLAINT_STATUS,
+} from "@/components/complaints/OrderComplaintModals";
+import { cardTitleClass } from "@/components/profile/personal-details/shared";
+
+// Define interfaces based on the API responses
+interface DetailedItem {
+  id: number;
+  name: string;
+  weight: string;
+  price: string;
+  quantity: string;
+  unit: string;
+  image?: string;
+  amount?: string;
+}
+
+interface DetailedPackage {
+  packageId: number;
+  name: string;
+  items: DetailedItem[];
+  totalPrice: string;
+}
+
+interface PickupInfo {
+  centerName: string;
+  contact01: string;
+  fullName?: string;
+  buildingNumber: string;
+  street: string;
+  city: string;
+  district: string;
+  province: string;
+  country: string;
+  zipCode: string;
+  title: string;
+}
+
+interface DeliveryInfo {
+  buildingType: string;
+  houseNo: string;
+  street: string;
+  city: string;
+  buildingNo: string;
+  buildingName: string;
+  flatNo: string;
+  floorNo: string;
+}
+
+interface OrderSummary {
+  invoiceNo: string;
+  orderId: string;
+  scheduleDate: string;
+  scheduleTime: string;
+  deliveryType: string;
+  total: string;
+  orderPlaced: string;
+  status: string;
+  createdAt: Date;
+  canComplain: number;
+  complaintStatus: string | null;
+  isFinalized: boolean;
+}
+
+interface DetailedOrder {
+  orderId: string;
+  invoiceNo: string;
+  scheduleDate: string;
+  scheduleTime: string;
+  deliveryType: string;
+  total: string;
+  orderPlaced: string;
+  status: string;
+  fullName?: string;
+  phonecode1?: string;
+  phone1?: string;
+  phonecode2?: string;
+  phone2?: string;
+  pickupInfo?: PickupInfo;
+  deliveryInfo?: DeliveryInfo;
+  familyPackItems?: DetailedPackage[];
+  additionalItems?: DetailedItem[];
+  discount?: string;
+  deliveryFee?: number;
+  couponDiscount?: number;
+  title: string;
+}
+
+function formatDateTime(
+  dateTimeStr: string,
+  type: "date" | "time" = "date",
+): string {
+  if (!dateTimeStr || dateTimeStr === "N/A") return "N/A";
+  const date = new Date(dateTimeStr);
+  if (isNaN(date.getTime())) {
+    if (type === "time" && dateTimeStr.match(/^\d{2}:\d{2}:\d{2}$/)) {
+      return dateTimeStr.slice(0, 5);
+    }
+    return "N/A";
+  }
+  if (type === "time") {
+    return date.toLocaleString("en-US", {
+      timeZone: "Asia/Colombo",
+      timeStyle: "short",
+    });
+  }
+  return date.toLocaleString("en-US", {
+    timeZone: "Asia/Colombo",
+    dateStyle: "medium",
+  });
+}
+
+function formatQuantity(quantity: string | number, unit: string = ""): string {
+  const numQty = typeof quantity === "string" ? parseFloat(quantity) : quantity;
+  if (isNaN(numQty)) return `${quantity}${unit}`;
+  const formattedQty =
+    numQty % 1 === 0
+      ? numQty.toString()
+      : numQty.toFixed(2).replace(/\.?0+$/, "");
+  return unit ? `${formattedQty}${unit}` : formattedQty;
+}
+
+const ALLOWED_ORDER_STATUSES = [
+  "ordered",
+  "processing",
+  "out for delivery",
+  "collected",
+  "ready to pickup",
+  "picked up",
+  "on the way",
+  "delivered",
+  "hold",
+  "return",
+  "return received",
+  "cancelled",
+];
+
+const getStatusClass = (status: string): string => {
+  switch (status.toLowerCase()) {
+    case "ordered":
+      return "bg-[#E9F9C9] text-[#4D7C0F]";
+    case "processing":
+      return "bg-[#DBE8FF] text-[#2563EB]";
+    case "out for delivery":
+      return "bg-[#F3E3FF] text-[#8B2FC9]";
+    case "collected":
+      return "bg-[#FDF6B2] text-[#8A6D00]";
+    case "ready to pickup":
+      return "bg-[#CFF8FB] text-[#00818A]";
+    case "picked up":
+      return "bg-[#D8F8DF] text-[#15803D]";
+    case "on the way":
+      return "bg-[#FFEDD5] text-[#C2410C]";
+    case "delivered":
+      return "bg-[#D8F8DF] text-[#15803D]";
+    case "hold":
+      return "bg-[#FFEDD5] text-[#C2410C]";
+    case "return":
+    case "return received":
+      return "bg-[#FFDCDA] text-[#DC2626]";
+    case "one time":
+      return "bg-[#DBEAFE] text-[#2563EB]";
+    case "cancelled":
+      return "bg-[#F2F2F2] text-[#454545]";
+    default:
+      return "bg-[#F3F4F6] text-[#4B5563]";
+  }
+};
+
+const getDisplayStatus = (status: string): string => {
+  if (status.toLowerCase() === "return received") return "Return";
+  return status;
+};
+
+const isCancelled = (status: string): boolean =>
+  status.toLowerCase() === "cancelled";
+
+function formatAmount(amount: string | number, decimals: number = 2): string {
+  if (amount === null || amount === undefined || amount === "N/A") {
+    return "N/A";
+  }
+  let numValue: number;
+  if (typeof amount === "string") {
+    const cleanAmount = amount.replace(/Rs\.\s*/g, "").trim();
+    numValue = parseFloat(cleanAmount);
+  } else {
+    numValue = amount;
+  }
+  if (isNaN(numValue)) {
+    return "N/A";
+  }
+  return numValue.toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+function formatCurrency(amount: string | number, decimals: number = 2): string {
+  const formatted = formatAmount(amount, decimals);
+  return formatted === "N/A" ? "N/A" : `Rs. ${formatted}`;
+}
+
+const filterOptions = [
+  { value: "this-week", label: "This Week" },
+  { value: "last-week", label: "Last Week" },
+  { value: "last-2-weeks", label: "Last 2 Weeks" },
+  { value: "this-month", label: "Last Month" },
+  { value: "last-3-months", label: "Last 3 Months" },
+  // { value: "all", label: "All" },
+];
+
+/* ───────────── Shared UI classes ───────────── */
+const pillBtn =
+  "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[11px] lg:text-xs font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60";
+const outlineBtn = `${pillBtn} border border-[#D1D5DB] bg-white text-[#111827] hover:bg-[#F8F7FF] hover:border-[#C9C3EA]`;
+const darkBtn = `${pillBtn} bg-[#111827] text-white hover:bg-black`;
+
+export default function OrderHistory() {
+  const router = useRouter();
+  const token = useSelector((state: RootState) => state.auth.token);
+
+  const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filterLoading, setFilterLoading] = useState(false);
+  const [filter, setFilter] = useState("this-week");
+  const [selectedOrder, setSelectedOrder] = useState<DetailedOrder | null>(
+    null,
+  );
+  const [isFetchingDetails, setIsFetchingDetails] = useState(false);
+
+  // ── Pagination state ──
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [isFetchingMore, setIsFetchingMore] = useState(false);
+  const [limit, setLimit] = useState(10);
+
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const user = useSelector((state: RootState) => state.auth.user);
+  const homeUrl = user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
+  const homeUrlRef = useRef(homeUrl);
+  homeUrlRef.current = homeUrl;
+
+  useEffect(() => {
+    if (sessionStorage.getItem("blockBackOnOrderHistory") !== "1") return;
+
+    // Keep an entry for Order History so Back can redirect to the landing page
+    // instead of reopening the completed checkout.
+    const currentState = history.state ?? {};
+    if (currentState.orderHistoryBackGuard !== true) {
+      history.pushState(
+        { ...currentState, orderHistoryBackGuard: true },
+        "",
+        window.location.href,
+      );
+    }
+
+    const onPop = () => {
+      sessionStorage.removeItem("blockBackOnOrderHistory");
+      router.replace(homeUrlRef.current);
+    };
+
+    window.addEventListener("popstate", onPop);
+
+    return () => {
+      window.removeEventListener("popstate", onPop);
+    };
+  }, [router]);
+
+  // ── Detect mobile/desktop and set limit ──
+  useEffect(() => {
+    const update = () => setLimit(window.innerWidth < 640 ? 5 : 10);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  // ── Normalize raw API rows → OrderSummary[] ──
+  const normalizeOrders = (orderHistory: any[]): OrderSummary[] =>
+    orderHistory
+      .map((order: any) => ({
+        orderId: order.orderId ? String(order.orderId) : "N/A",
+        invoiceNo: order.invoiceNo ? String(order.invoiceNo) : "N/A",
+        scheduleDate: order.scheduleDate
+          ? formatDateTime(order.scheduleDate, "date")
+          : "N/A",
+        scheduleTime: order.scheduleTime || "N/A",
+        deliveryType: order.delivaryMethod || "N/A",
+        total: formatCurrency(order.fullTotal || "0"),
+        orderPlaced: order.createdAt
+          ? formatDateTime(order.createdAt, "date")
+          : "N/A",
+        status: order.processStatus || "Pending",
+        createdAt: new Date(order.createdAt || order.scheduleDate),
+        canComplain: Number(order.canComplain) || 0,
+        complaintStatus: order.complaintStatus
+          ? String(order.complaintStatus).toLowerCase()
+          : null,
+        isFinalized:
+          order.isFinalized === true ||
+          order.isFinalized === 1 ||
+          order.isFinalized === "1" ||
+          String(order.isFinalized).toLowerCase() === "true",
+      }))
+      .filter((order) =>
+        ALLOWED_ORDER_STATUSES.includes(order.status.toLowerCase())
+      );
+
+  // ── Reset + initial fetch whenever filter or limit changes ──
+  useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    const fetchInitial = async () => {
+      try {
+        setLoading(true);
+        setOrders([]);
+        setPage(1);
+        setHasMore(false);
+
+        const data = await getOrderHistory(token, filter, 1, limit);
+        const orderHistory = data.orderHistory || [];
+
+        if (!Array.isArray(orderHistory)) {
+          setOrders([]);
+          return;
+        }
+
+        setOrders(normalizeOrders(orderHistory));
+        setHasMore(data.pagination?.hasMore ?? false);
+        setPage(2);
+      } catch {
+        setOrders([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchInitial();
+  }, [token, filter, limit]);
+
+  // ── Load next page ──
+  const loadMore = async () => {
+    if (!token || isFetchingMore || !hasMore) return;
+    try {
+      setIsFetchingMore(true);
+      const data = await getOrderHistory(token, filter, page, limit);
+      const orderHistory = data.orderHistory || [];
+
+      if (Array.isArray(orderHistory)) {
+        setOrders((prev) => [...prev, ...normalizeOrders(orderHistory)]);
+        setHasMore(data.pagination?.hasMore ?? false);
+        setPage((p) => p + 1);
+      }
+    } catch {
+      // silently ignore
+    } finally {
+      setIsFetchingMore(false);
+    }
+  };
+
+  // ── IntersectionObserver: trigger loadMore when sentinel is visible ──
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !isFetchingMore) {
+          loadMore();
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, isFetchingMore, page]);
+
+  // ── Lock page scroll while the order drawer is open ──
+  useEffect(() => {
+    if (!(selectedOrder || isFetchingDetails)) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [selectedOrder, isFetchingDetails]);
+
+  // ── Fetch detailed order for modal ──
+  const fetchDetailedOrder = async (orderId: string) => {
+    if (!token) return;
+    try {
+      setIsFetchingDetails(true);
+      setSelectedOrder(null);
+      const {
+        order: orderData,
+        packages: packagesData,
+        additionalItems: additionalItemsData,
+      } = await getOrderDetails(token, orderId);
+
+      if (orderData.status && orderData.order) {
+        const apiOrder = orderData.order;
+        const totalDiscount = parseFloat(apiOrder.discount || "0");
+
+        const detailedOrder: DetailedOrder = {
+          orderId: String(apiOrder.id) || "N/A",
+          invoiceNo: String(apiOrder.invoiceNo) || "N/A",
+          scheduleDate: apiOrder.scheduleDate
+            ? formatDateTime(apiOrder.scheduleDate, "date")
+            : "N/A",
+          scheduleTime: apiOrder.sheduleTime || "N/A",
+          deliveryType: apiOrder.delivaryMethod || "N/A",
+          total: formatCurrency(apiOrder.fullTotal || 0, 2),
+          orderPlaced: apiOrder.createdAt
+            ? formatDateTime(apiOrder.createdAt, "date")
+            : "N/A",
+          status: apiOrder.processStatus || "Pending",
+          fullName: apiOrder.fullName || "N/A",
+          title: apiOrder.title || "N/A",
+          phonecode1: apiOrder.phonecode1 || "",
+          phone1: apiOrder.phone1 || "",
+          phonecode2: apiOrder.phonecode2 || "",
+          phone2: apiOrder.phone2 || "",
+          pickupInfo:
+            apiOrder.delivaryMethod?.toLowerCase() === "pickup" &&
+              apiOrder.pickupInfo
+              ? {
+                centerName: apiOrder.pickupInfo.centerName || "N/A",
+                contact01: apiOrder.pickupInfo.contact01 || "N/A",
+                fullName: apiOrder.pickupInfo.fullName || "N/A",
+                buildingNumber: apiOrder.pickupInfo.address?.street || "N/A",
+                street: apiOrder.pickupInfo.address?.street || "N/A",
+                city: apiOrder.pickupInfo.address?.city || "N/A",
+                district: apiOrder.pickupInfo.address?.district || "N/A",
+                province: apiOrder.pickupInfo.address?.province || "N/A",
+                country: apiOrder.pickupInfo.address?.country || "N/A",
+                zipCode: apiOrder.pickupInfo.address?.zipCode || "N/A",
+                title: apiOrder.pickupInfo.title?.title || "N/A",
+              }
+              : undefined,
+          deliveryInfo:
+            apiOrder.delivaryMethod?.toLowerCase() === "delivery" &&
+              apiOrder.deliveryInfo
+              ? {
+                buildingType: apiOrder.deliveryInfo.buildingType || "N/A",
+                houseNo: apiOrder.deliveryInfo.houseNo || "N/A",
+                street:
+                  apiOrder.deliveryInfo.streetName ||
+                  apiOrder.deliveryInfo.street ||
+                  "N/A",
+                city: apiOrder.deliveryInfo.city || "N/A",
+                buildingNo: apiOrder.deliveryInfo.buildingNo || "N/A",
+                buildingName: apiOrder.deliveryInfo.buildingName || "N/A",
+                flatNo: apiOrder.deliveryInfo.flatNo || "N/A",
+                floorNo: apiOrder.deliveryInfo.floorNo || "N/A",
+              }
+              : undefined,
+          familyPackItems:
+            packagesData.status && packagesData.data
+              ? packagesData.data.map((pack: any, index: number) => ({
+                packageId: `${pack.packageId}_${index}`,
+                name: pack.displayName || "Family Pack",
+                items:
+                  pack.products?.map((item: any) => ({
+                    id: item.id || 0,
+                    name: item.typeName || "Unknown",
+                    weight: item.weight || "1 kg",
+                    price: formatCurrency(parseFloat(item.price || "0"), 2),
+                    quantity: String(item.qty || 1),
+                  })) || [],
+                totalPrice: formatCurrency(pack.productPrice || 0, 2),
+              }))
+              : [],
+          additionalItems:
+            additionalItemsData.status && additionalItemsData.data
+              ? additionalItemsData.data.map((item: any) => ({
+                id: item.id || 0,
+                name: item.displayName || "Unknown",
+                quantity: String(item.qty || 1),
+                unit: item.unit || "kg",
+                weight: `${item.qty || "1"} ${item.unit || "kg"}`,
+                price: formatCurrency(parseFloat(item.price || "0"), 2),
+                image: item.image || undefined,
+                amount: formatCurrency(parseFloat(item.price || "0"), 2),
+              }))
+              : [],
+          discount: formatCurrency(
+            totalDiscount > 0 ? ` ${totalDiscount.toFixed(2)}` : " 0.00",
+          ),
+          deliveryFee: parseFloat(apiOrder.deliveryCharge || "0") || 0,
+          couponDiscount: parseFloat(apiOrder.couponDiscount || "0") || 0,
+        };
+
+        setSelectedOrder(detailedOrder);
+      }
+    } catch {
+      setSelectedOrder(null);
+    } finally {
+      setIsFetchingDetails(false);
+    }
+  };
+
+  const handleFilterChange = (
+    newValue: SingleValue<{ value: string; label: string }>,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    actionMeta: ActionMeta<{ value: string; label: string }>,
+  ): void => {
+    if (newValue) {
+      setFilterLoading(true);
+      setTimeout(() => {
+        setFilter(newValue.value);
+        setFilterLoading(false);
+      }, 300);
+    }
+  };
+
+  const [reportOrder, setReportOrder] = useState<OrderSummary | null>(null);
+  const [complaintView, setComplaintView] = useState<{
+    type: "view" | "reply";
+    loading: boolean;
+    data: OrderComplaint | null;
+    error: string | null;
+  } | null>(null);
+  const [showComplaintSuccess, setShowComplaintSuccess] = useState(false);
+
+  const openComplaint = async (order: OrderSummary, type: "view" | "reply") => {
+    if (!token) return;
+    setComplaintView({ type, loading: true, data: null, error: null });
+    try {
+      const data = await getOrderComplaint(token, order.orderId);
+      setComplaintView({ type, loading: false, data, error: null });
+    } catch (err: any) {
+      setComplaintView({
+        type,
+        loading: false,
+        data: null,
+        error: err.message || "Failed to load complaint.",
+      });
+    }
+  };
+
+  const handleComplaintSubmitted = () => {
+    if (reportOrder) {
+      const id = reportOrder.orderId;
+      // Flip the button to "Complaint Under Review" without refetching the list
+      setOrders((prev) =>
+        prev.map((o) => (o.orderId === id ? { ...o, complaintStatus: COMPLAINT_STATUS.OPENED } : o)),
+      );
+    }
+    setReportOrder(null);
+    setShowComplaintSuccess(true);
+  };
+
+  const handleViewInvoice = (order: OrderSummary) => {
+    if (order.isFinalized) {
+      router.push(
+        `/history/post-invoice?orderId=${order.orderId}` +
+        `&invoiceNo=${encodeURIComponent(order.invoiceNo)}` +
+        `&status=${encodeURIComponent(order.status)}`,
+      );
+    } else {
+      router.push(`/history/invoice?orderId=${order.orderId}`);
+    }
+  };
+
+  const renderComplaintButton = (order: OrderSummary) => {
+    if (order.complaintStatus === COMPLAINT_STATUS.CLOSED) {
+      return (
+        <button onClick={() => openComplaint(order, "reply")} className={darkBtn}>
+          <FaCommentDots className="text-[#FF6232]" /> View Complaint Reply
+        </button>
+      );
+    }
+    if (order.complaintStatus === COMPLAINT_STATUS.OPENED) {
+      return (
+        <button onClick={() => openComplaint(order, "view")} className={darkBtn}>
+          Complaint Under Review
+        </button>
+      );
+    }
+    if (!order.complaintStatus && order.canComplain === 1) {
+      return (
+        <button onClick={() => setReportOrder(order)} className={darkBtn}>
+          Report an Issue
+        </button>
+      );
+    }
+    return null;
+  };
+
+  const renderDeliveryType = (deliveryType: string) => {
+    const isPickup = deliveryType.toLowerCase() === "pickup";
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[#111827]">
+        {isPickup ? (
+          <Store size={14} className="text-[#FF6338]" />
+        ) : (
+          <Truck size={14} className="text-[#FF6338]" />
+        )}
+        {deliveryType}
+      </span>
+    );
+  };
+
+  return (
+    <div className="relative bg-white p-4 sm:p-6">
+      <Loader isVisible={loading} />
+
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3">
+        <h2 className={cardTitleClass}>Order History</h2>
+        <div className="relative w-[140px] sm:w-[170px]">
+          <Select
+            instanceId="order-history-filter"
+            options={filterOptions}
+            value={filterOptions.find((option) => option.value === filter)}
+            onChange={handleFilterChange}
+            isSearchable={false}
+            className="text-xs lg:text-sm"
+            styles={{
+              control: (base, { isFocused }) => ({
+                ...base,
+                border: `1px solid ${isFocused ? "#FF6232" : "#E4E1F5"}`,
+                borderRadius: "9999px",
+                minHeight: "36px",
+                height: "36px",
+                backgroundColor: "#F8F7FF",
+                cursor: "pointer",
+                paddingLeft: "6px",
+                paddingRight: "12px",
+                boxShadow: "none",
+                ":hover": { borderColor: "#FF6232" },
+              }),
+              option: (base, { isFocused, isSelected }) => ({
+                ...base,
+                cursor: "pointer",
+                backgroundColor: isFocused ? "#FFF4F0" : "white",
+                color: isSelected ? "#FF6232" : "#111827",
+                fontWeight: isSelected ? 600 : 400,
+                padding: "8px 14px",
+              }),
+              menu: (base) => ({
+                ...base,
+                marginTop: "6px",
+                borderRadius: "12px",
+                overflow: "hidden",
+                border: "1px solid #E4E1F5",
+                boxShadow: "0 8px 24px rgba(17,24,39,0.10)",
+                zIndex: 30,
+              }),
+              singleValue: (base) => ({ ...base, color: "#111827" }),
+            }}
+            components={{
+              DropdownIndicator: () => (
+                <FaAngleDown className="text-[#111827] text-xs" />
+              ),
+              IndicatorSeparator: () => null,
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Price notice */}
+      <div className="mt-4 border-b border-[#E4E1F5] pb-4">
+        <div className="flex items-start gap-2.5 rounded-xl bg-[#FEFBE8] px-4 py-3 text-xs lg:text-sm text-[#31111D]">
+          <FaInfoCircle className="mt-[3px] flex-shrink-0 text-[12px] text-[#4A2A1A]" />
+          <p>
+            Please note that the total amount on the delivery date may differ from
+            the amount shown on the order date. If there is any price difference,
+            the final amount applicable on the delivery date will be charged later.
+          </p>
+        </div>
+      </div>
+
+      {loading ? null : filterLoading ? (
+        <div className="flex flex-col items-center justify-center h-[40vh] text-center">
+          <Loader isVisible={true} />
+        </div>
+      ) : orders.length > 0 ? (
+        <div className="mt-4 space-y-3 sm:space-y-4">
+          {orders.map((order) => (
+            <div
+              key={order.orderId}
+              className="rounded-[16px] border border-[#E4E1F5] bg-white px-4 py-4 sm:px-5 shadow-[0_4px_14px_rgba(62,32,109,0.04)]"
+            >
+              {/* Top row */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:gap-x-10">
+                  <div>
+                    <p className="text-[10px] lg:text-[11px] font-medium text-[#111827]">
+                      Scheduled Date
+                    </p>
+                    <p className="text-xs lg:text-sm font-bold text-[#111827]">
+                      {order.scheduleDate}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] lg:text-[11px] font-medium text-[#111827]">
+                      Total
+                    </p>
+                    <p className="text-xs lg:text-sm font-bold text-[#111827]">
+                      {order.total}
+                    </p>
+                  </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <p className="text-[10px] lg:text-[11px] font-medium text-[#111827]">
+                      Order ID
+                    </p>
+                    <p className="text-xs lg:text-sm text-[#111827]">
+                      #{order.invoiceNo}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[10px] lg:text-[11px] font-medium ${getStatusClass(order.status)}`}
+                >
+                  {getDisplayStatus(order.status)}
+                </span>
+              </div>
+
+              <div className="my-3 border-t border-[#ECEAF7]" />
+
+              {/* Bottom row */}
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[11px] lg:text-xs text-[#4B5563]">
+                  <span>
+                    Order Placed:{" "}
+                    <span className="font-semibold text-[#111827]">
+                      {order.orderPlaced}
+                    </span>
+                  </span>
+                  <span>
+                    Scheduled Time:{" "}
+                    <span className="font-semibold text-[#111827]">
+                      {order.scheduleTime}
+                    </span>
+                  </span>
+                  {renderDeliveryType(order.deliveryType)}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                  {renderComplaintButton(order)}
+                  <button
+                    onClick={() => fetchDetailedOrder(order.orderId)}
+                    className={outlineBtn}
+                    disabled={isFetchingDetails}
+                  >
+                    View Order
+                  </button>
+                  {!isCancelled(order.status) && (
+                    <button
+                      onClick={() => handleViewInvoice(order)}
+                      className={outlineBtn}
+                      disabled={isFetchingDetails}
+                    >
+                      View Invoice
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {/* ── Sentinel div: IntersectionObserver watches this ── */}
+          <div ref={sentinelRef} className="h-4" />
+
+          {/* ── Spinner while loading more ── */}
+          {isFetchingMore && (
+            <div className="flex justify-center py-4">
+              <Loader isVisible={true} />
+            </div>
+          )}
+
+          {/* ── End of list message ── */}
+          {!hasMore && orders.length > 0 && !loading && (
+            <p className="text-center text-sm text-[#9CA3AF] py-4 italic">
+              — You&apos;ve reached the end —
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center py-10 text-center">
+          <div className="relative">
+            <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#FF6232] bg-[#FFF4F0]">
+              <FaShoppingCart className="text-[30px] text-[#FF6232]" />
+            </span>
+            <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#FF6232] px-1.5 text-[11px] font-semibold text-white">
+              0
+            </span>
+          </div>
+          <p className="mt-4 text-sm font-medium text-[#111827]">
+            --No orders available here--
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push(homeUrl)}
+            className="mt-4 inline-flex h-[40px] items-center gap-2 rounded-full bg-[#FF6232] px-6 text-sm font-medium text-white shadow-[0_6px_16px_rgba(255,98,50,0.28)] transition-colors hover:bg-[#F0521F] cursor-pointer"
+          >
+            Start Shopping <ArrowRight size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* Order details drawer */}
+      {(selectedOrder || isFetchingDetails) &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-[1000] flex justify-end bg-black/50">
+            <div className="relative h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl animate-slideInRight sm:rounded-l-[20px]">
+              <Loader isVisible={isFetchingDetails} />
+              {selectedOrder && !isFetchingDetails && (
+                <OrderDetailView
+                  order={selectedOrder}
+                  onClose={() => setSelectedOrder(null)}
+                />
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      <ReportComplaintModal
+        isOpen={!!reportOrder}
+        invoiceNo={reportOrder?.invoiceNo ?? ""}
+        onClose={() => setReportOrder(null)}
+        onSubmitted={handleComplaintSubmitted}
+      />
+      <ViewComplaintModal
+        isOpen={complaintView?.type === "view"}
+        loading={!!complaintView?.loading}
+        complaint={complaintView?.data ?? null}
+        error={complaintView?.error ?? null}
+        onClose={() => setComplaintView(null)}
+      />
+      <ComplaintReplyModal
+        isOpen={complaintView?.type === "reply"}
+        loading={!!complaintView?.loading}
+        complaint={complaintView?.data ?? null}
+        error={complaintView?.error ?? null}
+        onClose={() => setComplaintView(null)}
+      />
+      <SuccessPopup
+        isVisible={showComplaintSuccess}
+        onClose={() => setShowComplaintSuccess(false)}
+        title="Complaint Submitted"
+        description="Your complaint has been sent. We'll get back to you soon."
+        duration={3000}
+      />
+    </div>
+  );
+}
+
+/* ───────────── Order detail drawer (delivery + pickup) ───────────── */
+
+const InfoLabel = ({ children }: { children: React.ReactNode }) => (
+  <p className="text-xs text-[#6B7280] mb-1">{children}</p>
+);
+
+function OrderDetailView({
+  order,
+  onClose,
+}: {
+  order: DetailedOrder;
+  onClose: () => void;
+}) {
+  const isPickup = order.deliveryType.toLowerCase() === "pickup";
+
+  const familyPackTotalNum =
+    order.familyPackItems?.reduce(
+      (sum, pack) =>
+        sum +
+        parseFloat(
+          pack.totalPrice.replace("Rs. ", "").replace(/,/g, "") || "0",
+        ),
+      0,
+    ) || 0;
+
+  const additionalItemsTotalNum =
+    order.additionalItems?.reduce((sum, item) => {
+      const itemAmount = parseFloat(
+        item.amount?.replace("Rs. ", "").replace(/,/g, "") || "0",
+      );
+      return sum + itemAmount;
+    }, 0) || 0;
+
+  const additionalItemsTotal = formatAmount(additionalItemsTotalNum, 2);
+  const totalPrice = formatAmount(
+    familyPackTotalNum + additionalItemsTotalNum,
+    2,
+  );
+
+  const deliveryFeeNum = order.deliveryFee || 0;
+  const couponDiscountNum = order.couponDiscount || 0;
+  const grandTotal = formatAmount(
+    familyPackTotalNum + additionalItemsTotalNum + deliveryFeeNum - couponDiscountNum,
+    2,
+  );
+
+  const phones = `${order.phone1 ? `${order.phonecode1 || ""} ${order.phone1}` : ""}${order.phone2 ? `, ${order.phonecode2 || ""} ${order.phone2}` : ""
+    }`;
+
+  const addressLine = (label: string, value: string | undefined, fallback = "--") => (
+    <p>
+      {label} : {value || fallback}
+      {","}
+    </p>
+  );
+
+  return (
+    <div className="w-full">
+      {/* Header */}
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[#E5E7EB] bg-white px-4 py-4 sm:px-6">
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex min-w-0 items-center gap-3 text-left cursor-pointer"
+          aria-label="Close order details"
+        >
+          <ArrowLeft size={20} className="shrink-0 text-[#111827]" />
+          <span className="truncate text-base sm:text-lg font-semibold text-[#111827]">
+            Order ID : #{order.invoiceNo}
+          </span>
+        </button>
+        <span
+          className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1 text-xs sm:text-sm font-medium ${getStatusClass(order.status)}`}
+        >
+          {getDisplayStatus(order.status)}
+        </span>
+      </div>
+
+      {/* Summary row */}
+      <div className="grid grid-cols-2 gap-4 border-b border-[#E5E7EB] px-4 py-5 sm:grid-cols-4 sm:px-6">
+        <div>
+          <InfoLabel>Order Placed :</InfoLabel>
+          <p className="text-sm font-semibold text-[#111827]">{order.orderPlaced || "N/A"}</p>
+        </div>
+        <div>
+          <InfoLabel>Scheduled Date :</InfoLabel>
+          <p className="text-sm font-semibold text-[#111827]">{order.scheduleDate || "N/A"}</p>
+        </div>
+        <div>
+          <InfoLabel>Scheduled Time :</InfoLabel>
+          <p className="text-sm font-semibold text-[#111827]">{order.scheduleTime || "N/A"}</p>
+        </div>
+        <div>
+          <InfoLabel>Delivery / Pickup :</InfoLabel>
+          <p className="text-sm font-semibold text-[#111827]">{order.deliveryType || "N/A"}</p>
+        </div>
+      </div>
+
+      <div className="px-4 py-5 sm:px-6">
+        {/* Delivery / Pickup information */}
+        <h3 className="text-base sm:text-lg font-medium text-[#111827] mb-3">
+          {isPickup ? "Pickup Information" : "Delivery Information"}
+        </h3>
+
+        <div className="grid grid-cols-1 gap-5 text-sm sm:grid-cols-2">
+          {isPickup ? (
+            <div>
+              <InfoLabel>Pickup Centre :</InfoLabel>
+              <p className="font-semibold text-[#111827] mb-1">
+                {order.pickupInfo?.centerName || "N/A"}
+              </p>
+              <div className="space-y-0.5 text-[13px] text-[#111827]">
+                <p>City : {order.pickupInfo?.city || "N/A"},</p>
+                <p>District : {order.pickupInfo?.district || "N/A"},</p>
+                <p>Province : {order.pickupInfo?.province || "N/A"}</p>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <InfoLabel>Address :</InfoLabel>
+              <p className="font-semibold text-[#111827] mb-1">
+                {order.deliveryInfo?.buildingType || "N/A"}
+              </p>
+              <div className="space-y-0.5 text-[13px] text-[#111827]">
+                {order.deliveryInfo?.buildingType === "Apartment" ? (
+                  <>
+                    {addressLine("No", order.deliveryInfo?.buildingNo)}
+                    {addressLine("Name", order.deliveryInfo?.buildingName)}
+                    {addressLine("Flat", order.deliveryInfo?.flatNo)}
+                    {addressLine("Floor", order.deliveryInfo?.floorNo)}
+                    {addressLine("House No", order.deliveryInfo?.houseNo, "N/A")}
+                    {addressLine("Street Name", order.deliveryInfo?.street, "N/A")}
+                    <p>City : {order.deliveryInfo?.city || "N/A"}</p>
+                  </>
+                ) : (
+                  <>
+                    {addressLine("House No", order.deliveryInfo?.houseNo, "N/A")}
+                    {addressLine("Street Name", order.deliveryInfo?.street, "N/A")}
+                    <p>City : {order.deliveryInfo?.city || "N/A"}</p>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <InfoLabel>
+              {isPickup ? "Pickup Person Information :" : "Receiving Person Information :"}
+            </InfoLabel>
+            <p className="font-semibold text-[#111827] mb-1">
+              {order.title || "N/A"}. {order.fullName || "N/A"}
+            </p>
+            <p className="text-[13px] text-[#111827]">{phones}</p>
+          </div>
+        </div>
+
+        {/* Ordered items */}
+        <div className="mt-6 overflow-hidden rounded-[14px] border border-[#E5E7EB] text-sm">
+          {/* Grand total breakdown */}
+          <div className="border-b border-[#E5E7EB] px-4 py-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[16px] font-semibold text-[#1F2937]">Grand Total</span>
+              <span className="text-[20px] font-bold text-[#FF6338]">
+                Rs. {grandTotal}
+              </span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[14px] font-semibold text-[#1F2937]">For Packages</span>
+                <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(familyPackTotalNum, 2)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[14px] font-semibold text-[#1F2937]">For Ala Carte Items</span>
+                <span className="text-[14px] font-bold text-[#161C26]">Rs. {additionalItemsTotal}</span>
+              </div>
+              {!isPickup && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-[#1F2937]">Delivery Fee</span>
+                  <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(deliveryFeeNum, 2)}</span>
+                </div>
+              )}
+              {couponDiscountNum > 0 && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-[#1F2937]">Coupon Discount</span>
+                  <span className="text-[14px] font-bold text-[#161C26]">- Rs. {formatAmount(couponDiscountNum, 2)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
+            <span className="text-[12px] font-normal text-[#1F2937]">Ordered Items</span>
+            <span className="text-[14px] font-bold text-[#FF6338]">
+              Total Price : Rs. {totalPrice}
+            </span>
+          </div>
+
+          {order.familyPackItems?.map((pack, packIndex) => (
+            <React.Fragment key={packIndex}>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
+                <span className="font-bold text-[#111827]">
+                  {pack.name} (
+                  {String(
+                    pack.items?.reduce(
+                      (sum, item) => sum + (parseFloat(item.quantity) || 0),
+                      0,
+                    ) ?? 0,
+                  ).padStart(2, "0")}{" "}
+                  Items)
+                </span>
+                <span className="font-semibold text-[#FF6232]">{pack.totalPrice}</span>
+              </div>
+              <div className="border-b border-[#E5E7EB] px-4 py-2 last:border-b-0">
+                {pack.items.map((item, itemIndex) => (
+                  <div
+                    key={`${packIndex}-${itemIndex}`}
+                    className="grid grid-cols-[1fr_auto] sm:grid-cols-[minmax(0,180px)_1fr] gap-6 py-2 text-[13px] text-[#111827]"
+                  >
+                    <span>{item.name}</span>
+                    <span>{formatQuantity(item.quantity).padStart(2, "0")}</span>
+                  </div>
+                ))}
+              </div>
+            </React.Fragment>
+          ))}
+
+          {order.additionalItems && order.additionalItems.length > 0 && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
+                <span className="font-bold text-[#111827]">
+                  Additional Items (
+                  {String(order.additionalItems.length ?? 0).padStart(2, "0")}{" "}
+                  Item{order.additionalItems.length > 1 ? "s" : ""})
+                </span>
+                <div className="flex items-center gap-4">
+                  {order.discount && order.discount !== "Rs. 0.00" && (
+                    <span className="text-[11px] sm:text-xs text-[#FF6232]">
+                      You have saved {order.discount} with us!
+                    </span>
+                  )}
+                  <span className="font-semibold text-[#FF6232]">
+                    Rs. {additionalItemsTotal}
+                  </span>
+                </div>
+              </div>
+              <div className="px-4 py-2">
+                {order.additionalItems.map((item, index) => (
+                  <div
+                    key={index}
+                    className="grid grid-cols-[56px_1fr_auto] sm:grid-cols-[56px_minmax(0,140px)_80px_1fr] items-center gap-4 py-2.5 text-[13px] text-[#111827]"
+                  >
+                    {item.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="h-10 w-14 rounded-md object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-10 w-14 items-center justify-center rounded-md bg-[#F3F4F6]">
+                        <span className="text-[10px] text-[#6B7280]">No Image</span>
+                      </div>
+                    )}
+                    <span className="truncate font-medium">{item.name}</span>
+                    <span className="hidden sm:block">
+                      {formatQuantity(item.quantity, item.unit)}
+                    </span>
+                    <span className="text-right sm:text-left font-medium">
+                      <span className="mr-2 text-[#6B7280] sm:hidden">
+                        {formatQuantity(item.quantity, item.unit)}
+                      </span>
+                      {item.price}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

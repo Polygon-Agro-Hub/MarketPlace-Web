@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import { Check, X } from 'lucide-react';
 import { packageAddToCart } from '@/services/product-service';
 import { getCartInfo } from '@/services/auth-service';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/store';
 import { updateCartInfo } from '@/store/slices/authSlice';
-import vegebox from '../../../public/Vegetables_Box.png';
 
 interface PackageItem {
   id: number;
@@ -20,21 +20,21 @@ interface PackageProps {
   packageItem: {
     id: number;
     displayName: string;
+    description: string;
     image: string;
     subTotal: number;
   };
   isSelected: boolean;
+  isAddedToCart?: boolean;
   packageDetails?: PackageItem[];
   onPackageClick: (packageId: number) => void;
   onClosePopup: () => void;
   onAddToCartStart?: () => void;
-  onAddToCartSuccess?: (message: string) => void;
+  onAddToCartSuccess?: (packageId: number, message: string) => void;
   onAddToCartError?: (message: string) => void;
   isLoadingDetails: boolean;
   errorDetails?: string | null;
-  onShowConfirmModal: (packageData: any) => void;
   onShowLoginPopup: () => void;
-  isSingleCardMobile?: boolean;
 }
 
 /**
@@ -89,7 +89,7 @@ const MarqueeText: React.FC<{ text: string; className?: string }> = ({ text, cla
           <span className="pr-8" aria-hidden="true">{text}</span>
         </div>
       ) : (
-        <span className="block text-center">{text}</span>
+        <span className="block text-left">{text}</span>
       )}
 
       <style>{`
@@ -118,6 +118,7 @@ const MarqueeText: React.FC<{ text: string; className?: string }> = ({ text, cla
 const PackageCard: React.FC<PackageProps> = ({
   packageItem,
   isSelected,
+  isAddedToCart = false,
   packageDetails,
   onPackageClick,
   onClosePopup,
@@ -126,22 +127,14 @@ const PackageCard: React.FC<PackageProps> = ({
   onAddToCartError,
   isLoadingDetails,
   errorDetails,
-  onShowConfirmModal,
-  onShowLoginPopup,
-  isSingleCardMobile = false
+  onShowLoginPopup
 }) => {
   const dispatch = useDispatch();
   const token = useSelector((state: RootState) => state.auth.token) as string | null;
   // FIX: typed as object | null, not string | null — avoids silent truthy/falsy bugs
   const user = useSelector((state: RootState) => state.auth.user) as object | null;
 
-  const handlePackageAddToCart = async () => {
-    if (!packageDetails || packageDetails.length === 0) {
-      onAddToCartError?.('Package details are empty');
-      return;
-    }
-
-    // FIX: call onShowLoginPopup directly instead of wrapping it inside onAddToCartError
+  const addPackageToCart = async () => {
     if (!token || !user) {
       onShowLoginPopup();
       return;
@@ -159,7 +152,10 @@ const PackageCard: React.FC<PackageProps> = ({
           console.error('Error fetching cart info:', cartError);
         }
 
-        onAddToCartSuccess?.(res.message || 'Package added to cart successfully!');
+        onAddToCartSuccess?.(
+          packageItem.id,
+          res.message || 'Package added to cart successfully!',
+        );
         onClosePopup();
       } else {
         onAddToCartError?.(res.message || 'Failed to add package to cart');
@@ -170,138 +166,198 @@ const PackageCard: React.FC<PackageProps> = ({
     }
   };
 
+  const handlePackageAddToCart = async () => {
+    if (!packageDetails || packageDetails.length === 0) {
+      onAddToCartError?.('Package details are empty');
+      return;
+    }
+
+    await addPackageToCart();
+  };
+
   const handleAddToCartClick = () => {
-    onShowConfirmModal({
-      packageItem,
-      packageDetails,
-      handlePackageAddToCart
-    });
+    if (!token || !user) {
+      onShowLoginPopup();
+      return;
+    }
+
+    void handlePackageAddToCart();
+  };
+
+  const handlePackageActionClick = () => {
+    if (!token || !user) {
+      onShowLoginPopup();
+      return;
+    }
+
+    void addPackageToCart();
   };
 
   const formatPrice = (price: number): string => {
     const fixedPrice = Number(price).toFixed(2);
     const [integerPart, decimalPart] = fixedPrice.split('.');
     const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return `${formattedInteger}.${decimalPart}`;
-  };
-
-  const getCardHeight = () => {
-    if (isSingleCardMobile) {
-      return 'h-[400px] md:h-[320px] lg:h-[360px]';
-    }
-    return 'h-[200px] md:h-[320px] lg:h-[360px]';
-  };
-
-  const getSelectedCardHeight = () => {
-    if (isSingleCardMobile) {
-      return 'h-[500px] md:h-[400px] lg:h-[450px]';
-    }
-    return 'h-[380px] md:h-[400px] lg:h-[450px]';
-  };
-
-  const getScrollAreaHeight = () => {
-    if (isSingleCardMobile) {
-      return 'h-[280px] md:h-[200px] lg:h-[250px]';
-    }
-    return 'h-[200px] md:h-[200px] lg:h-[250px]';
-  };
-
-  const getImageContainerHeight = () => {
-    if (isSingleCardMobile) {
-      return 'h-[100px] md:h-[160px] lg:h-[180px]';
-    }
-    return 'h-[100px] md:h-[160px] lg:h-[240px]';
+    return decimalPart === '00'
+      ? formattedInteger
+      : `${formattedInteger}.${decimalPart}`;
   };
 
   return (
     <div className="w-full h-full">
       {!isSelected ? (
         <div
-          className={`flex flex-col items-center justify-between w-full ${getCardHeight()} border border-[#D7D7D7] rounded-3xl shadow-lg py-4 px-2 hover:shadow-xl transition-shadow duration-300 cursor-pointer`}
+          className="flex h-[400px] w-[320px] min-h-0 flex-col overflow-hidden rounded-2xl border border-[#dedeea] bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#d2d2e2] hover:shadow-[0_16px_32px_-14px_rgba(23,29,39,0.3)] cursor-pointer min-[641px]:h-full min-[641px]:w-full min-[641px]:min-h-[350px]"
           onClick={() => onPackageClick(packageItem.id)}
         >
-          {/* Image container */}
-          <div className={`w-full ${getImageContainerHeight()} flex-shrink-0 overflow-hidden rounded-lg`}>
+          <div className="h-[170px] w-[320px] shrink-0 overflow-hidden min-[641px]:aspect-[16/9] min-[641px]:h-auto min-[641px]:w-full">
             <Image
               src={packageItem.image}
               alt={packageItem.displayName}
               width={400}
               height={250}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-110"
               style={{ objectPosition: 'center' }}
             />
           </div>
 
-          {/* Content */}
-          <div className="flex flex-col items-center justify-center w-full flex-grow px-2 min-h-[80px] mt-2">
+          <div className="flex flex-1 flex-col px-5 pb-5 pt-5 sm:px-5 sm:pb-4 sm:pt-4">
             <MarqueeText
               text={packageItem.displayName}
-              className="font-bold text-sm lg:text-xl leading-tight mb-2"
+              className="mb-2 text-left text-lg font-bold leading-tight text-[#171d27] sm:text-lg"
             />
-            <p className="text-[#3E206D] text-xs sm:text-lg font-bold">
-              Rs. {formatPrice(packageItem.subTotal)}
+            <p
+              className="mb-3 line-clamp-1 min-h-[1.55em] text-sm leading-[1.55] text-[#46536a] sm:line-clamp-2 sm:min-h-[2.8em] sm:text-sm"
+              title={packageItem.description}
+            >
+              {packageItem.description}
             </p>
+            <div className="mt-auto">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-base font-bold text-[#171d27] sm:text-base">
+                  Rs. {formatPrice(packageItem.subTotal)}
+                  <span className="ml-1 text-sm font-normal text-[#46536a]">/ basket</span>
+                </p>
+                <button
+                  type="button"
+                  className="shrink-0 cursor-pointer text-xs font-medium text-[#ff5635] underline sm:text-xs sm:no-underline sm:hover:underline"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onPackageClick(packageItem.id);
+                  }}
+                >
+                  What&apos;s inside?
+                </button>
+              </div>
+              <button
+                type="button"
+                disabled={isAddedToCart}
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors sm:text-sm ${
+                  isAddedToCart
+                    ? "cursor-default bg-[#FFEAE4] text-[#FF6338]"
+                    : "cursor-pointer bg-[#171d27] text-white hover:bg-[#303946]"
+                }`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handlePackageActionClick();
+                }}
+              >
+                {isAddedToCart ? (
+                  <>
+                    Added to the Cart
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  </>
+                ) : (
+                  `Add ${packageItem.displayName} +`
+                )}
+              </button>
+            </div>
           </div>
         </div>
       ) : (
         <div
-          className={`w-full ${getSelectedCardHeight()} bg-[#3E206D] rounded-3xl shadow-lg relative border border-gray-200 text-white flex flex-col mx-auto`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${packageItem.displayName} package details`}
+          className="relative mx-auto flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[22px] bg-white text-[#171d27] shadow-2xl"
           data-package-popup={packageItem.id}
         >
-          <div className="p-4 h-full flex flex-col flex-grow mt-1">
-            <div className="flex flex-row w-full justify-between mb-4">
-              <div className="flex items-start justify-start mr-4">
-                <div className="rounded-3xl bg-[#654D8A] px-2 pb-2 pt-1.5">
-                  <Image
-                    src={vegebox}
-                    alt="Vegetables box icon"
-                    width={22}
-                    height={22}
-                    className="object-contain rounded-[4px]"
-                  />
-                </div>
-              </div>
+          <div className="flex items-center justify-between border-b border-[#ececf0] px-5 py-4 sm:px-6">
+            <h2 className="pr-4 text-lg font-bold tracking-tight sm:text-xl">
+              {packageItem.displayName}
+            </h2>
+            <button
+              type="button"
+              className="flex cursor-pointer h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#596579] text-white transition-colors hover:bg-[#414c5e]"
+              onClick={onClosePopup}
+              aria-label="Close package details"
+            >
+              <X size={19} />
+            </button>
+          </div>
 
-              <div className="flex items-end justify-end mr-4">
-                <h3 className="text-white font-bold text-xl text-center">
-                  Rs. {formatPrice(packageItem.subTotal)}{' '}
-                  <span className="text-sm font-normal">/ pack</span>
-                </h3>
-              </div>
+          <div className="overflow-y-auto px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+            <div className="mb-4 aspect-[2.1/1] w-full overflow-hidden rounded-xl">
+              <Image
+                src={packageItem.image}
+                alt={packageItem.displayName}
+                width={800}
+                height={380}
+                className="h-full w-full object-cover"
+                style={{ objectPosition: 'center' }}
+              />
             </div>
 
-            <div className={`px-8 pt-2 overflow-y-auto ${getScrollAreaHeight()} scrollbar mb-4`}>
+            <h3 className="mb-1 text-base font-semibold text-[#ff5635] sm:text-lg">
+              {packageItem.displayName}
+            </h3>
+            <p className="mb-4 text-sm leading-relaxed text-[#46536a]">
+              {packageItem.description}
+            </p>
+
+            <div className="mb-4 grid grid-cols-2 gap-x-6">
               {isLoadingDetails ? (
-                <div>Loading products...</div>
+                <div className="col-span-2 py-4 text-center text-sm text-[#46536a]">Loading products...</div>
               ) : errorDetails ? (
-                <div className="text-red-200 text-center py-8">{errorDetails}</div>
+                <div className="col-span-2 py-4 text-center text-sm text-red-600">{errorDetails}</div>
               ) : (
-                <ul className="space-y-2 px-1">
-                  {packageDetails?.map((item) => (
-                    <li
-                      key={item.id}
-                      className="flex justify-between items-center border-b border-white/30 py-1 text-sm"
-                    >
-                      <span className="flex-1 text-start truncate pr-2 mb-2">{item.displayName}</span>
-                      <span className="text-white text-start whitespace-nowrap mb-2">
-                        {item.quantity}
-                        {item.quantityType && <span className="ml-1">{item.quantityType}</span>}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                packageDetails?.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex min-w-0 items-center justify-between gap-2 border-b border-[#e7e7e7] py-2 text-xs sm:text-sm"
+                  >
+                    <span className="min-w-0 truncate">{item.displayName}</span>
+                    <span className="shrink-0 text-base font-medium text-[#ff5635]">
+                      {item.quantity}
+                      {item.quantityType && <span className="ml-1">{item.quantityType}</span>}
+                    </span>
+                  </div>
+                ))
               )}
             </div>
 
-            <div className="flex px-8 mt-4">
-              <button
-                className="w-full bg-white text-[#000000] py-2 rounded-xl font-normal hover:bg-gray-100 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                onClick={handleAddToCartClick}
-                disabled={isLoadingDetails}
-              >
-                {isLoadingDetails ? 'Loading...' : 'Add to Cart'}
-              </button>
-            </div>
+            <button
+              type="button"
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors sm:text-base ${
+                isAddedToCart
+                  ? "cursor-default bg-[#FFEAE4] text-[#FF6338]"
+                  : "cursor-pointer bg-[#ff603d] text-white hover:bg-[#f24e2c] disabled:cursor-not-allowed disabled:opacity-50"
+              }`}
+              onClick={handleAddToCartClick}
+              disabled={
+                isAddedToCart || isLoadingDetails || !packageDetails?.length
+              }
+            >
+              {isAddedToCart ? (
+                <>
+                  Added to the Cart
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                </>
+              ) : isLoadingDetails ? (
+                'Loading...'
+              ) : (
+                `Add to basket  ·  Rs. ${formatPrice(packageItem.subTotal)}`
+              )}
+            </button>
           </div>
         </div>
       )}

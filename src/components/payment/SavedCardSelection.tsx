@@ -16,7 +16,7 @@ type Props = {
 
 const Radio = ({ checked }: { checked: boolean }) => (
   <span
-    className={`flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full border-2 ${checked ? "border-[#3E206D] bg-[#3E206D]" : "border-gray-300 bg-white"
+    className={`flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full border-2 ${checked ? "border-[#FF6338] bg-[#FF6338]" : "border-gray-300 bg-white"
       }`}
   >
     {checked && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
@@ -134,7 +134,7 @@ const SavedCardSelection: React.FC<Props> = ({
               tabIndex={0}
               onClick={() => onChange("saved")}
               onKeyDown={selectOnKey("saved")}
-              className={`cursor-pointer rounded-xl border-2 p-4 transition-colors sm:p-5 ${value === "saved" ? "border-[#3E206D] bg-[#F7F5FD]" : "border-gray-200 bg-white"
+              className={`cursor-pointer rounded-xl border-2 p-4 transition-colors sm:p-5 ${value === "saved" ? "border-[#FF6338] bg-orange-50" : "border-gray-200 bg-white"
                 }`}
             >
               <div className="flex items-center justify-between gap-3">
@@ -147,12 +147,12 @@ const SavedCardSelection: React.FC<Props> = ({
                 </span>
               </div>
 
-              <p className="mt-4 text-[10px] font-semibold uppercase tracking-widest text-gray-400 sm:ml-[30px]">
+              {/* <p className="mt-4 text-[10px] font-semibold uppercase tracking-widest text-gray-400 sm:ml-[30px]">
                 Selected payment method
-              </p>
+              // </p> 
 
               {/* Card visual */}
-              <div className="mt-2 sm:ml-[30px]">
+              <div className="mt-6 sm:ml-[30px]">
                 <div className="relative aspect-[1.586/1] w-full max-w-[270px] overflow-hidden rounded-xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 shadow-lg">
                   <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-slate-700/20 to-slate-600/30" />
                   <div className="relative flex h-full flex-col justify-between p-4 text-white">
@@ -224,7 +224,7 @@ const SavedCardSelection: React.FC<Props> = ({
             onClick={() => onChange("new")}
             onKeyDown={selectOnKey("new")}
             className={`cursor-pointer rounded-xl border-2 p-4 transition-colors sm:p-5 ${value === "new"
-                ? "border-[#3E206D] bg-white"
+                ? "bg-orange-50 border-[#FF6338]"
                 : "border-gray-200 bg-white"
               }`}
           >
