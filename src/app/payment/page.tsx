@@ -1157,7 +1157,7 @@ const Page: React.FC = () => {
                       placeholder="Type Promo or Voucher Code"
                       value={couponCode}
                       onChange={(e) => {
-                        setCouponCode(e.target.value);
+                        setCouponCode(e.target.value.toUpperCase());
                         if (couponError) setCouponError("");
                       }}
                       onKeyDown={(e) => {

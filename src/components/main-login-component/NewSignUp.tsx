@@ -1290,7 +1290,7 @@ export default function NewSignUp({
                       } as React.ChangeEvent<HTMLInputElement>);
                     }}
                     placeholder="Company Number"
-                    className={`${PILL_INPUT} truncate placeholder:text-xs sm:placeholder:text-sm md:placeholder:text-base ${getInputClass("companyPhoneNumber")}`}
+                    className={`${PILL_INPUT} truncate placeholder:text-sm sm:placeholder:text-sm md:placeholder:text-base ${getInputClass("companyPhoneNumber")}`}
                     maxLength={getMaxPhoneLength(formData.companyPhoneCode)}
                   />
                   <FieldError message={errors.companyPhoneNumber} />
