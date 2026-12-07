@@ -42,6 +42,7 @@ const TABS = [
   "Cereals & Legumes",
   "Spices",
 ];
+const ALLOW_EXCLUDE = 5;
 
 export default function ExcludeItems() {
   const router = useRouter();
@@ -166,6 +167,31 @@ export default function ExcludeItems() {
 
   // ── Selection (one handler for both Include / Exclude) ────────────
   // Clicking the active option clears it; clicking the other option switches.
+  // const handleSelect = (displayName: string, action: SelectionAction) => {
+  //   const current = selections[displayName] ?? originals[displayName] ?? "none";
+  //   const next: SelectionStatus = current === action ? "none" : action;
+
+  //   if (next === "exclude" && current !== "exclude") {
+  //     const allNames = new Set([
+  //       ...Object.keys(originals),
+  //       ...Object.keys(selections),
+  //     ]);
+  //     const excludedCount = [...allNames].filter(
+  //       (name) => (selections[name] ?? originals[name] ?? "none") === "exclude",
+  //     ).length;
+
+  //     if (excludedCount >= 5) {
+  //       setShowExcludeLimitPopup(true);
+  //       return;
+  //     }
+  //   }
+
+  //   setError(null);
+  //   setSelections((prev) => {
+  //     return { ...prev, [displayName]: next };
+  //   });
+  // };
+
   const handleSelect = (displayName: string, action: SelectionAction) => {
     const current = selections[displayName] ?? originals[displayName] ?? "none";
     const next: SelectionStatus = current === action ? "none" : action;
@@ -179,16 +205,14 @@ export default function ExcludeItems() {
         (name) => (selections[name] ?? originals[name] ?? "none") === "exclude",
       ).length;
 
-      if (excludedCount >= 5) {
+      if (excludedCount >= ALLOW_EXCLUDE) {
         setShowExcludeLimitPopup(true);
         return;
       }
     }
 
     setError(null);
-    setSelections((prev) => {
-      return { ...prev, [displayName]: next };
-    });
+    setSelections((prev) => ({ ...prev, [displayName]: next }));
   };
 
   const handleContinue = async () => {
@@ -312,13 +336,13 @@ export default function ExcludeItems() {
     <div className="mx-auto min-h-screen w-full max-w-6xl bg-white px-2 py-6 md:px-8">
       {/* Header: stacked on mobile, side by side on desktop */}
       <div className="mx-3 flex items-start md:mx-0 md:justify-between md:gap-4">
-        <h2
+        <p
           className={
-            "text-[18px] font-bold text-[#0F172A] md:text-[30px]"
+            "text-[18px] font-[600] text-[#0F172A] md:text-[18px]"
           }
         >
           Customize Your Package
-        </h2>
+        </p>
         <button
           type="button"
           onClick={() => setShowHelp(true)}
@@ -329,7 +353,7 @@ export default function ExcludeItems() {
       </div>
       <p
         className={
-          "mx-3 mt-1 text-[11px] leading-snug text-[#475569] md:mx-0 md:border-b md:border-[#EEF0F4] md:pb-3 md:text-[16px]"
+          "mx-3 mt-1 text-[12px] leading-snug text-[#475569] md:mx-0 md:border-b md:border-[#EEF0F4] md:pb-3 md:text-[12px]"
         }
       >
         Choose items you'd prefer to include or exclude from your weekly harvest
@@ -350,18 +374,10 @@ export default function ExcludeItems() {
             <FiHeart className="h-4 w-4" />
           </span>
           <div>
-            <p
-              className={
-                " text-[13px] md:text-[18px] font-bold text-[#0F172A]"
-              }
-            >
+            <p className="text-[13px] md:text-[16px] font-bold text-[#0F172A]">
               Prefer to Include
             </p>
-            <p
-              className={
-                " text-[11px] md:text-[16px] leading-snug md:leading-relaxed text-[#475569]"
-              }
-            >
+            <p className="text-[11px] md:text-[14px] leading-snug md:leading-relaxed text-[#475569]">
               If you request customization, we'll tailor the package to your
               needs by replacing excluded items with matching preferred
               alternatives.
@@ -374,18 +390,10 @@ export default function ExcludeItems() {
             <FiSlash className="h-4 w-4" />
           </span>
           <div>
-            <p
-              className={
-                " text-[13px] md:text-[18px] font-bold text-[#0F172A]"
-              }
-            >
+            <p className="text-[13px] md:text-[16px] font-bold text-[#0F172A]">
               Prefer to Exclude
             </p>
-            <p
-              className={
-                " text-[11px] md:text-[16px] leading-snug md:leading-relaxed text-[#475569]"
-              }
-            >
+            <p className="text-[11px] md:text-[14px] leading-snug md:leading-relaxed text-[#475569]">
               Please mark any items you're allergic to or prefer not to have as
               “Exclude.”
             </p>
@@ -408,11 +416,10 @@ export default function ExcludeItems() {
               aria-selected={activeTab === tab}
               disabled={saving || skipping}
               onClick={() => setActiveTab(tab)}
-              className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium transition-colors disabled:cursor-not-allowed md:px-3.5 md:py-1.5 md:text-[16px] ${
-                activeTab === tab
-                  ? "bg-white text-[#0F172A] font-semibold shadow-[0_2px_6px_rgba(15,23,42,0.14)]"
-                  : "text-[#475569] hover:text-[#0F172A]"
-              }`}
+              className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium transition-colors disabled:cursor-not-allowed md:px-3.5 md:py-1.5 md:text-[13px] ${activeTab === tab
+                ? "bg-white text-[#0F172A] font-semibold shadow-[0_2px_6px_rgba(15,23,42,0.14)]"
+                : "text-[#475569] hover:text-[#0F172A]"
+                }`}
             >
               {tab}
             </button>
@@ -501,11 +508,10 @@ export default function ExcludeItems() {
           onClick={handleContinue}
           disabled={!hasChanges || saving}
           aria-label="Save my preferences and continue"
-          className={`${baseBtn} ${
-            !hasChanges || saving
-              ? "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
-              : "cursor-pointer bg-[#FF6B35] text-white hover:bg-[#F25A22]"
-          }`}
+          className={`${baseBtn} ${!hasChanges || saving
+            ? "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
+            : "cursor-pointer bg-[#FF6B35] text-white hover:bg-[#F25A22]"
+            }`}
         >
           {saving ? "Saving..." : "Save My Preferences & Continue"}
           {!saving && <FiArrowRight className="h-4 w-4" />}
@@ -518,11 +524,10 @@ export default function ExcludeItems() {
             onClick={handleSkip}
             disabled={skipping || saving}
             aria-label="Skip for now"
-            className={`${baseBtn} bg-[#111827] text-white ${
-              skipping || saving
-                ? "cursor-not-allowed opacity-60"
-                : "cursor-pointer hover:bg-black"
-            }`}
+            className={`${baseBtn} bg-[#111827] text-white ${skipping || saving
+              ? "cursor-not-allowed opacity-60"
+              : "cursor-pointer hover:bg-black"
+              }`}
           >
             {skipping ? "Please wait..." : "Skip for Now"}
             {!skipping && <FiArrowRight className="h-4 w-4" />}
@@ -534,11 +539,17 @@ export default function ExcludeItems() {
         isOpen={showHelp}
         onClose={() => setShowHelp(false)}
       />
-      <ErrorPopup
+      {/* <ErrorPopup
         isVisible={showExcludeLimitPopup}
         onClose={() => setShowExcludeLimitPopup(false)}
         title="Selection Limit Reached"
         description="You can exclude a maximum of 5 items."
+      /> */}
+      <ErrorPopup
+        isVisible={showExcludeLimitPopup}
+        onClose={() => setShowExcludeLimitPopup(false)}
+        title="Selection Limit Reached"
+        description={`You can exclude a maximum of ${ALLOW_EXCLUDE} items.`}
       />
     </div>
   );
