@@ -224,13 +224,13 @@ const formatExpiry = (dateStr: string): string => {
 };
 
 const DAY_FULL: Record<string, string> = {
-  Mon: "Mondays",
-  Tue: "Tuesdays",
-  Wed: "Wednesdays",
-  Thu: "Thursdays",
-  Fri: "Fridays",
-  Sat: "Saturdays",
-  Sun: "Sundays",
+  Mo: "Monday", Mon: "Monday",
+  Tu: "Tuesday", Tue: "Tuesday",
+  We: "Wednesday", Wed: "Wednesday",
+  Th: "Thursday", Thu: "Thursday",
+  Fr: "Friday", Fri: "Friday",
+  Sa: "Saturday", Sat: "Saturday",
+  Su: "Sunday", Sun: "Sunday",
 };
 
 const SCHEDULE_LABEL: Record<string, string> = {
@@ -256,19 +256,20 @@ const SectionCard: React.FC<{
   </section>
 );
 
-/* ---------- pill radio (address mode + schedule type) ---------- */
 const RadioPill: React.FC<{
   label: string;
   selected: boolean;
   onClick: () => void;
   accentText?: boolean;
-}> = ({ label, selected, onClick, accentText = false }) => (
+  alignLeft?: boolean;
+}> = ({ label, selected, onClick, accentText = false, alignLeft = false }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`flex h-11 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border px-3 text-[12px] font-medium transition-colors sm:px-4 sm:text-[13px] ${selected
-      ? `border-[#FF6338] bg-[#FFF8F5] ${accentText ? "text-[#FF6338]" : "text-[#1B1D21]"}`
-      : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
+    className={`flex h-11 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border text-[12px] font-medium transition-colors sm:text-[13px] ${alignLeft ? "justify-start px-5" : "justify-center px-3 sm:px-4"
+      } ${selected
+        ? `border-[#FF6338] bg-[#FFF8F5] ${accentText ? "text-[#FF6338]" : "text-[#1B1D21]"}`
+        : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
       }`}
   >
     <span
@@ -420,6 +421,51 @@ const ScheduleNotice: React.FC<{ info: CheckoutScheduleInfo | null }> = ({ info 
   );
 };
 
+/* ---------- centre open / closed badge (Sri Lanka time) ---------- */
+const CENTER_OPEN_MIN = 8 * 60;          // 8:00 AM
+const CENTER_CLOSE_MIN = 21 * 60 + 30;   // 9:30 PM
+
+const getColomboMinutes = (): number => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Colombo",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const h = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
+  const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+  return h * 60 + m;
+};
+
+const CenterStatusBadge: React.FC = () => {
+  const [isOpen, setIsOpen] = useState<boolean>(() => {
+    const t = getColomboMinutes();
+    return t >= CENTER_OPEN_MIN && t < CENTER_CLOSE_MIN;
+  });
+
+  useEffect(() => {
+    const tick = () => {
+      const t = getColomboMinutes();
+      setIsOpen(t >= CENTER_OPEN_MIN && t < CENTER_CLOSE_MIN);
+    };
+    tick();
+    const id = setInterval(tick, 30_000); // re-check every 30s
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <span
+      className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium ${isOpen ? "bg-[#DDF7EE] text-[#12806A]" : "bg-[#FEE2E2] text-[#B91C1C]"
+        }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${isOpen ? "bg-[#12806A]" : "bg-[#DC2626]"}`}
+      />
+      {isOpen ? "Open · 8:00 AM – 9:30 PM" : "Closed"}
+    </span>
+  );
+};
+
 /* ---------- inline "Your Scheduled Order List" (replaces OrderListModal) ---------- */
 const ScheduledOrderList: React.FC<{
   orders: Date[];
@@ -452,7 +498,7 @@ const ScheduledOrderList: React.FC<{
     );
   }
 
-  const daysLabel = selectedDays.map((d) => DAY_FULL[d] ?? d).join(" & ");
+  const daysLabel = selectedDays.map((d) => DAY_FULL[d] ?? d).join(" and ");
 
   return (
     <div className="rounded-2xl bg-[#F4F2FF] p-4">
@@ -656,12 +702,12 @@ const Page: React.FC = () => {
     },
   ].filter(Boolean) as { value: "recent" | "previous" | "new"; label: string }[];
 
-  const addressColsClass =
-    addressModeOptions.length === 3
-      ? "sm:grid-cols-3"
-      : addressModeOptions.length === 2
-        ? "sm:grid-cols-2"
-        : "sm:grid-cols-1";
+const addressColsClass =
+  addressModeOptions.length === 3
+    ? "sm:grid-cols-3"
+    : addressModeOptions.length === 2
+      ? "sm:grid-cols-2"
+      : "sm:grid-cols-[minmax(0,280px)]";
 
   const openViewOnlyMap = () => {
     setViewingSavedLocation(true);
@@ -1960,7 +2006,7 @@ const Page: React.FC = () => {
                         }}
                         placeholder="Select your preferred distribution hub"
                         searchable
-                        searchPlaceholder="Type to search centers..."
+                        searchPlaceholder="Type to search centres..."
                         leftIcon={<MapPin size={16} className="shrink-0 text-[#FF6338]" />}
                         highlight={!selectedPickupCenter}
                         hasError={!!errors.centerId}
@@ -1983,6 +2029,7 @@ const Page: React.FC = () => {
                           {/* info card over the map */}
                           <div className="absolute inset-x-3 bottom-3 z-[1000] rounded-xl bg-white p-3 shadow-[0_8px_24px_rgba(30,20,70,0.15)] sm:inset-x-4 sm:bottom-4 sm:p-4">
                             <p className="text-[14px] font-semibold text-[#1B1D21]">{selectedPickupCenter.name}</p>
+                            <CenterStatusBadge />
                             <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
                               <p className="flex items-start gap-1.5 text-[12px] text-[#6B7280]">
                                 <MapPin size={13} className="mt-0.5 shrink-0 text-[#FF6338]" />
@@ -2036,6 +2083,7 @@ const Page: React.FC = () => {
                               key={opt.value}
                               label={opt.label}
                               accentText
+                              alignLeft  
                               selected={addressMode === opt.value}
                               onClick={() => handleAddressOptionChange(opt.value)}
                             />

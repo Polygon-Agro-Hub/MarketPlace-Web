@@ -121,19 +121,20 @@ const calculateSummary = (
   additionalItems: AdditionalItems[],
   couponDiscount: number = 0
 ) => {
-
-  const validPackages = packages.filter(pkg => pkg.status !== "Disabled");
+  const validPackages = packages.filter((pkg) => pkg.status !== "Disabled");
 
   const packageTotal = parseFloat(
-    validPackages.reduce((sum, pkg) => sum + (pkg.price * pkg.quantity), 0).toFixed(3)
+    validPackages
+      .reduce((sum, pkg) => sum + pkg.price * pkg.quantity, 0)
+      .toFixed(3)
   );
 
   let productTotal = 0;
   let productDiscount = 0;
   let totalProducts = 0;
 
-  additionalItems.forEach(group => {
-    group.Items.forEach(item => {
+  additionalItems.forEach((group) => {
+    group.Items.filter((item) => item.isEnable !== 0).forEach((item) => {
       const itemPrice = calculatePrice(item.normalPrice, item.unit, item.quantity);
       const itemDiscount = calculateDiscount(item.discount, item.unit, item.quantity);
 
@@ -372,8 +373,11 @@ export const selectCartForOrder = createSelector(
       return null;
     }
 
-    const hasItems = (cartItems.additionalItems && cartItems.additionalItems.length > 0) ||
-      (cartItems.packages && cartItems.packages.length > 0);
+    const hasItems =
+      (cartItems.additionalItems || []).some((g) =>
+        g.Items.some((i) => i.isEnable !== 0)
+      ) ||
+      (cartItems.packages || []).some((p) => p.status !== "Disabled");
 
     if (!hasItems) {
       return null;
