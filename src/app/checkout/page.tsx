@@ -581,7 +581,6 @@ const Page: React.FC = () => {
   const [deliveryCharge, setDeliveryCharge] = useState<number>(0); // Default charge
   const [isGeoModalOpen, setIsGeoModalOpen] = useState(false);
   const [companycenterId, setCompanycenterId] = useState<number | null>(null);
-  const [viewingSavedLocation, setViewingSavedLocation] = useState(false);
   const [isViewOnly, setIsViewOnly] = useState(false);
   const memoizedPickupCenters = useMemo(() => pickupCenters, [pickupCenters]);
   const authCart = useSelector((state: RootState) => state.auth.cart);
@@ -709,8 +708,12 @@ const addressColsClass =
       ? "sm:grid-cols-2"
       : "sm:grid-cols-[minmax(0,280px)]";
 
+  const attachedGeoLocation: [number, number] | null =
+    formData.geoLatitude !== null && formData.geoLongitude !== null
+      ? [formData.geoLatitude, formData.geoLongitude]
+      : null;
+
   const openViewOnlyMap = () => {
-    setViewingSavedLocation(true);
     setIsViewOnly(true);
     setIsGeoModalOpen(true);
   };
@@ -2497,14 +2500,13 @@ const addressColsClass =
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setViewingSavedLocation(false);
                                     setIsViewOnly(false);
                                     setIsGeoModalOpen(true);
                                   }}
                                   className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#FF6338] px-4 text-[13px] font-semibold text-white hover:bg-[#EB5530]"
                                 >
                                   <LocateFixed size={15} />
-                                  {formData.geoLatitude && formData.geoLongitude
+                                  {attachedGeoLocation
                                     ? "Reattach Geo Location"
                                     : "Attach Geo Location"}
                                 </button>
@@ -2513,7 +2515,7 @@ const addressColsClass =
                                   <p className={errCls}>{errors.geoLatitude || errors.geoLongitude}</p>
                                 )}
 
-                                {formData.geoLatitude && formData.geoLongitude && (
+                                {attachedGeoLocation && (
                                   <div className="mt-2 flex items-center gap-4">
                                     <p className="text-xs text-green-600">Location attached</p>
                                     <button
@@ -2534,20 +2536,12 @@ const addressColsClass =
                             isOpen={isGeoModalOpen}
                             onClose={() => {
                               setIsGeoModalOpen(false);
-                              setViewingSavedLocation(false);
                               setIsViewOnly(false);
                             }}
                             onLocationSelect={handleLocationSelect}
-                            initialCenter={
-                              viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                                ? [formData.geoLatitude, formData.geoLongitude]
-                                : mapCenter
-                            }
-                            savedLocation={
-                              viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                                ? [formData.geoLatitude, formData.geoLongitude]
-                                : null
-                            }
+                            mode={attachedGeoLocation ? "reattach" : "attach"}
+                            initialCenter={attachedGeoLocation ?? mapCenter}
+                            savedLocation={attachedGeoLocation}
                             viewOnly={isViewOnly}
                           />
                         </div>
@@ -2563,20 +2557,12 @@ const addressColsClass =
                   isOpen={isGeoModalOpen}
                   onClose={() => {
                     setIsGeoModalOpen(false);
-                    setViewingSavedLocation(false);
                     setIsViewOnly(false);
                   }}
                   onLocationSelect={handleLocationSelect}
-                  initialCenter={
-                    viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                      ? [formData.geoLatitude, formData.geoLongitude]
-                      : mapCenter
-                  }
-                  savedLocation={
-                    viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                      ? [formData.geoLatitude, formData.geoLongitude]
-                      : null
-                  }
+                  mode={attachedGeoLocation ? "reattach" : "attach"}
+                  initialCenter={attachedGeoLocation ?? mapCenter}
+                  savedLocation={attachedGeoLocation}
                   viewOnly={isViewOnly}
                 />
               )}
