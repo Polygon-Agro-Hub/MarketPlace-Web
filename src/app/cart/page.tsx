@@ -64,7 +64,7 @@ interface SeasonalNotice {
 
 interface CartPackage {
   id: number;
-  packageId?: number; 
+  packageId?: number;
   cartItemId: number;
   packageName: string;
   totalItems: number;
@@ -228,12 +228,12 @@ const PackageItemInfo = ({
           style={
             isMobile && mobileTooltipPosition
               ? {
-                  left: mobileTooltipPosition.left,
-                  top: mobileTooltipPosition.top,
-                  width: mobileTooltipPosition.width,
-                  maxHeight: "calc(100dvh - 24px)",
-                  overflowY: "auto",
-                }
+                left: mobileTooltipPosition.left,
+                top: mobileTooltipPosition.top,
+                width: mobileTooltipPosition.width,
+                maxHeight: "calc(100dvh - 24px)",
+                overflowY: "auto",
+              }
               : undefined
           }
         >
@@ -612,7 +612,7 @@ const Page: React.FC = () => {
       const filteredAdditionalItems = (response.additionalItems || [])
         .map((group: AdditionalItems) => ({
           ...group,
-          Items: group.Items.filter((item: CartItem) => {
+          Items: group.Items.filter((item) => {
             if (item.isEnable === 0) {
               disabledProductIds.push(item.id);
               return false;
@@ -711,7 +711,7 @@ const Page: React.FC = () => {
 
     if (cartData.additionalItems) {
       cartData.additionalItems.forEach((itemGroup) => {
-        itemGroup.Items.forEach((item) => {
+        itemGroup.Items.filter(isActiveItem).forEach((item) => {
           const comPrice = ((item as any).comPrice as number) || 0;
           const discountedPrice = item.discountedPrice ?? item.normalPrice;
           const selectedUnit = unitSelection[item.id] || item.unit;
@@ -736,6 +736,7 @@ const Page: React.FC = () => {
 
 
   const pad2 = (n: number) => String(n).padStart(2, "0");
+  const isActiveItem = (item: CartItem) => item.isEnable !== 0;
 
   // min / max in the CURRENTLY SELECTED unit (same math your handler uses)
   const getLimits = (item: CartItem) => {
@@ -750,14 +751,14 @@ const Page: React.FC = () => {
   };
 
   const sectionHeader = (title: string, count: number, label: string, amount: number) => (
-    <div className="flex items-end justify-between mb-4">
-      <div className="flex items-center gap-3">
-        <h2 className="text-[22px] font-semibold text-[#1B1D21]">{title}</h2>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F4F2FA] text-[13px] font-semibold text-[#1B1D21]">
+    <div className="mb-4 flex items-end justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-2 md:gap-3">
+        <h2 className="text-[22px] font-semibold leading-tight text-[#1B1D21]">{title}</h2>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F4F2FA] text-[13px] font-semibold text-[#1B1D21]">
           {pad2(count)}
         </span>
       </div>
-      <div className="text-right">
+      <div className="shrink-0 text-right">
         <p className="text-[11px] font-medium uppercase tracking-wider text-[#8A91A0]">{label}</p>
         <p className="text-[18px] font-bold text-[#1B1D21]">Rs. {formatPrice(amount)}</p>
       </div>
@@ -894,7 +895,7 @@ const Page: React.FC = () => {
     );
     const updatedPackageTotal =
       cartData.packages?.reduce((sum, pkg) => sum + pkg.price * pkg.quantity, 0) ?? 0;
-    const updatedProductTotal = updatedItems.reduce((item_acc, item) => {
+    const updatedProductTotal = updatedItems.filter(isActiveItem).reduce((item_acc, item) => {
       const unit = unitSelection[item.id] || item.unit;
       const price = calculatePrice(item.normalPrice, unit, item.quantity);
       const discount = calculateDiscount(item.discount, unit, item.quantity);
@@ -1278,7 +1279,7 @@ const Page: React.FC = () => {
   };
 
   const calculateItemGroupTotal = (itemGroup: AdditionalItems): number => {
-    return itemGroup.Items.reduce((total, item) => {
+    return itemGroup.Items.filter(isActiveItem).reduce((total, item) => {
       const selectedUnit = unitSelection[item.id] || item.unit;
       const itemPrice = calculatePrice(item.normalPrice, selectedUnit, item.quantity);
       const itemDiscount = calculateDiscount(item.discount, selectedUnit, item.quantity);
@@ -1304,6 +1305,8 @@ const Page: React.FC = () => {
 
     (additionalItems || []).forEach((itemGroup) => {
       itemGroup.Items.forEach((item) => {
+        if (!isActiveItem(item)) return;   // ← add this
+
         const selectedUnit = unitSel[item.id] || item.unit;
         const itemPrice = calculatePrice(item.normalPrice, selectedUnit, item.quantity);
         const itemDiscount = calculateDiscount(item.discount, selectedUnit, item.quantity);
@@ -1909,7 +1912,7 @@ const Page: React.FC = () => {
               <section key={itemGroup.id} className="mb-8 md:mb-10">
                 {sectionHeader(
                   "À la carte products",
-                  itemGroup.Items.length,
+                  itemGroup.Items.filter(isActiveItem).length,
                   "À la carte subtotal",
                   calculateItemGroupTotal(itemGroup),
                 )}
