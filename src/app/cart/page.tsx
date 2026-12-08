@@ -431,6 +431,18 @@ const Page: React.FC = () => {
       }),
     );
     setUnitSelection((prev) => buildUnitSelection(mergedAdditionalItems, prev));
+
+    // Drop selections / pending edits for items that no longer exist
+    const validIds = new Set<number>(
+      mergedAdditionalItems.flatMap((g: AdditionalItems) => g.Items.map((i) => i.id)),
+    );
+    setSelectedProducts((prev) => {
+      const next = new Set(Array.from(prev).filter((id) => validIds.has(id)));
+      setSelectAll(validIds.size > 0 && Array.from(validIds).every((id) => next.has(id)));
+      return next;
+    });
+    setPendingUpdates((prev) => prev.filter((u) => validIds.has(u.productId)));
+
     return mergedAdditionalItems;
   };
 
