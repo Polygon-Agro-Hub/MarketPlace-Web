@@ -16,6 +16,7 @@ import {
   saveBillingDetails,
   deleteBillingAddress,
   fetchCities,
+  fetchProfile,
   searchCities,
   getAllCities,
   UserAddressEntry,
@@ -516,7 +517,7 @@ const BillingDetailsForm = () => {
   const [addressPendingDelete, setAddressPendingDelete] =
     useState<UserAddressEntry | null>(null);
   const selectedAddressIdRef = useRef<number | null>(null);
-  const [hasDeliveredOrder, setHasDeliveredOrder] = useState(false);
+  const [isAvalabaleChange, setIsAvalabaleChange] = useState(false);
   const [signupCity, setSignupCity] = useState("");
   const [showGoBackConfirm, setShowGoBackConfirm] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
@@ -849,7 +850,11 @@ const BillingDetailsForm = () => {
         const fetchedCities = await fetchCities(token as string);
         setCities(fetchedCities);
 
-        const data = await fetchBillingDetails({ token });
+        const [data, profile] = await Promise.all([
+          fetchBillingDetails({ token }),
+          fetchProfile({ token }),
+        ]);
+        setIsAvalabaleChange(Boolean(profile.isAvalabaleChange));
 
         if (!data || !data.addresses || data.addresses.length === 0) {
           setAddressBook([]);
@@ -857,13 +862,11 @@ const BillingDetailsForm = () => {
           setInitialFormData(null);
           setHasFormChanged(false);
           setIsEditingAddress(false);
-          setHasDeliveredOrder(Boolean(data?.isDelivered));
           setSignupCity(data?.nearesCity || "");
           return;
         }
 
         setAddressBook(data.addresses);
-        setHasDeliveredOrder(Boolean(data.isDelivered));
         setSignupCity(data.nearesCity || "");
       } catch (error: any) {
         console.error("Error loading data:", error);
@@ -888,14 +891,21 @@ const BillingDetailsForm = () => {
   }, [token]);
 
   useEffect(() => {
-    if (!hasDeliveredOrder && signupCity) {
-      if (buildingType === "house") {
-        setValue("houseCity", signupCity, { shouldValidate: true });
-      } else if (buildingType === "apartment") {
-        setValue("apartmentCity", signupCity, { shouldValidate: true });
-      }
+    if (!signupCity || (buildingType !== "house" && buildingType !== "apartment")) return;
+
+    const cityField = buildingType === "house" ? "houseCity" : "apartmentCity";
+    if (!isAvalabaleChange || !getValues(cityField)) {
+      setValue(cityField, signupCity, { shouldValidate: true });
     }
-  }, [hasDeliveredOrder, signupCity, buildingType, setValue]);
+  }, [
+    isAvalabaleChange,
+    signupCity,
+    buildingType,
+    isEditingAddress,
+    selectedAddressId,
+    setValue,
+    getValues,
+  ]);
 
   useEffect(() => {
     const subscription = watch((value) => {
@@ -1727,8 +1737,14 @@ const BillingDetailsForm = () => {
                     setHouseCityAvailable(true);
                   }}
                   placeholder="Search your city"
-                  disabled={!hasDeliveredOrder}
+                  disabled={!isAvalabaleChange}
                 />
+                {!isAvalabaleChange && (
+                  <p className="flex items-center gap-1.5 text-[11px] md:text-[12px] text-[#4B5563] mt-1.5">
+                    <Info size={14} className="shrink-0" />
+                    You&apos;ll be able to change the city to another once an order is delivered.
+                  </p>
+                )}
                 <p className={errorClass}>{errors.houseCity?.message}</p>
                 {houseCityValue &&
                   !houseCityAvailable &&
@@ -1828,8 +1844,14 @@ const BillingDetailsForm = () => {
                     setApartmentCityAvailable(true);
                   }}
                   placeholder="Search your city"
-                  disabled={!hasDeliveredOrder}
+                  disabled={!isAvalabaleChange}
                 />
+                {!isAvalabaleChange && (
+                  <p className="flex items-center gap-1.5 text-[11px] md:text-[12px] text-[#4B5563] mt-1.5">
+                    <Info size={14} className="shrink-0" />
+                    You&apos;ll be able to change the city to another once an order is delivered.
+                  </p>
+                )}
                 <p className={errorClass}>{errors.apartmentCity?.message}</p>
                 {apartmentCityValue &&
                   !apartmentCityAvailable &&

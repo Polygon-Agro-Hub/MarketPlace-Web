@@ -253,6 +253,7 @@ interface UpdateProfilePayload {
     companyPhoneCode?: string;
     companyPhone?: string;
     nic?: string;
+    nearesCity?: string;
   };
   profilePic: File | null;
 }
@@ -966,6 +967,10 @@ export const updateProfile = async (
 
     if (payload.data.nic) {
       formData.append("nic", payload.data.nic);
+    }
+
+    if (payload.data.nearesCity) {
+      formData.append("nearesCity", payload.data.nearesCity);
     }
 
     if (payload.profilePic) {
