@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import {
   FaUser,
-  FaExclamationTriangle,
   FaTrash,
   FaCreditCard,
   FaHistory,
@@ -40,7 +39,6 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
   setSelectedMenu,
   onComplaintIconClick,
 }) => {
-  const [complaintSubmenuOpen, setComplaintSubmenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
   const router = useRouter();
   const dispatch = useDispatch();
@@ -73,47 +71,12 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const handleComplaintClick = () => {
-    const nextState = !complaintSubmenuOpen;
-    setComplaintSubmenuOpen(nextState);
-    if (
-      nextState &&
-      !["reportComplaint", "ComplaintHistory"].includes(selectedMenu)
-    ) {
-      setSelectedMenu("reportComplaint");
-    }
-    onComplaintIconClick(nextState);
-  };
-
-  const handleSubMenuClick = (menu: string) => {
-    setSelectedMenu(menu);
-    if (!isDesktop) {
-      setComplaintSubmenuOpen(false);
-      onComplaintIconClick(false);
-    }
-  };
-
   const handleMenuClick = (menu: string) => {
     setSelectedMenu(menu);
-    setComplaintSubmenuOpen(false);
     onComplaintIconClick(false);
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleBackClick = () => {
-    if (buyerType === "Wholesale") {
-      router.push("/wholesale/home");
-    } else {
-      router.push("/");
-    }
-  };
-
   const isActive = (menu: string) => selectedMenu === menu;
-  const isComplaintSectionActive = [
-    "complaints",
-    "reportComplaint",
-    "ComplaintHistory",
-  ].includes(selectedMenu);
   const isExcludeSectionActive = [
     "ExcludedItemList",
     "ViewMyList",
@@ -130,14 +93,6 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const iconClass = (active: boolean) =>
     `shrink-0 text-[14px] ${active ? "text-[#FF6232]" : "text-[#4B5563]"}`;
   const labelClass = "hidden md:inline font-medium text-[15px] lg:text-[16px] whitespace-nowrap";
-
-  const subWrapClass = isDesktop
-    ? "flex flex-col mt-1 pl-[30px] gap-0.5"
-    : "absolute left-[58px] top-0 w-[200px] shadow-lg z-20 bg-white border border-[#E4E1F5] rounded-[12px] overflow-hidden flex flex-col";
-  const subRowClass = (active: boolean, withDivider = false) =>
-    `cursor-pointer text-[14px] leading-tight px-3 py-2 whitespace-nowrap ${
-      isDesktop ? "rounded-[10px] text-left" : `text-center ${withDivider ? "border-t border-[#E4E1F5]" : ""}`
-    } ${active ? "text-[#FF6232] font-semibold bg-[#FFF4F0]" : "text-[#374151] font-medium hover:bg-[#F9FAFB]"}`;
 
   return (
     <aside className="w-[58px] md:w-[240px] lg:w-[260px] shrink-0 bg-white border border-[#E4E1F5] rounded-[16px] px-1.5 md:px-4 py-4">
@@ -203,38 +158,15 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </li>
         )}
 
-        {/* Polygon Wallet - display only (no function yet) */}
-        {/* <li>
-          <div className={rowClass(false)}>
-            <FaWallet className={iconClass(false)} />
+        {/* Polygon Wallet */}
+        <li onClick={() => handleMenuClick("polygonWallet")}>
+          <div className={rowClass(isActive("polygonWallet"))}>
+            <FaWallet className={iconClass(isActive("polygonWallet"))} />
             <span className={labelClass}>Polygon Wallet</span>
           </div>
-        </li> */}
+        </li>
 
         {/* Complaints */}
-        {/* <li className="relative">
-          <div onClick={handleComplaintClick} className={rowClass(isComplaintSectionActive)}>
-            <FaExclamationTriangle className={iconClass(isComplaintSectionActive)} />
-            <span className={labelClass}>Complaints</span>
-          </div>
-
-          {complaintSubmenuOpen && (
-            <div className={subWrapClass}>
-              <div
-                onClick={() => handleSubMenuClick("reportComplaint")}
-                className={subRowClass(isActive("reportComplaint"))}
-              >
-                Report a Complaint
-              </div>
-              <div
-                onClick={() => handleSubMenuClick("ComplaintHistory")}
-                className={subRowClass(isActive("ComplaintHistory"), true)}
-              >
-                View Complaint History
-              </div>
-            </div>
-          )}
-        </li> */}
         <li onClick={() => handleMenuClick("ComplaintHistory")}>
           <div className={rowClass(isActive("ComplaintHistory"))}>
             <FaTriangleExclamation className={iconClass(isActive("ComplaintHistory"))} />

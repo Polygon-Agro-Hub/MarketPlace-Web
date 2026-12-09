@@ -1599,7 +1599,7 @@ const Page: React.FC = () => {
     const isRemoving = removingItems.has(`package-${pkg.id}`);
     return (
       <div
-        key={pkg.id}
+        key={getPkgKey(pkg)}
         className={`flex items-center justify-between gap-3 rounded-2xl border border-dashed border-[#F5A3AE] bg-[#FFF4F5] p-4 md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
           }`}
       >
@@ -1627,10 +1627,12 @@ const Page: React.FC = () => {
   const renderPackageCard = (pkg: CartPackage) => {
     if (pkg.status === "Disabled") return renderUnavailablePackage(pkg);
     const isRemoving = removingItems.has(`package-${pkg.id}`);
+    const packageKey = getPkgKey(pkg);
+    const isUpdating = updatingPkgId === packageKey;
 
     return (
       <div
-        key={pkg.id}
+        key={packageKey}
         className={`rounded-2xl border border-[#E6E3F5] bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
           }`}
       >
@@ -1654,7 +1656,7 @@ const Page: React.FC = () => {
               onClick={() => handleDecreasePackage(pkg)}
               disabled={pkg.quantity <= 1 || updatingPkgId !== null || isRemoving}
               aria-label="Decrease package quantity"
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || updatingPkgId !== null
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || isUpdating
                 ? "cursor-not-allowed bg-[#D5D8DE]"
                 : "cursor-pointer bg-[#1B1D21]"
                 }`}
@@ -1671,7 +1673,7 @@ const Page: React.FC = () => {
               onClick={() => handleIncreasePackage(pkg)}
               disabled={updatingPkgId !== null || isRemoving}
               aria-label="Increase package quantity"
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${updatingPkgId !== null ? "cursor-not-allowed bg-[#D5D8DE]" : "cursor-pointer bg-[#1B1D21]"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${isUpdating ? "cursor-not-allowed bg-[#D5D8DE]" : "cursor-pointer bg-[#1B1D21]"
                 }`}
             >
               <Plus size={12} />
