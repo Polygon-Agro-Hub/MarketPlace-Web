@@ -38,6 +38,10 @@ export default function AccountPage() {
     }
   }, []);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  }, [selectedMenu]);
+
   const handleComplaintIconClick = (isOpen: boolean) => {
     if (window.innerWidth < 768) {
       setIsRightContentVisible(!isOpen);
