@@ -1997,7 +1997,7 @@ const addressColsClass =
 
                     {loadingCenters ? (
                       <div className="flex h-11 items-center justify-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] text-sm text-[#6B7280]">
-                        Loading centers...
+                        Loading Centres...
                       </div>
                     ) : (
                       <PillSelect
