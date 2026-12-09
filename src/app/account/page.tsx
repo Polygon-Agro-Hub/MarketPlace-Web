@@ -8,22 +8,32 @@ import ComplaintsHistory from "@/components/profile/ComplaintsHistory";
 import ViewMyList from "@/components/profile/ViewMyList";
 import AddMoreItems from "@/components/profile/AddMoreItems";
 import DeleteAccount from "@/components/profile/DeleteAccount";
-import { useRouter } from 'next/navigation';
 import CardDetails from "@/components/profile/CardDetails";
 import OrderHistory from "@/components/profile/OrderHistory";
+import Wallet from "@/components/profile/wallet/Wallet";
 
 // Tabs that can be opened directly with /account?tab=<key>
-const LINKABLE_TABS = ["orderHistory"];
+const LINKABLE_TABS = ["orderHistory", "polygonWallet"];
 
 export default function AccountPage() {
   const [selectedMenu, setSelectedMenu] = useState("personalDetails");
   const [isRightContentVisible, setIsRightContentVisible] = useState(true);
-  const router = useRouter();
 
-  // Open a tab from the URL (e.g. /history/order forwards to ?tab=orderHistory)
+  // Open a tab from the URL:
+  //   /account?tab=orderHistory | /account?tab=polygonWallet
+  //   /account?wallet=return&reference=...  (back from the wallet payment gateway)
+  //   /account?card=return                  (back from the save-card gateway)
+  // The query string is left untouched here: Wallet / CardDetails read it
+  // themselves and clean it up after they finish.
   useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get("tab");
-    if (tab && LINKABLE_TABS.includes(tab)) {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+
+    if (params.get("wallet") === "return") {
+      setSelectedMenu("polygonWallet");
+    } else if (params.get("card") === "return") {
+      setSelectedMenu("cardDetails");
+    } else if (tab && LINKABLE_TABS.includes(tab)) {
       setSelectedMenu(tab);
     }
   }, []);
@@ -43,39 +53,40 @@ export default function AccountPage() {
         </p>
 
         <div className="flex items-start gap-3 md:gap-5 mt-5">
-      <LeftSidebar
-        selectedMenu={selectedMenu}
-        setSelectedMenu={setSelectedMenu}
-        onComplaintIconClick={handleComplaintIconClick}
-      />
-      {isRightContentVisible && (
-        <div
-          className={`flex-1 min-w-0 ${
-            selectedMenu === "personalDetails"
-              ? ""
-              : "bg-white border border-[#E4E1F5] rounded-[16px] overflow-hidden"
-          }`}
-        >
-          {selectedMenu === "personalDetails" && <PersonalDetailsForm />}
-          {selectedMenu === "billingAddress" && <BillingDetailsForm />}
-          {selectedMenu === "Complaints" && <ReportComplaintForm />}
-          {selectedMenu === "reportComplaint" && <ReportComplaintForm />}
-          {selectedMenu === "ComplaintHistory" && <ComplaintsHistory />}
-          {selectedMenu === "cardDetails" && <CardDetails />}
-          {selectedMenu === "orderHistory" && <OrderHistory />}
-          {selectedMenu === "ExcludedItemList" && <ViewMyList />}
-          {selectedMenu === "ViewMyList" && (
-            <ViewMyList setSelectedMenu={setSelectedMenu} />
+          <LeftSidebar
+            selectedMenu={selectedMenu}
+            setSelectedMenu={setSelectedMenu}
+            onComplaintIconClick={handleComplaintIconClick}
+          />
+          {isRightContentVisible && (
+            <div
+              className={`flex-1 min-w-0 ${
+                selectedMenu === "personalDetails"
+                  ? ""
+                  : "bg-white border border-[#E4E1F5] rounded-[16px] overflow-hidden"
+              }`}
+            >
+              {selectedMenu === "personalDetails" && <PersonalDetailsForm />}
+              {selectedMenu === "billingAddress" && <BillingDetailsForm />}
+              {selectedMenu === "Complaints" && <ReportComplaintForm />}
+              {selectedMenu === "reportComplaint" && <ReportComplaintForm />}
+              {selectedMenu === "ComplaintHistory" && <ComplaintsHistory />}
+              {selectedMenu === "cardDetails" && <CardDetails />}
+              {selectedMenu === "orderHistory" && <OrderHistory />}
+              {selectedMenu === "polygonWallet" && <Wallet />}
+              {selectedMenu === "ExcludedItemList" && <ViewMyList />}
+              {selectedMenu === "ViewMyList" && (
+                <ViewMyList setSelectedMenu={setSelectedMenu} />
+              )}
+              {selectedMenu === "AddMoreItems" && <AddMoreItems />}
+              {selectedMenu === "deleteAccount" && (
+                <DeleteAccount
+                  onBack={() => setSelectedMenu("personalDetails")}
+                  onClearNegativeBalance={() => setSelectedMenu("polygonWallet")}
+                />
+              )}
+            </div>
           )}
-          {selectedMenu === "AddMoreItems" && <AddMoreItems />}
-          {selectedMenu === "deleteAccount" && (
-            <DeleteAccount
-              onBack={() => setSelectedMenu("personalDetails")}
-              onClearNegativeBalance={() => router.push("/clear-balance-page/")}
-            />
-          )}
-        </div>
-      )}
         </div>
       </div>
     </div>
