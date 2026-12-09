@@ -82,6 +82,7 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
               <label className={labelClass}>Code</label>
               <PhoneCodeDropdown
                 selectedValue={p.countryCodeValue}
+                showSelectedFlag={false}
                 className={phoneCodeDropdownClass}
                 onSelect={(value) => {
                   setValue('countryCode', value, { shouldValidate: true });

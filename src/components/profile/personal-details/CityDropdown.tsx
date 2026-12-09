@@ -57,7 +57,7 @@ const CityDropdown = ({ value, onChange }: CityDropdownProps) => {
           if (e.key === 'Enter') e.preventDefault(); // don't submit the form
           if (e.key === 'Escape') setIsOpen(false);
         }}
-        className={`${fieldBase} pr-10`}
+        className={`${fieldBase} pr-10 cursor-pointer`}
         placeholder={value || 'Search your city'}
         autoComplete="off"
       />
