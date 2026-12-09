@@ -9,9 +9,11 @@ import Instagram from "../../../public/icons/Instagram-Footer.png";
 import Mail from "../../../public/icons/Mail-Footer.png";
 import footer from "../../../public/footer.png";
 import Link from "next/link";
+import { useAuth } from "@/components/hooks/useAuth";
 
 export default function Footer() {
   const [isMobile, setIsMobile] = useState(false);
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     const handleResize = () => {
@@ -27,12 +29,16 @@ export default function Footer() {
 
   return (
     <footer className="bg-[#191D28] text-white">
-      {isMobile ? <MobileFooter /> : <DesktopFooter />}
+      {isMobile ? (
+        <MobileFooter showAccountSection={isAuthenticated} />
+      ) : (
+        <DesktopFooter showAccountSection={isAuthenticated} />
+      )}
     </footer>
   );
 }
 
-function DesktopFooter() {
+function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) {
   return (
     <div className="mx-auto">
       <div className="flex flex-wrap justify-between items-start px-24 pt-20 pb-10">
@@ -92,9 +98,9 @@ function DesktopFooter() {
           </h3>
           <ul>
             <li className="mb-2">
-              <a href="/" className="text-[#DBDBDB] hover:text-blue-300">
+              <Link href="/" className="text-[#DBDBDB] hover:text-blue-300">
                 Home
-              </a>
+              </Link>
             </li>
             <li className="mb-2">
               <Link href="/privacy-policy" className="text-[#DBDBDB] hover:text-blue-300">
@@ -109,34 +115,30 @@ function DesktopFooter() {
           </ul>
         </div>
 
-        <div className="w-1/4 pl-32">
-          <h3 className="text-2xl text-[#FFFFFF] font-semibold mb-5">
-            My Accounts
-          </h3>
-          <ul>
-            <li className="mb-2">
-              <Link
-                href="/account"
-                className="text-[#DBDBDB] hover:text-blue-300"
-              >
-                My Account
-              </Link>
-            </li>
-            <li className="mb-2">
-              <Link href="/cart" className="text-[#DBDBDB] hover:text-blue-300">
-                My Cart
-              </Link>
-            </li>
-            <li className="mb-2">
-              <Link
-                href="/history/order"
-                className="text-[#DBDBDB] hover:text-blue-300"
-              >
-                My Order History
-              </Link>
-            </li>
-          </ul>
-        </div>
+        {showAccountSection && (
+          <div className="w-1/4 pl-32">
+            <h3 className="text-2xl text-[#FFFFFF] font-semibold mb-5">
+              My Accounts
+            </h3>
+            <ul>
+              <li className="mb-2">
+                <Link href="/account" className="text-[#DBDBDB] hover:text-blue-300">
+                  My Account
+                </Link>
+              </li>
+              <li className="mb-2">
+                <Link href="/cart" className="text-[#DBDBDB] hover:text-blue-300">
+                  My Cart
+                </Link>
+              </li>
+              <li className="mb-2">
+                <Link href="/history/order" className="text-[#DBDBDB] hover:text-blue-300">
+                  My Order History
+                </Link>
+              </li>
+            </ul>
+          </div>
+        )}
 
         <div className="w-1/4">
           <div className="flex space-x-4 mb-4">
@@ -226,7 +228,7 @@ function DesktopFooter() {
   );
 }
 
-function MobileFooter() {
+function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
   return (
     <div className="mx-auto px-6 pt-8 pb-4">
       {/* Logo — centered */}
@@ -271,20 +273,20 @@ function MobileFooter() {
         </div>
       </div>
 
-      {/* Quick Links + My Accounts — two columns, left-aligned headers */}
-      <div className="flex justify-between mb-8">
+      {/* Quick links and authenticated account links */}
+      <div className={`flex ${showAccountSection ? "justify-between" : ""} mb-8`}>
         <div>
           <h3 className="text-base font-semibold mb-4 text-[#FFFFFF]">
             Quick Links
           </h3>
           <ul className="space-y-3">
             <li>
-              <a
+              <Link
                 href="/"
                 className="text-sm text-[#DBDBDB] hover:text-blue-300"
               >
                 Home
-              </a>
+              </Link>
             </li>
             <li>
               <Link
@@ -305,37 +307,31 @@ function MobileFooter() {
           </ul>
         </div>
 
-        <div>
-          <h3 className="text-base font-semibold mb-4 text-[#FFFFFF]">
-            My Accounts
-          </h3>
-          <ul className="space-y-3">
-            <li>
-              <Link
-                href="/account"
-                className="text-sm text-[#DBDBDB] hover:text-blue-300"
-              >
-                My Account
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/cart"
-                className="text-sm text-[#DBDBDB] hover:text-blue-300"
-              >
-                My Cart
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/history/order"
-                className="text-sm text-[#DBDBDB] hover:text-blue-300"
-              >
-                My Order History
-              </Link>
-            </li>
-          </ul>
-        </div>
+        {showAccountSection && (
+          <div>
+            <h3 className="text-base font-semibold mb-4 text-[#FFFFFF]">
+              My Accounts
+            </h3>
+            <ul className="space-y-3">
+              <li>
+                <Link href="/account" className="text-sm text-[#DBDBDB] hover:text-blue-300">
+                  My Account
+                </Link>
+              </li>
+              <li>
+                <Link href="/cart" className="text-sm text-[#DBDBDB] hover:text-blue-300">
+                  My Cart
+                </Link>
+              </li>
+              <li>
+                <Link href="/history/order" className="text-sm text-[#DBDBDB] hover:text-blue-300">
+                  My Order History
+                </Link>
+              </li>
+            </ul>
+          </div>
+        )}
+
       </div>
 
       {/* Social icons — centered */}
