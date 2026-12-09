@@ -142,7 +142,12 @@ function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) 
 
         <div className="w-1/4">
           <div className="flex space-x-4 mb-4">
-            <a href="#" className="text-blue-400 hover:text-blue-300">
+            <a
+              href="https://lk.linkedin.com/company/polygon-holdings"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-400 hover:text-blue-300"
+            >
               <Image
                 src={Linkedin}
                 alt="LinkedIn"
@@ -150,7 +155,7 @@ function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) 
               />
             </a>
             <a
-              href="https://www.facebook.com/p/Govimart-61582676188251/"
+              href="https://www.facebook.com/share/1Nak9WPAJ9/?mibextid=wwXIfr"
               target="_blank"
               rel="noopener noreferrer"
               className="text-blue-400 hover:text-blue-300"
@@ -161,6 +166,7 @@ function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) 
                 className="w-auto h-8 object-cover"
               />
             </a>
+            {/*
             <a href="#" className="text-blue-400 hover:text-blue-300">
               <Image
                 src={Youtube}
@@ -168,8 +174,9 @@ function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) 
                 className="w-auto h-8 object-cover"
               />
             </a>
+            */}
             <a
-              href="https://www.instagram.com/govimart/?hl=en"
+              href="https://www.instagram.com/polygon.lk?gwpx=MXZqY3VjNnFzeG94Nw=="
               target="_blank"
               rel="noopener noreferrer"
               className="text-blue-400 hover:text-blue-300"
@@ -180,7 +187,10 @@ function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) 
                 className="w-auto h-8 object-cover"
               />
             </a>
-            <a href="#" className="text-blue-400 hover:text-blue-300">
+            <a
+              href="mailto:info@polygon.lk"
+              className="text-blue-400 hover:text-blue-300"
+            >
               <Image
                 src={Mail}
                 alt="Mail"
@@ -336,29 +346,36 @@ function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
 
       {/* Social icons — centered */}
       <div className="flex justify-center space-x-6 mb-8">
-        <a href="#" className="hover:opacity-75">
+        <a
+          href="https://lk.linkedin.com/company/polygon-holdings"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:opacity-75"
+        >
           <Image src={Linkedin} alt="LinkedIn" width={28} height={28} />
         </a>
         <a
-          href="https://www.facebook.com/p/Govimart-61582676188251/"
+          href="https://www.facebook.com/share/1Nak9WPAJ9/?mibextid=wwXIfr"
           target="_blank"
           rel="noopener noreferrer"
           className="hover:opacity-75"
         >
           <Image src={Facebook} alt="Facebook" width={28} height={28} />
         </a>
+        {/*
         <a href="#" className="hover:opacity-75">
           <Image src={Youtube} alt="Youtube" width={28} height={28} />
         </a>
+        */}
         <a
-          href="https://www.instagram.com/govimart/?hl=en"
+          href="https://www.instagram.com/polygon.lk?gwpx=MXZqY3VjNnFzeG94Nw=="
           target="_blank"
           rel="noopener noreferrer"
           className="hover:opacity-75"
         >
           <Image src={Instagram} alt="Instagram" width={28} height={28} />
         </a>
-        <a href="#" className="hover:opacity-75">
+        <a href="mailto:info@polygon.lk" className="hover:opacity-75">
           <Image src={Mail} alt="Mail" width={28} height={28} />
         </a>
       </div>
