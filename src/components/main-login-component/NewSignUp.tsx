@@ -995,7 +995,7 @@ export default function NewSignUp({
 
           {/* Phone row */}
           <div className="flex items-start gap-2 md:gap-3">
-            <div className="w-[96px] flex-shrink-0 md:w-[100px]">
+            <div className="w-[84px] flex-shrink-0 md:w-[100px]">
               <PhoneCodeDropdown
                 selectedValue={formData.phoneCode}
                 onSelect={(value) => {
@@ -1004,7 +1004,7 @@ export default function NewSignUp({
                   } as React.ChangeEvent<HTMLSelectElement>);
                   checkPhoneLive("phoneNumber", value, formData.phoneNumber);
                 }}
-                className="cursor-pointer !rounded-full"
+                className="!h-11 cursor-pointer !rounded-full !border-[#DDD6FE] !bg-[#F7F5FF] !text-[#111827]"
               />
             </div>
 
