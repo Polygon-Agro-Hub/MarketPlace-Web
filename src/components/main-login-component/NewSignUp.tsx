@@ -68,7 +68,7 @@ interface NewSignUpProps {
 
 /* ── Shared style tokens ── */
 const PILL_INPUT =
-  "h-11 w-full rounded-full border bg-[#F7F5FF] px-4 text-sm text-[#111827] placeholder:text-xs placeholder-[#6B7280] outline-none transition focus:ring-2 md:px-5 md:text-base md:placeholder:text-sm";
+  "h-11 w-full rounded-full border bg-[#F7F5FF] px-4 text-xs text-[#111827] placeholder:text-xs placeholder-[#6B7280] outline-none transition focus:ring-2 md:px-5 md:text-sm md:placeholder:text-sm";
 
 const CustomDropdown: React.FC<CustomDropdownProps> = ({
   options,
