@@ -1508,8 +1508,9 @@ const BillingDetailsForm = () => {
 
           {addressBook.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF1EC]">
-                <MapPin size={34} className="text-[#FF6232]" />
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#FFF1EC] md:h-20 md:w-20">
+                <MapPin size={24} className="text-[#FF6232] md:hidden" />
+                <MapPin size={34} className="hidden text-[#FF6232] md:block" />
               </span>
               <p className="mt-5 text-[14px] md:text-[16px] font-semibold text-[#111827]">
                 No saved addresses yet
