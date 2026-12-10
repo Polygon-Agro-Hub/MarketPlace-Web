@@ -210,7 +210,7 @@ function DesktopFooter({
             className="h-14 w-[140px] rounded bg-white object-contain p-2"
           />
           <a
-            href="https://polygon.lk"
+            href="https://www.polygonholdings.lk"
             target="_blank"
             rel="noopener noreferrer"
             className="mt-1 text-[10px] text-[#54c9f1] underline"
@@ -456,7 +456,7 @@ function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
           </p>
           <p className="mt-1 text-sm text-[#A9AFBA]">Scan QR to install on</p>
           <a
-            href="https://play.google.com/store"
+            href="https://play.google.com/store/apps/details?id=com.polygonagro.Polygon&pcampaignid=web_share"
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm font-medium text-[#54c9f1]"
