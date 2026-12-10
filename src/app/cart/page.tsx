@@ -38,6 +38,7 @@ import summary from "../../../public/summary.png";
 import Image from "next/image";
 import { updateCartInfo } from "@/store/slices/authSlice";
 import { getCartInfo } from "@/services/auth-service";
+import Loader from "@/components/loader-spinner/Loader";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import invalidPackageIcon from "../../../public/invalid-package.png";
 import socketService from "@/services/socketService";
@@ -612,6 +613,7 @@ const Page: React.FC = () => {
     };
 
     if (token) fetchCartData();
+    else setLoading(false);
   }, [token, dispatch]);
 
   // Silent refresh: no spinner, keeps pending quantity edits and unit choices
@@ -1726,6 +1728,15 @@ const Page: React.FC = () => {
       </div>
     );
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
+        <CartStepper activeStep={1} />
+        <Loader isVisible={true} />
+      </div>
+    );
+  }
 
   if (error) {
     return (
