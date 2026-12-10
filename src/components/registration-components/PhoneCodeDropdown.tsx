@@ -109,6 +109,7 @@ interface PhoneCodeDropdownProps {
     onSelect: (value: string) => void;
     className?: string;
     showSelectedFlag?: boolean;
+    menuClassName?: string;
 }
 
 const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
@@ -116,6 +117,7 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
     onSelect,
     className = "",
     showSelectedFlag = true,
+    menuClassName = "",
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -180,7 +182,7 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
             </button>
 
             {isOpen && (
-                <div className="absolute left-0 top-full z-50 mt-1 max-h-60 w-auto overflow-y-auto rounded-md border border-[#E4E1F5] bg-white shadow-lg">
+                <div className={`absolute left-0 top-full z-50 mt-1 max-h-60 w-auto overflow-y-auto rounded-md border border-[#E4E1F5] bg-white shadow-lg ${menuClassName}`}>
                     {countryOptions.map((option) => (
                         <button
                             key={option.value}

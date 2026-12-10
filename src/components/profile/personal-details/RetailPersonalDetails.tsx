@@ -146,7 +146,9 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
 
         {/* NIC / Passport ID (editable for retail) */}
         <div>
-          <label className={labelClass}>NIC Number / Passport ID</label>
+          <label className={labelClass}>
+            {String(p.docType).toUpperCase().startsWith('PASS') ? 'Passport ID' : 'NIC Number'}
+          </label>
           <input
             type="text"
             {...register('nic')}
@@ -156,8 +158,8 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
               setValue('nic', formattedValue, { shouldValidate: true });
             }}
             className={fieldBase}
-            placeholder={p.docType === 'PASS' ? 'e.g. N1234567' : 'e.g. 199012345678 or 901234567V'}
-            maxLength={12}
+            placeholder={String(p.docType).toUpperCase().startsWith('PASS') ? 'e.g. N1234567' : 'e.g. 199012345678 or 901234567V'}
+            maxLength={String(p.docType).toUpperCase().startsWith('PASS') ? undefined : 12}
           />
           <p className={errorClass}>{errors.nic?.message}</p>
         </div>

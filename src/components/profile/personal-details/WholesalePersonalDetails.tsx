@@ -75,7 +75,9 @@ const WholesalePersonalDetails = (p: PersonalDetailsViewProps) => {
         </LockedTooltip>
 
         <LockedTooltip locked={true} message="NIC / Passport ID cannot be edited.">
-          <label className={labelClass}>NIC Number / Passport ID</label>
+          <label className={labelClass}>
+            {String(p.docType).toUpperCase().startsWith('PASS') ? 'Passport ID' : 'NIC Number'}
+          </label>
           <input type="text" value={p.nic} readOnly tabIndex={-1} className={fieldReadOnly} placeholder="Not provided" />
         </LockedTooltip>
 

@@ -196,10 +196,10 @@ const TopBanner: React.FC = () => {
 
         {orderNotification && showOrderPopup && (
           <div
-            className="absolute right-2 top-2 z-10 w-[min(280px,calc(100%-1rem))] max-w-[calc(100%-1rem)]
+            className="absolute right-2 top-2 z-10 w-fit min-w-[200px] max-w-[calc(100%-1rem)]
            sm:right-6 sm:top-6 sm:w-[340px] lg:w-[400px]
-           rounded-2xl sm:rounded-3xl bg-[#1C2536] shadow-xl
-           p-2.5 sm:p-4"
+           rounded-xl sm:rounded-3xl bg-[#1C2536] shadow-xl
+           p-2 sm:p-4"
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-2">
@@ -276,15 +276,15 @@ const TopBanner: React.FC = () => {
                   `/order-confirmation?processedOrderId=${orderNotification.processOrderId}`,
                 )
               }
-              className="mt-2 flex w-full cursor-pointer items-center justify-between rounded-[100px]
-                         bg-gradient-to-r from-[#FF6338] to-[#FF914D] px-3 py-2 text-[11px] font-bold
+              className="mt-1.5 flex w-full cursor-pointer items-center justify-between gap-2 rounded-[100px]
+                         bg-gradient-to-r from-[#FF6338] to-[#FF914D] px-3 py-1.5 text-[10px] font-bold
                          text-white transition hover:brightness-110
                          focus:outline-none focus-visible:ring-2 focus-visible:ring-white
                          sm:mt-3 sm:px-5 sm:py-3 sm:text-base md:text-lg"
             >
-              <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
+              <ShoppingBag className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
               <span>View My Order</span>
-              <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+              <ArrowRight className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
             </button>
           </div>
         )}
