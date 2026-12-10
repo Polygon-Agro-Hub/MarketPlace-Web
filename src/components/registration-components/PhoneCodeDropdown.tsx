@@ -162,7 +162,7 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
                             className="h-[18px] w-[24px] flex-shrink-0 rounded-sm object-cover"
                         />
                     )}
-                    <span className="mr-1 whitespace-nowrap text-sm font-medium">
+                    <span className="mr-1 whitespace-nowrap text-xs font-medium sm:text-sm">
                         {selectedOption ? selectedOption.label : "Code"}
                     </span>
                 </div>

@@ -374,7 +374,7 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
                                 disabled={!selectedLocation}
                                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF6232] px-6 h-[40px] text-white text-sm sm:text-base font-medium shadow-[0_6px_16px_rgba(255,98,50,0.28)] hover:bg-[#F0521F] transition-colors disabled:bg-gray-300 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer"
                             >
-                                Confirm Location
+                                {mode === 'reattach' ? 'Update Location' : 'Confirm Location'}
                                 <ArrowRight size={16} />
                             </button>
                         </div>

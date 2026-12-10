@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FaChevronDown } from 'react-icons/fa6';
 import { getAllCities, CityResult } from '@/services/auth-service';
 import { fieldBase } from './shared';
@@ -16,6 +16,19 @@ const CityDropdown = ({ value, onChange }: CityDropdownProps) => {
   const [query, setQuery] = useState('');
   const [cities, setCities] = useState<CityResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [scrollIndicator, setScrollIndicator] = useState({ thumbSize: 100, thumbTop: 0 });
+
+  const updateScrollIndicator = useCallback(() => {
+    const list = listRef.current;
+    if (!list || list.scrollHeight <= list.clientHeight) {
+      setScrollIndicator({ thumbSize: 100, thumbTop: 0 });
+      return;
+    }
+    const thumbSize = Math.max((list.clientHeight / list.scrollHeight) * 100, 12);
+    const scrollRatio = list.scrollTop / (list.scrollHeight - list.clientHeight);
+    setScrollIndicator({ thumbSize, thumbTop: scrollRatio * (100 - thumbSize) });
+  }, []);
 
   const open = async () => {
     setQuery('');
@@ -36,6 +49,12 @@ const CityDropdown = ({ value, onChange }: CityDropdownProps) => {
   const matches = cities
     .filter((c) => c.city.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable));
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const frame = requestAnimationFrame(updateScrollIndicator);
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen, matches.length, updateScrollIndicator]);
 
   return (
     <div
@@ -64,9 +83,12 @@ const CityDropdown = ({ value, onChange }: CityDropdownProps) => {
       <FaChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] text-[#4B5563] pointer-events-none" />
 
       {isOpen && (
+        <div className="absolute z-20 mt-1 w-full">
         <ul
+          ref={listRef}
           tabIndex={-1}
-          className="absolute z-20 mt-1 w-full max-h-52 overflow-y-auto rounded-2xl border border-[#E4E1F5] bg-white py-1 shadow-lg"
+          onScroll={updateScrollIndicator}
+          className="relative max-h-[320px] w-full overflow-y-scroll rounded-2xl border border-[#E4E1F5] bg-white p-1 pr-5 shadow-lg [scrollbar-gutter:stable] md:max-h-52 md:pr-1 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
         >
           {isLoading || matches.length === 0 ? (
             <li className="px-4 py-2 text-[12px] md:text-[14px] text-[#4B5563]">
@@ -104,6 +126,12 @@ const CityDropdown = ({ value, onChange }: CityDropdownProps) => {
             ))
           )}
         </ul>
+        {scrollIndicator.thumbSize < 100 && (
+          <div className="pointer-events-none absolute right-1.5 top-3 bottom-3 z-30 w-2 rounded-full bg-[#E5E7EB] md:hidden" aria-hidden="true">
+            <div className="absolute left-0 w-full rounded-full bg-[#6B7280]" style={{ height: `${scrollIndicator.thumbSize}%`, top: `${scrollIndicator.thumbTop}%` }} />
+          </div>
+        )}
+        </div>
       )}
     </div>
   );
