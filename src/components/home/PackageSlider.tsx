@@ -22,6 +22,7 @@ import GuestLoginPopup from "@/components/toast-messages/guest-login-popup";
 interface Package {
   id: number;
   displayName: string;
+  description: string;
   image: string;
   subTotal: number;
 }
