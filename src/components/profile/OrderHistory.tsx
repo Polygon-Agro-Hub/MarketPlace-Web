@@ -100,6 +100,7 @@ interface DetailedOrder {
   discount?: string;
   deliveryFee?: number;
   couponDiscount?: number;
+  isFreeDeliveryCoupon?: boolean;
   serviceFee?: number;
   title: string;
 }
@@ -512,6 +513,11 @@ export default function OrderHistory() {
           ),
           deliveryFee: parseFloat(apiOrder.deliveryCharge || "0") || 0,
           couponDiscount: parseFloat(apiOrder.couponDiscount || "0") || 0,
+          isFreeDeliveryCoupon:
+            !!(apiOrder.isFreeDeliveryCoupon ?? apiOrder.hasFreeDeliveryCoupon) ||
+            ["free delivery", "free delivary"].includes(
+              String(apiOrder.couponType || "").trim().toLowerCase(),
+            ),
           serviceFee:
             Number(apiOrder.isPackage) === 0 &&
               String(apiOrder.orderApp || "").trim().toLowerCase() === "dash" &&
@@ -918,7 +924,7 @@ function OrderDetailView({
     2,
   );
 
-  const deliveryFeeNum = order.deliveryFee || 0;
+  const deliveryFeeNum = order.isFreeDeliveryCoupon ? 0 : order.deliveryFee || 0;
   const couponDiscountNum = order.couponDiscount || 0;
   const serviceFeeNum = order.serviceFee || 0;
   const grandTotal = formatAmount(
@@ -1061,8 +1067,17 @@ function OrderDetailView({
               </div>
               {!isPickup && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[14px] font-semibold text-[#1F2937]">Delivery Fee</span>
-                  <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(deliveryFeeNum, 2)}</span>
+                  <div>
+                    <span className="text-[14px] font-semibold text-[#1F2937]">Delivery Fee</span>
+                    {order.isFreeDeliveryCoupon && (
+                      <p className="text-[13px] font-medium text-[#12806A]">
+                        Delivery Fee Free Coupon Applied!
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-[14px] font-bold text-[#161C26]">
+                    Rs. {formatAmount(order.isFreeDeliveryCoupon ? 0 : deliveryFeeNum, 2)}
+                  </span>
                 </div>
               )}
               {serviceFeeNum > 0 && (

@@ -38,6 +38,7 @@ interface UpdatedOrderSummaryProps {
   onConfirm?: () => void;
   onCancel?: () => void;
   submitting?: boolean;
+  showCardSelection?: boolean;
 }
 
 export const formatMoney = (amount: number) =>
@@ -76,6 +77,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
   onConfirm,
   onCancel,
   submitting = false,
+  showCardSelection = false,
 }) => {
   const {
     fulfillmentType,
@@ -270,7 +272,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
           disabled={submitting}
           className="flex w-full cursor-pointer shadow-md items-center justify-center gap-1.5 rounded-[100px] bg-[#FF6338] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#FF6340] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {submitting ? "Processing..." : "Confirm & Accept My Order"}
+          {submitting ? "Processing..." : showCardSelection ? "Pay Now" : "Confirm & Accept My Order"}
           {!submitting && <ArrowRight className="h-4 w-4" />}
         </button>
       </div>

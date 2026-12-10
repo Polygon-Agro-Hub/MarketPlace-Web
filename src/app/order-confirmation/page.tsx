@@ -375,7 +375,7 @@ const OrderConfirmationContent = () => {
             token={token}
             value={cardChoice}
             onChange={setCardChoice}
-            actionLabel="Confirm & Accept My Order"
+            actionLabel="Pay Now"
             onCardLoaded={setSavedCard}
           />
         ) : (
@@ -455,6 +455,7 @@ const OrderConfirmationContent = () => {
                 onConfirm={handleConfirm}
                 onCancel={handleCancel}
                 submitting={submitting}
+                showCardSelection={showCardSelection}
               />
             </>
           )}

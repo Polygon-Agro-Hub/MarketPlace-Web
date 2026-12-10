@@ -384,7 +384,14 @@ useEffect(() => {
     const section =
       normalizedPath === homeUrl ? document.getElementById(sectionId) : null;
     if (section) {
-      section.scrollIntoView({ behavior: "smooth", block: "start" });
+      const headerHeight = headerWrapRef.current?.getBoundingClientRect().height ?? 0;
+      const sectionTop =
+        section.getBoundingClientRect().top + window.scrollY - headerHeight;
+
+      window.scrollTo({
+        top: Math.max(0, sectionTop),
+        behavior: "smooth",
+      });
       return;
     }
 

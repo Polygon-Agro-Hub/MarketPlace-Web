@@ -297,7 +297,7 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
                                         ? 'View Your Saved Location'
                                         : mode === 'reattach'
                                             ? 'Reattach Geo Location'
-                                            : 'Pinpoint Drop-off Spot'}
+                                            : 'Attach Geo Location'}
                                 </h2>
                                 <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
                                     {viewOnly

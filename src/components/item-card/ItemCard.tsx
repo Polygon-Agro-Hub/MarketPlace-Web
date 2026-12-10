@@ -254,6 +254,7 @@ const ItemCard = ({
 
   const incrementQuantity = () => {
     const nextQuantity = quantity + getIncrementValue();
+    if (isInCart) flashTooltip(); // every + click shows the tooltip
     if (homeCategoryStyle && isInCart) {
       void persistCartQuantity(nextQuantity, unit);
       return;
@@ -314,6 +315,11 @@ const ItemCard = ({
     await handleRemoveFromCart();
   };
 
+  const flashTooltip = () => setShowTooltip(true);
+  useEffect(() => {
+    if (!isInCart) setShowTooltip(false);
+  }, [isInCart]);
+
   const handleAddToCartClick = async () => {
     if (!token || !user) {
       setShowLoginPopup(true);
@@ -321,8 +327,7 @@ const ItemCard = ({
     }
 
     if (isInCart && !homeCategoryStyle) {
-      setShowTooltip(true);
-      setTimeout(() => setShowTooltip(false), 2000);
+      flashTooltip();
       return;
     }
 
@@ -393,6 +398,7 @@ const ItemCard = ({
         if (homeCategoryStyle) {
           setShowQuantitySelector(true);
           showCartToast("added");
+          flashTooltip();
           setIsLoading(false);
           void syncCartState(); // refresh in background, don't block the UI
         } else {
@@ -404,6 +410,7 @@ const ItemCard = ({
           }
           setAddedToCart(true);
           setTimeout(() => setAddedToCart(false), 2000);
+          flashTooltip();
         }
       } catch (err: any) {
         setError(err.message);
@@ -429,6 +436,7 @@ const ItemCard = ({
         setIsInCart(true);
         setShowQuantitySelector(true);
         showCartToast("added");
+        flashTooltip();
         setIsLoading(false);
         void syncCartState(); // refresh in background, don't block the UI
       } catch (err: any) {
@@ -471,6 +479,7 @@ const ItemCard = ({
         console.error("Error fetching cart info:", cartError);
       }
       setAddedToCart(true);
+      flashTooltip();
     } catch (err: any) {
       setError(err.message);
     } finally {
