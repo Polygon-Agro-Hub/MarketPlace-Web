@@ -1813,7 +1813,7 @@ const Page: React.FC = () => {
           title="Successfully Deleted!"
           description={successDescription}
         />
-        <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
+        <div className="-mt-16 px-2 sm:px-4 md:px-8 lg:px-12 pb-3 pt-3 sm:pb-5 sm:pt-5">
 
           {
             catalogNotice && (
@@ -1825,33 +1825,36 @@ const Page: React.FC = () => {
               </div>
             )
           }
-          <CartStepper activeStep={1} topSpacingClass="-mt-5" />
+          {/* Stepper line spans the full page width (design) */}
+          <div className="-mx-2 sm:-mx-4 md:-mx-8 lg:-mx-12">
+            <CartStepper activeStep={1} />
+          </div>
 
-          <div className="flex flex-col items-center justify-center py-8 px-4">
-            <div className="mb-6">
+          <div className="flex flex-col items-center justify-center px-4 pb-8 pt-2">
+            <div className="mb-4">
               <Image
                 src={empty}
                 alt="Empty Cart"
                 width={256}
                 height={256}
-                className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-64 lg:h-64 object-contain"
+                className="w-32 h-32 sm:w-36 sm:h-36 lg:w-44 lg:h-44 object-contain"
                 priority
               />
               <ShoppingCart size={80} className="text-gray-400 hidden" />
             </div>
 
-            <div className="text-center max-w-md">
+            <div className="flex w-full flex-col items-center text-center">
               <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-3">
                 Your Cart is Empty
               </h2>
-              <p className="text-gray-600 text-base sm:text-lg mb-6">
+              <p className="mb-6 max-w-4xl text-gray-600 text-base sm:text-lg">
                 Looks like you haven't added any items to your cart yet. Start
                 shopping to fill it up!
               </p>
 
               <button
                 onClick={handleContinueShopping}
-                className="bg-[#FF6338] text-white font-semibold px-8 py-3 rounded-lg text-lg hover:bg-[#EB5530] transition-colors shadow-[0_6px_16px_rgba(255,99,56,0.28)] cursor-pointer"
+                className="w-full max-w-[510px] bg-[#FF6338] text-white font-semibold px-8 py-3.5 rounded-full text-lg hover:bg-[#EB5530] transition-colors shadow-[0_6px_16px_rgba(255,99,56,0.28)] cursor-pointer"
               >
                 Continue Shopping
               </button>
