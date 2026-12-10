@@ -9,6 +9,7 @@ import {
   Banknote,
   CalendarCheck,
   CalendarDays,
+  ChevronLeft,
   Clock,
   CreditCard,
 } from "lucide-react";
@@ -321,46 +322,68 @@ const OrderConfirmationContent = () => {
   return (
     <main
       aria-busy={submitting}
-      className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 lg:px-8"
+      className="-mt-6 mx-auto w-full max-w-[1200px] px-4 pb-8 pt-3 sm:px-6 lg:px-8"
     >
       <Loader
         isVisible={submitting}
         overlayClassName="!z-[9999] !backdrop-blur-md bg-white/25"
         portal
       />
-      {/* Status pill */}
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2">
-        <span className="h-2 w-2 rounded-full bg-[#FF6338]" />
-        {/* Order Status: {order.statusLabel} */}
-        <p className="text-[#475469] font-[600] text-[14px]">Order Status: Pending Review</p>
-      </span>
+      {showCardSelection ? (
+        /* Payment step: Go Back + heading */
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setActionError(null);
+              setShowCardSelection(false);
+            }}
+            className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-gray-900 underline underline-offset-2"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Go Back
+          </button>
+          <h1 className="mt-6 text-2xl font-bold text-gray-900">
+            Please Complete Your Payment
+          </h1>
+        </>
+      ) : (
+        <>
+          {/* Status pill */}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2">
+            <span className="h-2 w-2 rounded-full bg-[#FF6338]" />
+            {/* Order Status: {order.statusLabel} */}
+            <p className="text-[#475469] font-[600] text-[14px]">Order Status: Pending Review</p>
+          </span>
 
-      {/* Heading */}
-      <h1 className="mt-4 text-3xl font-bold text-gray-900">
-        Order Confirmation
-      </h1>
-      <p className="mt-1 text-base text-gray-600">
-        Here is the updated total for your order{" "}
-        <span className="text-gray-900">
-          Invoice Number {order.invoiceNumber}
-        </span>{" "}
-        placed at {order.placedAt}.
-      </p>
-
-      {/* Action required */}
-      <div className="mt-5 flex items-center gap-3 rounded-3xl bg-gray-100 px-5 py-4">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black text-sm font-bold text-white">
-          !
-        </span>
-        <div>
-          <p className="text-sm font-semibold text-gray-900">Action Required</p>
-          <p className="text-xs text-gray-600 sm:text-sm">
-            Review your updated order details below. Please confirm to proceed
-            with scheduling before {order.confirmBefore} or cancel if no longer
-            needed.
+          {/* Heading */}
+          <h1 className="mt-4 text-3xl font-bold text-gray-900">
+            Order Confirmation
+          </h1>
+          <p className="mt-1 text-base text-gray-600">
+            Here is the updated total for your order{" "}
+            <span className="text-gray-900">
+              Invoice Number {order.invoiceNumber}
+            </span>{" "}
+            placed at {order.placedAt}.
           </p>
-        </div>
-      </div>
+
+          {/* Action required */}
+          <div className="mt-5 flex items-center gap-3 rounded-3xl bg-gray-100 px-5 py-4">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black text-sm font-bold text-white">
+              !
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-gray-900">Action Required</p>
+              <p className="text-xs text-gray-600 sm:text-sm">
+                Review your updated order details below. Please confirm to proceed
+                with scheduling before {order.confirmBefore} or cancel if no longer
+                needed.
+              </p>
+            </div>
+          </div>
+        </>
+      )}
       {actionError && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {actionError}
@@ -459,10 +482,12 @@ const OrderConfirmationContent = () => {
               />
             </>
           )}
-          <PaymentMethodCard
-            paymentType={order.summary.paymentType}
-            fulfillmentType={order.summary.fulfillmentType}
-          />
+          {!showCardSelection && (
+            <PaymentMethodCard
+              paymentType={order.summary.paymentType}
+              fulfillmentType={order.summary.fulfillmentType}
+            />
+          )}
         </aside>
       </div>
 

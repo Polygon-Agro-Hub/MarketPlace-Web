@@ -23,20 +23,16 @@ import ErrorPopup from "@/components/toast-messages/error-message";
 import OtpMainComponent from "@/components/new-otp/OtpMainComponent";
 import OtpEmailComponent from "@/components/new-otp/OtpEmailComponent";
 import ResetPassword from "@/components/new-forgot-password/ResetPassword";
+import PhoneCodeDropdown, {
+  getMaxPhoneLength,
+  validatePhoneNumber,
+  validatePhoneNumberLive,
+} from "@/components/registration-components/PhoneCodeDropdown";
 
 // const roboto = Roboto({
 //   subsets: ["latin"],
 //   weight: ["400", "500", "700"],
 // });
-
-const COUNTRIES = [
-  { code: "LK", dialCode: "+94", name: "Sri Lanka" },
-  { code: "VN", dialCode: "+84", name: "Vietnam" },
-  { code: "KH", dialCode: "+855", name: "Cambodia" },
-  { code: "BD", dialCode: "+880", name: "Bangladesh" },
-  { code: "IN", dialCode: "+91", name: "India" },
-  { code: "NL", dialCode: "+31", name: "Netherlands" },
-];
 
 const FEATURES = [
   { id: 1, label: "Keep delivery details handy", Icon: MapPin },
@@ -64,6 +60,7 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
   const [resetMethod, setResetMethod] = useState<"email" | "sms">("email");
   const [email, setEmail] = useState("");
   const [phoneInput, setPhoneInput] = useState("");
+  const [dialCode, setDialCode] = useState("+94");
   const [emailError, setEmailError] = useState("");
   const [phoneError, setPhoneError] = useState("");
 
@@ -135,30 +132,24 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
     return "";
   };
 
-  /** Splits "947XXXXXXXX" into { dialCode: "+94", local: "7XXXXXXXX" } */
-  const parsePhone = (value: string) => {
-    const digits = value.replace(/\D/g, "");
-    if (!digits) return { error: "Valid Mobile Number is required" };
-    const match = [...COUNTRIES]
-      .sort((a, b) => b.dialCode.length - a.dialCode.length)
-      .find((c) => digits.startsWith(c.dialCode.replace("+", "")));
-    if (!match)
-      return {
-        error:
-          "Please enter your number with the country code (e.g., 947XXXXXXXX)",
-      };
-    const local = digits.slice(match.dialCode.length - 1);
-    return { dialCode: match.dialCode, local };
-  };
-
   const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setEmail(e.target.value);
     if (emailError) setEmailError("");
   };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPhoneInput(e.target.value.replace(/[^\d]/g, "").slice(0, 15));
-    if (phoneError) setPhoneError("");
+    const value = e.target.value
+      .replace(/[^\d]/g, "")
+      .slice(0, getMaxPhoneLength(dialCode));
+    setPhoneInput(value);
+    setPhoneError(validatePhoneNumberLive(dialCode, value) || "");
+  };
+
+  const handleDialCodeChange = (code: string) => {
+    const value = phoneInput.slice(0, getMaxPhoneLength(code));
+    setDialCode(code);
+    setPhoneInput(value);
+    setPhoneError(validatePhoneNumberLive(code, value) || "");
   };
 
   const handleReset = async () => {
@@ -189,9 +180,11 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
           startResendTimer();
         }
       } else {
-        const parsed = parsePhone(phoneInput);
-        if (parsed.error || !parsed.dialCode) {
-          setPhoneError(parsed.error || "Valid Mobile Number is required");
+        const local = phoneInput.replace(/\D/g, "");
+        const parsed = { dialCode, local };
+        const phoneValidationError = validatePhoneNumber(dialCode, local);
+        if (phoneValidationError) {
+          setPhoneError(phoneValidationError);
           return;
         }
         if (parsed.dialCode !== "+94") {
@@ -200,17 +193,6 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
           );
           setIsError(true);
           setIsModalOpen(true);
-          return;
-        }
-        const local = parsed.local || "";
-        if (local.startsWith("0")) {
-          setPhoneError(
-            "Please enter your number in this format (e.g., 947XXXXXXXX)",
-          );
-          return;
-        }
-        if (!/^\d{9}$/.test(local)) {
-          setPhoneError("Phone number must be 94 followed by exactly 9 digits");
           return;
         }
 
@@ -546,19 +528,30 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
                   <label htmlFor="fp-phone" className={labelClass}>
                     Mobile Number
                   </label>
-                  <input
-                    id="fp-phone"
-                    type="tel"
-                    inputMode="numeric"
-                    value={phoneInput}
-                    onChange={handlePhoneChange}
-                    onKeyDown={(e) => e.key === "Enter" && handleReset()}
-                    placeholder="Mobile Number (e.g. 947XXXXXXXX)"
-                    disabled={isSendingOTP}
-                    className={`${inputBase} ${
-                      phoneError ? "border-red-500" : "border-[#DDD6FE]"
-                    }`}
-                  />
+                  <div className="flex items-start gap-3">
+                    <div className="w-[110px] flex-shrink-0">
+                      <PhoneCodeDropdown
+                        selectedValue={dialCode}
+                        onSelect={handleDialCodeChange}
+                        showSelectedFlag={false}
+                        menuClassName="!max-h-[168px] min-w-full"
+                        className="!h-[52px] !justify-center !gap-2 !rounded-full !border-[#DDD6FE] !bg-[#FAF9FF] !px-4 !text-[#111827]"
+                      />
+                    </div>
+                    <input
+                      id="fp-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      value={phoneInput}
+                      onChange={handlePhoneChange}
+                      onKeyDown={(e) => e.key === "Enter" && handleReset()}
+                      placeholder="Mobile Number (e.g. 7XXXXXXXX)"
+                      disabled={isSendingOTP}
+                      className={`${inputBase} min-w-0 flex-1 ${
+                        phoneError ? "border-red-500" : "border-[#DDD6FE]"
+                      }`}
+                    />
+                  </div>
                   {phoneError && (
                     <p
                       className={`mt-2 px-4 text-[12px] text-red-500`}

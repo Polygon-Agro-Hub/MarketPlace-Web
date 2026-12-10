@@ -144,7 +144,7 @@ const AdditionalInformation: React.FC = () => {
                   Polygon direct helpline
                 </p>
                 <p className="mt-0.5 text-sm md:text-base font-bold text-gray-900">
-                  Call +94 11 431 3433
+                  Call +94 71 2 795 795
                 </p>
               </div>
             </a>

@@ -38,6 +38,7 @@ import summary from "../../../public/summary.png";
 import Image from "next/image";
 import { updateCartInfo } from "@/store/slices/authSlice";
 import { getCartInfo } from "@/services/auth-service";
+import Loader from "@/components/loader-spinner/Loader";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import invalidPackageIcon from "../../../public/invalid-package.png";
 import socketService from "@/services/socketService";
@@ -285,6 +286,32 @@ const PackageItemInfo = ({
   );
 };
 
+type StoredPending = { productId: number; newQuantity: number; unit?: "kg" | "g" };
+
+const readStoredPending = (key: string): StoredPending[] => {
+  if (!key || typeof window === "undefined") return [];
+  try {
+    const parsed = JSON.parse(window.sessionStorage.getItem(key) || "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (u) => Number.isFinite(u?.productId) && Number.isFinite(u?.newQuantity),
+        )
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeStoredPending = (key: string, updates: StoredPending[]) => {
+  if (!key || typeof window === "undefined") return;
+  try {
+    if (updates.length === 0) window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, JSON.stringify(updates));
+  } catch {
+    
+  }
+};
+
 const Page: React.FC = () => {
   const NavArray = [
     { name: "Cart", path: "/cart", status: true },
@@ -359,6 +386,7 @@ const Page: React.FC = () => {
   const dispatch = useDispatch();
   const router = useRouter();
   const authCart = useSelector((state: RootState) => state.auth.cart);
+  const pendingStorageKey = token ? `cart-pending-qty:${token.slice(-16)}` : "";
   const [catalogNotice, setCatalogNotice] = useState<string | null>(null);
 
   // Refs so the socket listener always sees the latest values
@@ -553,36 +581,53 @@ const Page: React.FC = () => {
           })
           .filter((itemGroup) => itemGroup.Items.length > 0);
 
+        const existingIds = new Set<number>(
+          filteredAdditionalItems.flatMap((g: AdditionalItems) =>
+            g.Items.map((i: CartItem) => i.id),
+          ),
+        );
+        const restoredPending = readStoredPending(pendingStorageKey).filter((u) =>
+          existingIds.has(u.productId),
+        );
+        const mergedAdditionalItems = mergeAdditionalItemsWithPending(
+          filteredAdditionalItems,
+          restoredPending,
+        );
+
         const initialUnitSelection: Record<number, "kg" | "g"> = {};
-        filteredAdditionalItems.forEach((itemGroup: AdditionalItems) => {
+        mergedAdditionalItems.forEach((itemGroup: AdditionalItems) => {
           itemGroup.Items.forEach((item: CartItem) => {
             const normalizedUnit = item.unit.toLowerCase() === "kg" ? "kg" : "g";
             initialUnitSelection[item.id] = normalizedUnit;
           });
+        });
+        restoredPending.forEach((u) => {
+          if (u.unit === "kg" || u.unit === "g") initialUnitSelection[u.productId] = u.unit;
         });
 
         dispatch(
           setCartData({
             cart: response.cart,
             packages: response.packages,
-            additionalItems: filteredAdditionalItems,
+            additionalItems: mergedAdditionalItems,
             summary: response.summary,
           }),
         );
+        setPendingUpdates(restoredPending);
 
         const hasValidPackages =
           response.packages &&
           response.packages.some((pkg: CartPackage) => pkg.status !== "Disabled");
         const hasAdditionalItems =
-          filteredAdditionalItems.length > 0 &&
-          filteredAdditionalItems.some(
+          mergedAdditionalItems.length > 0 &&
+          mergedAdditionalItems.some(
             (group: AdditionalItems) => group.Items && group.Items.length > 0,
           );
         const cartHasOnlyInvalidItems = !hasValidPackages && !hasAdditionalItems;
 
         const freshSummary = computeSummaryFrom(
           response.packages,
-          filteredAdditionalItems,
+          mergedAdditionalItems,
           initialUnitSelection,
         );
 
@@ -612,7 +657,20 @@ const Page: React.FC = () => {
     };
 
     if (token) fetchCartData();
+    else setLoading(false);
   }, [token, dispatch]);
+
+  useEffect(() => {
+    if (loading) return; 
+    writeStoredPending(
+      pendingStorageKey,
+      pendingUpdates.map((u) => ({
+        productId: u.productId,
+        newQuantity: u.newQuantity,
+        unit: unitSelection[u.productId] ?? u.unit,
+      })),
+    );
+  }, [pendingUpdates, unitSelection, loading, pendingStorageKey]);
 
   // Silent refresh: no spinner, keeps pending quantity edits and unit choices
   const refreshCartRealtime = async () => {
@@ -1727,10 +1785,19 @@ const Page: React.FC = () => {
     );
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
+        <CartStepper activeStep={1} />
+        <Loader isVisible={true} />
+      </div>
+    );
+  }
+
   if (error) {
     return (
       <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <CartStepper activeStep={1} />
+        <CartStepper activeStep={1} topSpacingClass="-mt-5" />
         <div className="text-red-500 text-center py-10">{error}</div>
       </div>
     );
@@ -1758,7 +1825,7 @@ const Page: React.FC = () => {
               </div>
             )
           }
-          <CartStepper activeStep={1} />
+          <CartStepper activeStep={1} topSpacingClass="-mt-5" />
 
           <div className="flex flex-col items-center justify-center py-8 px-4">
             <div className="mb-6">
@@ -1906,7 +1973,7 @@ const Page: React.FC = () => {
 
       {/* ───────── PAGE ───────── */}
       <div className="px-3 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <CartStepper activeStep={1} />
+        <CartStepper activeStep={1} topSpacingClass="-mt-5" />
 
         {/* catalog notice (from the realtime refresh) */}
         {catalogNotice && (

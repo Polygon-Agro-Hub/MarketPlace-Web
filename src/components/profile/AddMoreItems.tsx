@@ -428,14 +428,14 @@ const UpdatePreferences = () => {
 
         {/* Filter bar */}
         <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-[#F1EFFD] bg-[#F8F7FF] p-2 md:flex-row md:items-center md:justify-between">
-          <div className="flex gap-1 overflow-x-auto pb-2 md:pb-0 [scrollbar-gutter:stable]">
+          <div className="-my-1 flex gap-1 overflow-x-auto px-1 py-2">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveTab(cat)}
-                className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] font-medium transition-colors cursor-pointer
+                className={`shrink-0 whitespace-nowrap rounded-full border border-transparent px-4 py-1.5 text-[12px] font-medium transition-colors cursor-pointer
                   ${activeTab === cat
-                    ? "bg-white text-[#0F172A] font-semibold shadow-sm"
+                    ? "border-[#E4E1F5] bg-white text-[#0F172A] font-semibold shadow-sm"
                     : "text-[#4B5563] hover:bg-white/60"
                   }`}
               >

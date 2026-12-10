@@ -50,7 +50,7 @@ export default function AccountPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="mx-auto w-full max-w-[1280px] px-3 sm:px-6 lg:px-6 py-5 md:py-6">
+      <div className="mx-auto w-full max-w-[1280px] -mt-6 px-3 sm:px-6 lg:px-6 pt-2 pb-5 md:pb-6">
         <h1 className="font-semibold text-[16px] md:text-[17.5px] text-[#111827]">My Account</h1>
         <p className="text-[12px] md:text-[14px] text-[#4B5563] mt-1">
           Manage your personal details, delivery addresses, payment methods, and package preferences.

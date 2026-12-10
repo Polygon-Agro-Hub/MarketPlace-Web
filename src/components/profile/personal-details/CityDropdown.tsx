@@ -84,10 +84,21 @@ const CityDropdown = ({ value, onChange }: CityDropdownProps) => {
                     setIsOpen(false);
                     (document.activeElement as HTMLElement | null)?.blur();
                   }}
-                  className="w-full flex items-center justify-between gap-2 px-4 py-2 text-left text-[12px] md:text-[14px] text-[#111827] cursor-pointer hover:bg-[#F6F5FD] disabled:text-[#9CA3AF] disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                  className="group w-full flex items-center justify-between gap-2 px-4 py-2 text-left text-[12px] md:text-[14px] text-[#111827] cursor-pointer hover:bg-[#F6F5FD] disabled:text-[#9CA3AF] disabled:cursor-not-allowed disabled:hover:bg-transparent"
                 >
-                  <span>{c.city}</span>
-                  {!c.isAvailable && <span className="text-[11px] text-orange-400">Coming Soon</span>}
+                  <span>
+                    <span className="font-medium">{c.city}</span>
+                    {c.district && (
+                      <span className="ml-1 text-[11px] text-gray-400">— {c.district}</span>
+                    )}
+                  </span>
+                  {c.isAvailable ? (
+                    <span className="text-[11px] font-medium text-[#229777] opacity-0 transition-opacity group-hover:opacity-100">
+                      Available
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-orange-400">Coming Soon</span>
+                  )}
                 </button>
               </li>
             ))
