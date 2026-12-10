@@ -202,10 +202,10 @@ const labelCls = "mb-1.5 block text-[13px] font-semibold text-[#1B1D21]";
 const errCls = "mt-1 text-[12px] text-red-600";
 
 const inputCls = (err?: string, readOnly?: boolean) =>
-  `h-11 w-full rounded-full border bg-[#F7F6FD] px-5 text-[14px] text-[#1B1D21] placeholder:text-[#9A9DB5] focus:outline-none ${err ? "border-red-500" : "border-[#E6E3F5]"
+  `h-11 w-full rounded-full border px-5 text-[14px] text-[#1B1D21] placeholder:text-[#9A9DB5] focus:outline-none ${err ? "border-red-500" : "border-[#E6E3F5]"
   } ${readOnly
-    ? "cursor-default"
-    : "focus:border-[#FF6338] focus:ring-2 focus:ring-[#FF6338]/20"
+    ? "pointer-events-none select-none cursor-not-allowed bg-[#EFEEF6] text-[#6B7280]"
+    : "bg-[#F7F6FD] focus:border-[#FF6338] focus:ring-2 focus:ring-[#FF6338]/20"
   }`;
 
 // Date -> "YYYY-MM-DD" with local parts
@@ -333,12 +333,15 @@ const PillSelect: React.FC<{
           type="button"
           disabled={disabled}
           onClick={() => !disabled && setOpen((o) => !o)}
-          className={`flex h-11 w-full items-center gap-2 rounded-full border bg-[#F7F6FD] px-4 text-left text-[14px] transition-colors ${hasError
-            ? "border-red-500"
-            : highlight || open
-              ? "border-[#FF6338]"
-              : "border-[#E6E3F5]"
-            } ${disabled ? "cursor-default" : "cursor-pointer"}`}
+          className={`flex h-11 w-full items-center gap-2 rounded-full border px-4 text-left text-[14px] transition-colors ${disabled
+            ? "cursor-not-allowed bg-[#EFEEF6] border-[#E6E3F5]"
+            : `bg-[#F7F6FD] cursor-pointer ${hasError
+              ? "border-red-500"
+              : highlight || open
+                ? "border-[#FF6338]"
+                : "border-[#E6E3F5]"
+            }`
+            }`}
         >
           {leftIcon}
           <span className={`flex-1 truncate ${selected ? "font-medium text-[#1B1D21]" : "text-[#9A9DB5]"}`}>
@@ -701,12 +704,12 @@ const Page: React.FC = () => {
     },
   ].filter(Boolean) as { value: "recent" | "previous" | "new"; label: string }[];
 
-const addressColsClass =
-  addressModeOptions.length === 3
-    ? "sm:grid-cols-3"
-    : addressModeOptions.length === 2
-      ? "sm:grid-cols-2"
-      : "sm:grid-cols-[minmax(0,280px)]";
+  const addressColsClass =
+    addressModeOptions.length === 3
+      ? "sm:grid-cols-3"
+      : addressModeOptions.length === 2
+        ? "sm:grid-cols-2"
+        : "sm:grid-cols-1"; // single "Use a New Address" pill spans the full card width
 
   const attachedGeoLocation: [number, number] | null =
     formData.geoLatitude !== null && formData.geoLongitude !== null
@@ -981,6 +984,7 @@ const addressColsClass =
   }, [formData.deliveryMethod, searchParamsLoaded, loadingCities]);
 
   const handleScheduleTypeChange = (value: string) => {
+    if (value === formData.scheduleType) return;
     setFormDataLocal((prev) => ({
       ...prev,
       scheduleType: value,
@@ -1036,9 +1040,19 @@ const addressColsClass =
   };
 
   const filteredCityOptions = useMemo(() => {
-    if (!citySearchTerm.trim()) return allCityResults;
     const term = citySearchTerm.trim().toLowerCase();
-    return allCityResults.filter((c) => c.city.toLowerCase().includes(term));
+
+    const base = term
+      ? allCityResults.filter((c) => c.city.toLowerCase().includes(term))
+      : allCityResults;
+
+    // Available first, then "Coming Soon"; each group sorted A → Z
+    return [...base].sort((a, b) => {
+      if (a.isAvailable !== b.isAvailable) {
+        return a.isAvailable ? -1 : 1;
+      }
+      return a.city.localeCompare(b.city, undefined, { sensitivity: "base" });
+    });
   }, [citySearchTerm, allCityResults]);
 
   const handleCitySearchChange = (value: string) => {
@@ -2086,7 +2100,7 @@ const addressColsClass =
                               key={opt.value}
                               label={opt.label}
                               accentText
-                              alignLeft  
+                              alignLeft
                               selected={addressMode === opt.value}
                               onClick={() => handleAddressOptionChange(opt.value)}
                             />
@@ -2394,8 +2408,11 @@ const addressColsClass =
                             ) : (
                               <div className="relative">
                                 <div
-                                  className={`flex h-11 items-center gap-2 rounded-full border bg-[#F7F6FD] px-5 ${errors.cityName ? "border-red-500" : "border-[#E6E3F5]"
-                                    } ${isCityFieldLocked ? "cursor-default" : ""}`}
+                                  className={`flex h-11 items-center gap-2 rounded-full border px-5 ${errors.cityName ? "border-red-500" : "border-[#E6E3F5]"
+                                    } ${isCityFieldLocked
+                                      ? "pointer-events-none cursor-not-allowed bg-[#EFEEF6]"
+                                      : "bg-[#F7F6FD]"
+                                    }`}
                                 >
                                   <input
                                     type="text"
@@ -2406,7 +2423,7 @@ const addressColsClass =
                                     }}
                                     placeholder="Search nearest city"
                                     disabled={isCityFieldLocked}
-                                    className={`flex-1 border-none bg-transparent text-[14px] text-[#1B1D21] outline-none placeholder:text-[#9A9DB5] ${isCityFieldLocked ? "cursor-default" : ""
+                                    className={`flex-1 border-none bg-transparent text-[14px] outline-none placeholder:text-[#9A9DB5] ${isCityFieldLocked ? "cursor-not-allowed text-[#6B7280]" : "text-[#1B1D21]"
                                       }`}
                                   />
                                   {!isCityFieldLocked && (
@@ -2648,68 +2665,45 @@ const addressColsClass =
                         }}
                       />
                       <label className={labelCls}>{isPickup ? "Pickup Date *" : "Delivery Date *"}</label>
-                      {/* <div className="relative">
-                      <input
-                        type="date"
-                        value={formData.deliveryDate}
-                        min={scheduleInfo?.minDeliveryDate ?? getMinSelectableDateStr()}
-                        max={scheduleInfo?.latestDate ?? undefined}
-                        onChange={(e) => handleFieldChange("deliveryDate", e.target.value)}
-                        onClick={(e) => {
-                          const t = e.target as HTMLInputElement;
-                          if (t.showPicker && typeof t.showPicker === "function") {
-                            try {
-                              t.showPicker();
-                            } catch (error) {
-                              console.error(error);
-                            }
-                          }
-                        }}
-                        style={{ colorScheme: "light", WebkitAppearance: "none", appearance: "none" }}
-                        className={`date-input block h-11 w-full min-w-0 cursor-pointer appearance-none rounded-full border bg-[#F7F6FD] px-5 pr-12 text-[14px] text-[#1B1D21] focus:border-[#FF6338] focus:outline-none focus:ring-2 focus:ring-[#FF6338]/20 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 ${
-                          errors.deliveryDate ? "border-red-500" : "border-[#E6E3F5]"
-                        } ${formData.deliveryDate ? "has-value" : ""}`}
-                      />
-                      <Calendar
-                        size={18}
-                        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#6B7280]"
-                      />
-                      {!formData.deliveryDate && (
-                        <span className="custom-date-placeholder pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[14px] text-[#9A9DB5]">
-                          Select a Date
-                        </span>
-                      )}
-                    </div> */}
+
                       <div className="relative">
+                        {/* invisible native input: only used to open the date picker */}
                         <input
                           type="date"
+                          aria-label={isPickup ? "Pickup Date" : "Delivery Date"}
                           value={formData.deliveryDate}
                           min={scheduleInfo?.minDeliveryDate ?? getMinSelectableDateStr()}
                           max={scheduleInfo?.latestDate ?? undefined}
                           onChange={(e) => handleFieldChange("deliveryDate", e.target.value)}
                           onClick={(e) => {
-                            const t = e.target as HTMLInputElement;
-                            if (t.showPicker && typeof t.showPicker === "function") {
-                              try { t.showPicker(); } catch { }
-                            }
+                            try {
+                              e.currentTarget.showPicker?.();
+                            } catch { }
                           }}
-                          style={{ colorScheme: "light" }}
-                          className={`date-input block h-11 w-full min-w-0 cursor-pointer rounded-full border bg-[#F7F6FD] px-5 pr-12 text-[14px] text-[#1B1D21] focus:border-[#FF6338] focus:outline-none focus:ring-2 focus:ring-[#FF6338]/20 ${errors.deliveryDate ? "border-red-500" : "border-[#E6E3F5]"
-                            } ${formData.deliveryDate ? "has-value" : ""}`}
+                          className="peer absolute inset-0 z-10 h-full w-full min-w-0 cursor-pointer appearance-none opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full"
                         />
 
-                        {/* Custom calendar icon, sits on top of the native indicator */}
-                        <Calendar
-                          size={18}
-                          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#6B7280]"
-                        />
-
-                        {!formData.deliveryDate && (
-                          <span className="custom-date-placeholder pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[14px] text-[#9A9DB5]">
-                            Select a Date
+                        {/* visible field: same styles as the Time Slot dropdown */}
+                        <div
+                          className={`flex h-11 w-full items-center gap-2 rounded-full border bg-[#F7F6FD] px-4 text-[14px] peer-focus:border-[#FF6338] ${errors.deliveryDate ? "border-red-500" : "border-[#E6E3F5]"
+                            }`}
+                        >
+                          <span
+                            className={`flex-1 truncate ${formData.deliveryDate ? "font-medium text-[#1B1D21]" : "text-[#9A9DB5]"
+                              }`}
+                          >
+                            {formData.deliveryDate
+                              ? parseDateStr(formData.deliveryDate).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })
+                              : "Select a Date"}
                           </span>
-                        )}
+                          <Calendar size={16} className="shrink-0 text-[#6B7280]" />
+                        </div>
                       </div>
+
                       {errors.deliveryDate && <p className={errCls}>{errors.deliveryDate}</p>}
                     </div>
 

@@ -9,6 +9,7 @@ import {
   ArrowRight,
   Award,
   BadgeCheck,
+  PlusCircle,
 } from "lucide-react";
 import CartStepper from "@/components/top-navigation/CartStepper";
 import {
@@ -40,7 +41,7 @@ import { updateCartInfo } from "@/store/slices/authSlice";
 import { getCartInfo } from "@/services/auth-service";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import invalidPackageIcon from "../../../public/invalid-package.png";
-import socketService from "@/services/socketService";
+// import socketService from "@/services/socketService";
 import { FaInfoCircle, FaClock } from "react-icons/fa";
 
 interface MarketplaceItem {
@@ -361,15 +362,15 @@ const Page: React.FC = () => {
   const authCart = useSelector((state: RootState) => state.auth.cart);
   const [catalogNotice, setCatalogNotice] = useState<string | null>(null);
 
-  // Refs so the socket listener always sees the latest values
-  const pendingUpdatesRef = useRef(pendingUpdates);
-  const unitSelectionRef = useRef(unitSelection);
-  const busyRef = useRef(false);
-  const refreshRef = useRef<() => Promise<void>>(async () => { });
+  // // Refs so the socket listener always sees the latest values
+  // const pendingUpdatesRef = useRef(pendingUpdates);
+  // const unitSelectionRef = useRef(unitSelection);
+  // const busyRef = useRef(false);
+  // const refreshRef = useRef<() => Promise<void>>(async () => { });
 
-  pendingUpdatesRef.current = pendingUpdates;
-  unitSelectionRef.current = unitSelection;
-  busyRef.current = checkoutLoading || removingItems.size > 0 || bulkDeleteLoading;
+  // pendingUpdatesRef.current = pendingUpdates;
+  // unitSelectionRef.current = unitSelection;
+  // busyRef.current = checkoutLoading || removingItems.size > 0 || bulkDeleteLoading;
 
 
   useEffect(() => {
@@ -614,103 +615,111 @@ const Page: React.FC = () => {
     if (token) fetchCartData();
   }, [token, dispatch]);
 
-  // Silent refresh: no spinner, keeps pending quantity edits and unit choices
-  const refreshCartRealtime = async () => {
-    if (!token) return;
-    try {
-      const response = await getUserCart(token);
+  // // Silent refresh: no spinner, keeps pending quantity edits and unit choices
+  // const refreshCartRealtime = async () => {
+  //   if (!token) return;
+  //   try {
+  //     const response = await getUserCart(token);
 
-      const disabledProductIds: number[] = [];
-      const filteredAdditionalItems = (response.additionalItems || [])
-        .map((group: AdditionalItems) => ({
-          ...group,
-          Items: group.Items.filter((item) => {
-            if (item.isEnable === 0) {
-              disabledProductIds.push(item.id);
-              return false;
-            }
-            return true;
-          }),
-        }))
-        .filter((group: AdditionalItems) => group.Items.length > 0);
+  //     const disabledProductIds: number[] = [];
+  //     const filteredAdditionalItems = (response.additionalItems || [])
+  //       .map((group: AdditionalItems) => ({
+  //         ...group,
+  //         Items: group.Items.filter((item) => {
+  //           if (item.isEnable === 0) {
+  //             disabledProductIds.push(item.id);
+  //             return false;
+  //           }
+  //           return true;
+  //         }),
+  //       }))
+  //       .filter((group: AdditionalItems) => group.Items.length > 0);
 
-      // Keep the user's unsaved quantity edits on top of fresh server data
-      const merged = mergeAdditionalItemsWithPending(
-        filteredAdditionalItems,
-        pendingUpdatesRef.current,
-      );
-      const unitSel = buildUnitSelection(merged, unitSelectionRef.current);
+  //     // Keep the user's unsaved quantity edits on top of fresh server data
+  //     const merged = mergeAdditionalItemsWithPending(
+  //       filteredAdditionalItems,
+  //       pendingUpdatesRef.current,
+  //     );
+  //     const unitSel = buildUnitSelection(merged, unitSelectionRef.current);
 
-      dispatch(
-        setCartData({
-          cart: response.cart,
-          packages: response.packages, // disabled ones render as <InvalidPackageCard/>
-          additionalItems: merged,
-          summary: response.summary,
-        }),
-      );
-      setUnitSelection(unitSel);
+  //     dispatch(
+  //       setCartData({
+  //         cart: response.cart,
+  //         packages: response.packages, // disabled ones render as <InvalidPackageCard/>
+  //         additionalItems: merged,
+  //         summary: response.summary,
+  //       }),
+  //     );
+  //     setUnitSelection(unitSel);
 
-      // Drop selections / pending edits for items that no longer exist
-      const validIds = new Set<number>(
-        merged.flatMap((g: AdditionalItems) => g.Items.map((i) => i.id)),
-      );
-      setSelectedProducts((prev) => {
-        const next = new Set(Array.from(prev).filter((id) => validIds.has(id)));
-        setSelectAll(validIds.size > 0 && Array.from(validIds).every((id) => next.has(id)));
-        return next;
-      });
-      setPendingUpdates((prev) => prev.filter((u) => validIds.has(u.productId)));
+  //     // Drop selections / pending edits for items that no longer exist
+  //     const validIds = new Set<number>(
+  //       merged.flatMap((g: AdditionalItems) => g.Items.map((i) => i.id)),
+  //     );
+  //     setSelectedProducts((prev) => {
+  //       const next = new Set(Array.from(prev).filter((id) => validIds.has(id)));
+  //       setSelectAll(validIds.size > 0 && Array.from(validIds).every((id) => next.has(id)));
+  //       return next;
+  //     });
+  //     setPendingUpdates((prev) => prev.filter((u) => validIds.has(u.productId)));
 
-      // Header bag count/price (computeSummaryFrom already skips disabled packages)
-      const summary = computeSummaryFrom(response.packages, merged, unitSel);
-      dispatch(
-        updateCartInfo({
-          price: parseFloat(summary.finalTotal.toFixed(2)),
-          count: summary.totalItems,
-        }),
-      );
+  //     // Header bag count/price (computeSummaryFrom already skips disabled packages)
+  //     const summary = computeSummaryFrom(response.packages, merged, unitSel);
+  //     dispatch(
+  //       updateCartInfo({
+  //         price: parseFloat(summary.finalTotal.toFixed(2)),
+  //         count: summary.totalItems,
+  //       }),
+  //     );
 
-      if (disabledProductIds.length > 0) {
-        setCatalogNotice(
-          "Some items in your cart are no longer available and were removed.",
-        );
-        bulkRemoveCartProducts(disabledProductIds, token).catch((err) =>
-          console.error("Silent cleanup of disabled products failed:", err),
-        );
-      }
-    } catch (err) {
-      console.error("Realtime cart refresh failed:", err); // don't replace the page with an error
-    }
-  };
-  refreshRef.current = refreshCartRealtime;
+  //     if (disabledProductIds.length > 0) {
+  //       setCatalogNotice(
+  //         "Some items in your cart are no longer available and were removed.",
+  //       );
+  //       bulkRemoveCartProducts(disabledProductIds, token).catch((err) =>
+  //         console.error("Silent cleanup of disabled products failed:", err),
+  //       );
+  //     }
+  //   } catch (err) {
+  //     console.error("Realtime cart refresh failed:", err); // don't replace the page with an error
+  //   }
+  // };
+  // refreshRef.current = refreshCartRealtime;
 
   useEffect(() => {
     if (!token) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const run = async () => {
+      try {
+        const response = await getUserCart(token);
+        const additionalItems = applyCartRefresh(response, pendingUpdates);
+        const unitSel = buildUnitSelection(additionalItems, unitSelection);
+        await syncCartInfoSummary(
+          response.packages || [],
+          additionalItems,
+          unitSel,
+          response.cart?.creditBalance,
+        );
+      } catch (err) {
+        console.error("Realtime cart refresh failed:", err);
+      }
+    };
 
     const schedule = (delay: number) => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(run, delay);
     };
 
-    const run = () => {
-      if (busyRef.current) {
-        schedule(1000); // user is mid-action, try again shortly
-        return;
-      }
-      refreshRef.current();
-    };
+    // const unsubscribe = socketService.onCatalogUpdate(() => {
+    //   schedule(300 + Math.random() * 700);
+    // });
 
-    const unsubscribe = socketService.onCatalogUpdate(() => {
-      schedule(300 + Math.random() * 700); // debounce + jitter
-    });
-
-    return () => {
-      unsubscribe();
-      if (timer) clearTimeout(timer);
-    };
-  }, [token]);
+    // return () => {
+    //   unsubscribe();
+    //   if (timer) clearTimeout(timer);
+    // };
+  }, [token, pendingUpdates, unitSelection]);
 
   const hasInvalidPackage = (): boolean => {
     return Boolean(
@@ -739,8 +748,9 @@ const Page: React.FC = () => {
     return parseFloat(totalSaved.toFixed(2));
   };
 
-  const formatPrice = (price: number): string => {
-    const fixedPrice = parseFloat(price.toFixed(2));
+  const formatPrice = (price: number | null | undefined): string => {
+    const safe = Number(price);
+    const fixedPrice = Number.isFinite(safe) ? safe : 0;
     const [integerPart, decimalPart] = fixedPrice.toFixed(2).split(".");
     const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     return `${formattedInteger}.${decimalPart}`;
@@ -763,16 +773,16 @@ const Page: React.FC = () => {
   };
 
   const sectionHeader = (title: string, count: number, label: string, amount: number) => (
-    <div className="mb-4 flex items-end justify-between gap-3">
+    <div className="mb-3 flex items-end justify-between gap-3 md:mb-4">
       <div className="flex min-w-0 items-center gap-2 md:gap-3">
-        <h2 className="text-[22px] font-semibold leading-tight text-[#1B1D21]">{title}</h2>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F4F2FA] text-[13px] font-semibold text-[#1B1D21]">
+        <h2 className="text-[15px] font-semibold leading-tight text-[#1B1D21] md:text-[22px]">{title}</h2>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F4F2FA] text-[11px] font-semibold text-[#1B1D21] md:h-8 md:w-8 md:text-[13px]">
           {pad2(count)}
         </span>
       </div>
       <div className="shrink-0 text-right">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-[#8A91A0]">{label}</p>
-        <p className="text-[18px] font-bold text-[#1B1D21]">Rs. {formatPrice(amount)}</p>
+        <p className="text-[9px] font-medium uppercase tracking-wider text-[#8A91A0] md:text-[11px]">{label}</p>
+        <p className="text-[13px] font-bold text-[#1B1D21] md:text-[18px]">Rs. {formatPrice(amount)}</p>
       </div>
     </div>
   );
@@ -967,13 +977,30 @@ const Page: React.FC = () => {
     setShowConfirmModal({ type: "package", id: packageId });
   };
 
+  const removeAllPackageRows = async (packageKey: number) => {
+    const rowCount =
+      (cartData.packages || []).filter((p) => getPkgKey(p) === packageKey).length || 1;
+
+    await removeCartPackage(packageKey, token); // first call must succeed
+
+    for (let i = 1; i < rowCount; i++) {
+      try {
+        await removeCartPackage(packageKey, token);
+      } catch {
+        break; // backend already removed everything
+      }
+    }
+    dispatch(removePackage(packageKey));
+  };
+
   const confirmRemovePackage = async (packageId: number) => {
     const itemKey = `package-${packageId}`;
     if (removingItems.has(itemKey)) return;
 
     try {
+      // confirmRemovePackage
       setRemovingItems((prev) => new Set(prev).add(itemKey));
-      await removeCartPackage(packageId, token);
+      await removeAllPackageRows(packageId);          // was: removeCartPackage + dispatch
       dispatch(removePackage(packageId));
 
       const updatedCartData = await getUserCart(token);
@@ -1144,8 +1171,7 @@ const Page: React.FC = () => {
 
     try {
       setRemovingItems((prev) => new Set(prev).add(itemKey));
-
-      await removeCartPackage(packageId, token);
+      await removeAllPackageRows(packageId);
 
       dispatch(removePackage(packageId));
 
@@ -1277,6 +1303,14 @@ const Page: React.FC = () => {
   };
 
   const handleContinueShopping = () => {
+    if (buyerType === "Wholesale") {
+      router.push("/wholesale/home");
+    } else {
+      router.push("/");
+    }
+  };
+
+  const handleAddMore = () => {
     if (buyerType === "Wholesale") {
       router.push("/wholesale/home");
     } else {
@@ -1436,7 +1470,7 @@ const Page: React.FC = () => {
             <img
               src={item.image}
               alt={item.name}
-              className="h-14 w-14 shrink-0 object-contain opacity-40"
+              className="h-9 w-14 shrink-0 rounded-md object-cover md:h-14 md:w-14 md:rounded-xl md:object-contain"
               onError={(e) => (e.currentTarget.src = "/placeholder-image.jpg")}
             />
             <div className="min-w-0 flex-1">
@@ -1511,7 +1545,7 @@ const Page: React.FC = () => {
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-semibold text-[#1B1D21]">{item.name}</p>
             <p className="text-[12px] md:text-[13px]">
-              <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(item.normalPrice)}</span>{" "}
+             <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(item.normalPrice - item.discount)}</span>{" "}
               <span className="text-[#8A91A0]">/ per kg</span>
             </p>
           </div>
@@ -1596,7 +1630,7 @@ const Page: React.FC = () => {
     );
   };
   const renderUnavailablePackage = (pkg: CartPackage) => {
-    const isRemoving = removingItems.has(`package-${pkg.id}`);
+    const isRemoving = removingItems.has(`package-${getPkgKey(pkg)}`);
     return (
       <div
         key={getPkgKey(pkg)}
@@ -1624,108 +1658,111 @@ const Page: React.FC = () => {
     );
   };
 
-  const renderPackageCard = (pkg: CartPackage) => {
-    if (pkg.status === "Disabled") return renderUnavailablePackage(pkg);
-    const isRemoving = removingItems.has(`package-${pkg.id}`);
-    const packageKey = getPkgKey(pkg);
-    const isUpdating = updatingPkgId === packageKey;
+const renderPackageCard = (pkg: CartPackage) => {
+  if (pkg.status === "Disabled") return renderUnavailablePackage(pkg);
 
-    return (
-      <div
-        key={packageKey}
-        className={`rounded-2xl border border-[#E6E3F5] bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
-          }`}
-      >
-        {/* name | (qty stepper) | price | trash */}
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold text-[#1B1D21] md:text-[18px]">{pkg.packageName}</p>
-            <p className="text-[11px] md:text-[13px]">
-              <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(pkg.price)}</span>{" "}
-              <span className="text-[#8A91A0]">/ per package</span>
-            </p>
-          </div>
+  const packageKey = getPkgKey(pkg);
+  const isRemoving = removingItems.has(`package-${packageKey}`);
+  const isUpdating = updatingPkgId === packageKey;
 
-          {/* PACKAGE QTY STEPPER: the design has one here, but your page has no handler for
-            changing package quantity yet. When you add it, put the same pill used for
-            products here (bg-[#F1F2F4] rounded-full p-1, − qty +). */}
-
-          <div className="flex shrink-0 items-center gap-2 rounded-full bg-[#F1F2F4] p-1 md:gap-3">
-            <button
-              type="button"
-              onClick={() => handleDecreasePackage(pkg)}
-              disabled={pkg.quantity <= 1 || updatingPkgId !== null || isRemoving}
-              aria-label="Decrease package quantity"
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || isUpdating
-                ? "cursor-not-allowed bg-[#D5D8DE]"
-                : "cursor-pointer bg-[#1B1D21]"
-                }`}
-            >
-              <Minus size={12} />
-            </button>
-
-            <span className="min-w-[24px] text-center text-[12px] font-semibold text-[#1B1D21] md:text-sm">
-              {pkg.quantity}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => handleIncreasePackage(pkg)}
-              disabled={updatingPkgId !== null || isRemoving}
-              aria-label="Increase package quantity"
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${isUpdating ? "cursor-not-allowed bg-[#D5D8DE]" : "cursor-pointer bg-[#1B1D21]"
-                }`}
-            >
-              <Plus size={12} />
-            </button>
-          </div>
-
-          <div className="shrink-0 text-right">
-            <p className="text-[10px] text-[#8A91A0] md:text-[11px]">
-              Rs. {formatPrice(pkg.price)} x {pkg.quantity}
-            </p>
-            <p className="text-[14px] font-bold text-[#1B1D21] md:text-[18px]">
-              Rs. {formatPrice(pkg.price * pkg.quantity)}
-            </p>
-          </div>
-
-          <TrashBtn
-            onClick={() => handleRemovePackage(getPkgKey(pkg))}
-            disabled={isRemoving}
-            title={isRemoving ? "Removing..." : "Remove package"}
-          />
+  return (
+    <div
+      key={packageKey}
+      className={`rounded-2xl border border-[#E6E3F5] bg-white p-3 shadow-[0_2px_10px_rgba(30,20,70,0.05)] md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
+        }`}
+    >
+      {/* name | qty stepper | price | trash */}
+      <div className="flex items-center gap-2 md:gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold text-[#1B1D21] md:text-[18px]">
+            {pkg.packageName}
+          </p>
+          <p className="truncate text-[9px] md:text-[13px]">
+            <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(pkg.price)}</span>{" "}
+            <span className="text-[#8A91A0]">/ per package</span>
+          </p>
         </div>
 
-        {pkg.seasonalNotice && (
-          <div className="mt-3 md:mt-4">
-            <SeasonalNoticeBox notice={pkg.seasonalNotice} compact={isMobile} />
-          </div>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#F1F2F4] p-1 md:gap-3">
+          <button
+            type="button"
+            onClick={() => handleDecreasePackage(pkg)}
+            disabled={pkg.quantity <= 1 || updatingPkgId !== null || isRemoving}
+            aria-label="Decrease package quantity"
+            className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || isUpdating
+              ? "cursor-not-allowed bg-[#D5D8DE]"
+              : "cursor-pointer bg-[#1B1D21]"
+              }`}
+          >
+            <Minus size={12} />
+          </button>
 
-        <div className="mt-3 border-t border-[#F0EEF7] pt-3 md:mt-4 md:pt-4">
-          <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-wide text-[#6B7280] md:mb-3 md:text-[12px] md:font-medium md:normal-case md:tracking-normal">
-            Package Content
+          <span className="min-w-[16px] text-center text-[12px] font-semibold text-[#1B1D21] md:min-w-[24px] md:text-sm">
+            {pkg.quantity}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => handleIncreasePackage(pkg)}
+            disabled={updatingPkgId !== null || isRemoving}
+            aria-label="Increase package quantity"
+            className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${isUpdating
+              ? "cursor-not-allowed bg-[#D5D8DE]"
+              : "cursor-pointer bg-[#1B1D21]"
+              }`}
+          >
+            <Plus size={12} />
+          </button>
+        </div>
+
+        <div className="shrink-0 text-right">
+          <p className="text-[9px] text-[#8A91A0] md:text-[11px]">
+            Rs. {formatPrice(pkg.price)} x {pkg.quantity}
           </p>
-          <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-3">
-            {pkg.items.map((it, idx) => (
-              <div
-                key={idx}
-                className="flex items-center justify-between gap-2 rounded-xl border border-[#E6E3F5] bg-white px-3 py-2 md:px-4 md:py-2.5"
-              >
-                <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
-                  <span className="truncate text-[12px] font-medium text-[#1B1D21] md:text-[13px]">{it.name}</span>
-                  <PackageItemInfo item={it} isMobile={isMobile} />
-                </div>
-                <span className="shrink-0 text-[12px] font-bold text-[#1B1D21] md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-full md:bg-[#F4F2FA]">
-                  {pad2(it.quantity)}
+          <p className="text-[12px] font-bold text-[#1B1D21] md:text-[18px]">
+            Rs. {formatPrice(pkg.price * pkg.quantity)}
+          </p>
+        </div>
+
+        <TrashBtn
+          onClick={() => handleRemovePackage(packageKey)}
+          disabled={isRemoving}
+          title={isRemoving ? "Removing..." : "Remove package"}
+        />
+      </div>
+
+      {pkg.seasonalNotice && (
+        <div className="mt-3 md:mt-4">
+          <SeasonalNoticeBox notice={pkg.seasonalNotice} compact={isMobile} />
+        </div>
+      )}
+
+      <div className="mt-3 border-t border-[#F0EEF7] pt-3 md:mt-4 md:pt-4">
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[#6B7280] md:mb-3 md:text-[12px] md:font-medium md:normal-case md:tracking-normal">
+          Package Content
+        </p>
+        <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-3">
+          {pkg.items.map((it, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between gap-1.5 rounded-lg border border-[#E6E3F5] bg-white px-2 py-1.5 md:rounded-xl md:px-4 md:py-2.5"
+            >
+              <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
+                <span className="truncate text-[11px] font-medium text-[#1B1D21] md:text-[13px]">
+                  {it.name}
                 </span>
+                <PackageItemInfo item={it} isMobile={isMobile} />
               </div>
-            ))}
-          </div>
+              <span className="shrink-0 text-[11px] font-bold text-[#1B1D21] md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-full md:bg-[#F4F2FA] md:text-[12px]">
+                {pad2(it.quantity)}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
-    );
-  };
+    </div>
+  );
+};
 
   if (error) {
     return (
@@ -1921,6 +1958,39 @@ const Page: React.FC = () => {
         <div className="flex flex-col items-start gap-6 lg:flex-row">
           {/* ═════════ LEFT COLUMN ═════════ */}
           <div className="w-full lg:w-2/3">
+            <button
+              type="button"
+              onClick={handleAddMore}
+              className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-[#FF6338] underline underline-offset-4 transition-colors hover:text-[#EB5530]"
+            >
+              <PlusCircle size={14} />
+              Add More
+            </button>
+
+            {cartData.additionalItems.some((g) => g.Items.length > 0) && (
+              <div className="mb-3 flex items-center justify-between">
+                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-[#6B7280]">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[#1B1D21]"
+                    checked={selectAll}
+                    onChange={handleSelectAll}
+                  />
+                  Select All to Delete
+                </label>
+
+                {selectedProducts.size > 0 && (
+                  <button
+                    onClick={handleBulkDelete}
+                    disabled={bulkDeleteLoading}
+                    className="flex cursor-pointer items-center gap-1.5 text-[#FF3B5C] disabled:opacity-50"
+                  >
+                    <Trash size={14} fill="currentColor" />
+                    <span className="text-[13px] underline">Delete Selected</span>
+                  </button>
+                )}
+              </div>
+            )}
             {/* À la carte products */}
             {cartData.additionalItems.map((itemGroup: AdditionalItems) => (
               <section key={itemGroup.id} className="mb-8 md:mb-10">
