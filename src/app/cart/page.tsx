@@ -1730,7 +1730,7 @@ const Page: React.FC = () => {
   if (error) {
     return (
       <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <CartStepper activeStep={1} />
+        <CartStepper activeStep={1} topSpacingClass="-mt-5" />
         <div className="text-red-500 text-center py-10">{error}</div>
       </div>
     );
@@ -1758,7 +1758,7 @@ const Page: React.FC = () => {
               </div>
             )
           }
-          <CartStepper activeStep={1} />
+          <CartStepper activeStep={1} topSpacingClass="-mt-5" />
 
           <div className="flex flex-col items-center justify-center py-8 px-4">
             <div className="mb-6">
@@ -1906,7 +1906,7 @@ const Page: React.FC = () => {
 
       {/* ───────── PAGE ───────── */}
       <div className="px-3 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <CartStepper activeStep={1} />
+        <CartStepper activeStep={1} topSpacingClass="-mt-5" />
 
         {/* catalog notice (from the realtime refresh) */}
         {catalogNotice && (

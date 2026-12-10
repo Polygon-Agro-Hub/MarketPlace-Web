@@ -8,14 +8,17 @@ const STEPS = [
   { label: "3. Payment & Bill", Icon: CreditCard },
 ];
 
-const CartStepper: React.FC<{ activeStep?: number }> = ({ activeStep = 1 }) => {
+const CartStepper: React.FC<{ activeStep?: number; topSpacingClass?: string }> = ({
+  activeStep = 1,
+  topSpacingClass = "mt-10",
+}) => {
   const completedPercentage =
     ((Math.min(Math.max(activeStep, 1), STEPS.length) - 1) /
       (STEPS.length - 1)) *
     100;
 
   return (
-    <div className="mb-6 mt-10 w-full border-b border-[#EEEEF2] pb-5">
+    <div className={`mb-6 ${topSpacingClass} w-full border-b border-[#EEEEF2] pb-5`}>
       <div className="relative mx-auto flex w-full max-w-6xl justify-between px-2 sm:px-10">
         <div
           aria-hidden="true"
