@@ -428,7 +428,7 @@ const UpdatePreferences = () => {
 
         {/* Filter bar */}
         <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-[#F1EFFD] bg-[#F8F7FF] p-2 md:flex-row md:items-center md:justify-between">
-          <div className="flex gap-1 overflow-x-auto">
+          <div className="flex gap-1 overflow-x-auto pb-2 md:pb-0 [scrollbar-gutter:stable]">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
