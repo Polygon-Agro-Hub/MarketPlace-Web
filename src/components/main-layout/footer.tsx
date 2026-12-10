@@ -4,10 +4,11 @@ import Visa from "../../../public/images/Visa.png";
 import MasterCard from "../../../public/images/Mastercard.png";
 import Linkedin from "../../../public/icons/linkedin-Footer.png";
 import Facebook from "../../../public/icons/Facebook-Footer.png";
-import Youtube from "../../../public/icons/Youtube-Footer.png";
 import Instagram from "../../../public/icons/Instagram-Footer.png";
 import Mail from "../../../public/icons/Mail-Footer.png";
-import footer from "../../../public/footer.png";
+import polygonLogo from "../../../public/images/POLYGON LOGO26.png";
+import polygonHoldingsLogo from "../../../public/images/POLYGON HOLDINGSLOGO 26.png";
+import playStoreQr from "../../../public/images/PolygonPlayStoreQR.png";
 import Link from "next/link";
 import { useAuth } from "@/components/hooks/useAuth";
 
@@ -45,8 +46,8 @@ function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) 
         <div className="w-1/4">
           <div className="flex justify-left mb-4">
             <Image
-              src={footer}
-              alt="MyFarm Logo"
+              src={polygonLogo}
+              alt="Polygon Logo"
               width={150}
               height={60}
               className="object-contain"
@@ -72,7 +73,7 @@ function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) 
               <div>
                 <p className="text-[#8492A3]">Registered Office :</p>
                 <p className="text-sm text-[#8492A3]">
-                  Level 2, Building 2 No. 46/42, Nawam Mawatha, Colombo 02.
+                  No. 46/42, Nawam Mawatha, Colombo 02.
                 </p>
               </div>
             </div>
@@ -87,8 +88,14 @@ function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) 
                   <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"></path>
                 </svg>
               </div>
-              <p className="text-sm text-[#8492A3]">011 431 3433</p>
+              <p className="text-sm text-[#8492A3]">+94 71 2 795 795</p>
             </div>
+          </div>
+          <div className="flex space-x-4 mb-4">
+            <a href="https://lk.linkedin.com/company/polygon-holdings" target="_blank" rel="noopener noreferrer" className="hover:opacity-75"><Image src={Linkedin} alt="LinkedIn" className="w-auto h-5 object-contain" /></a>
+            <a href="https://www.facebook.com/share/1Nak9WPAJ9/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="hover:opacity-75"><Image src={Facebook} alt="Facebook" className="w-auto h-5 object-contain" /></a>
+            <a href="https://www.instagram.com/polygon.lk?gwpx=MXZqY3VjNnFzeG94Nw==" target="_blank" rel="noopener noreferrer" className="hover:opacity-75"><Image src={Instagram} alt="Instagram" className="w-auto h-5 object-contain" /></a>
+            <a href="mailto:info@polygon.lk" className="hover:opacity-75"><Image src={Mail} alt="Email" className="w-auto h-5 object-contain" /></a>
           </div>
         </div>
 
@@ -99,17 +106,17 @@ function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) 
           <ul>
             <li className="mb-2">
               <Link href="/" className="text-[#DBDBDB] hover:text-blue-300">
-                Home
+                Sign In
               </Link>
             </li>
             <li className="mb-2">
               <Link href="/privacy-policy" className="text-[#DBDBDB] hover:text-blue-300">
-                Privacy Policy
+                Create Account
               </Link>
             </li>
             <li className="mb-2">
               <Link href="/terms-conditions" className="text-[#DBDBDB] hover:text-blue-300">
-                Terms & Conditions
+                Browse Packages
               </Link>
             </li>
           </ul>
@@ -140,63 +147,12 @@ function DesktopFooter({ showAccountSection }: { showAccountSection: boolean }) 
           </div>
         )}
 
-        <div className="w-1/4">
-          <div className="flex space-x-4 mb-4">
-            <a
-              href="https://lk.linkedin.com/company/polygon-holdings"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-400 hover:text-blue-300"
-            >
-              <Image
-                src={Linkedin}
-                alt="LinkedIn"
-                className="w-auto h-8 object-cover"
-              />
-            </a>
-            <a
-              href="https://www.facebook.com/share/1Nak9WPAJ9/?mibextid=wwXIfr"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-400 hover:text-blue-300"
-            >
-              <Image
-                src={Facebook}
-                alt="Facebook"
-                className="w-auto h-8 object-cover"
-              />
-            </a>
-            {/*
-            <a href="#" className="text-blue-400 hover:text-blue-300">
-              <Image
-                src={Youtube}
-                alt="Youtube"
-                className="w-auto h-8 object-cover"
-              />
-            </a>
-            */}
-            <a
-              href="https://www.instagram.com/polygon.lk?gwpx=MXZqY3VjNnFzeG94Nw=="
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-400 hover:text-blue-300"
-            >
-              <Image
-                src={Instagram}
-                alt="Instagram"
-                className="w-auto h-8 object-cover"
-              />
-            </a>
-            <a
-              href="mailto:info@polygon.lk"
-              className="text-blue-400 hover:text-blue-300"
-            >
-              <Image
-                src={Mail}
-                alt="Mail"
-                className="w-auto h-8 object-cover"
-              />
-            </a>
+        <div className="w-1/4 flex flex-col items-end">
+          <Image src={polygonHoldingsLogo} alt="Polygon Holdings" width={108} height={42} className="h-10 w-[108px] rounded bg-white object-contain px-2" />
+          <a href="https://polygon.lk" target="_blank" rel="noopener noreferrer" className="mt-1 text-[9px] text-[#62c8ee] underline">Visit corporate website ↗</a>
+          <div className="mt-3 flex items-center gap-3 rounded-lg border border-[#374052] bg-[#202633] p-2">
+            <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded bg-white"><Image src={playStoreQr} alt="Polygon mobile app QR code" width={60} height={60} className="h-full w-full object-contain" /></div>
+            <div className="leading-tight"><p className="text-xs font-semibold text-white">Polygon Mobile App</p><p className="mt-1 text-[10px] text-[#c4c8d0]">Scan QR to install on</p><a href="https://play.google.com/store" target="_blank" rel="noopener noreferrer" className="text-[10px] text-[#54c9f1]">Google Play Store ↗</a></div>
           </div>
         </div>
       </div>
@@ -244,8 +200,8 @@ function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
       {/* Logo — centered */}
       <div className="flex justify-center mb-6">
         <Image
-          src={footer}
-          alt="MyFarm Logo"
+          src={polygonLogo}
+          alt="Polygon Logo"
           width={130}
           height={52}
           className="object-contain"
@@ -268,7 +224,7 @@ function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
           <div>
             <p className="text-[#8492A3] text-sm">Registered Office :</p>
             <p className="text-xs text-[#8492A3]">
-              Level 2, Building 2 No. 46/42, Nawam Mawatha, Colombo 02.
+              No. 46/42, Nawam Mawatha, Colombo 02.
             </p>
           </div>
         </div>
@@ -279,7 +235,7 @@ function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
               <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
             </svg>
           </div>
-          <p className="text-xs text-[#8492A3]">011 431 3433</p>
+          <p className="text-xs text-[#8492A3]">+94 71 2 795 795</p>
         </div>
       </div>
 
@@ -295,7 +251,7 @@ function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
                 href="/"
                 className="text-sm text-[#DBDBDB] hover:text-blue-300"
               >
-                Home
+                Sign In
               </Link>
             </li>
             <li>
@@ -303,7 +259,7 @@ function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
                 href="/privacy-policy"
                 className="text-sm text-[#DBDBDB] hover:text-blue-300"
               >
-                Privacy Policy
+                Create Account
               </Link>
             </li>
             <li>
@@ -311,7 +267,7 @@ function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
                 href="/terms-conditions"
                 className="text-sm text-[#DBDBDB] hover:text-blue-300"
               >
-                Terms & Conditions
+                Browse Packages
               </Link>
             </li>
           </ul>
