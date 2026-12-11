@@ -679,17 +679,18 @@ export async function generatePostInvoicePDF(
     doc.text(packPriceText, 195, y, { align: "right" });
     const packPriceWidth = doc.getTextWidth(packPriceText);
 
-    if (strike) {
-      const oldText = rs(calculatedTotal);
-      const oldRightX = 195 - packPriceWidth - 3;
-      doc.setFont("helvetica", "normal");
-      doc.text(oldText, oldRightX, y, { align: "right" });
-      const oldWidth = doc.getTextWidth(oldText);
-      doc.setDrawColor(0, 0, 0);
-      doc.setLineWidth(0.3);
-      doc.line(oldRightX - oldWidth, y - 1.1, oldRightX, y - 1.1);
-      doc.setFont("helvetica", "bold");
-    }
+    // Struck-through original price hidden: show only the final package price
+    // if (strike) {
+    //   const oldText = rs(calculatedTotal);
+    //   const oldRightX = 195 - packPriceWidth - 3;
+    //   doc.setFont("helvetica", "normal");
+    //   doc.text(oldText, oldRightX, y, { align: "right" });
+    //   const oldWidth = doc.getTextWidth(oldText);
+    //   doc.setDrawColor(0, 0, 0);
+    //   doc.setLineWidth(0.3);
+    //   doc.line(oldRightX - oldWidth, y - 1.1, oldRightX, y - 1.1);
+    //   doc.setFont("helvetica", "bold");
+    // }
     y += 5;
 
     doc.setDrawColor(215, 215, 215);

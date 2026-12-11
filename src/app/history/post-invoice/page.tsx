@@ -215,11 +215,12 @@ function InvoiceView({
                   {`${pack.name || "N/A"} (${count} Items)`}
                 </h2>
                 <span className="text-lg font-semibold">
+                  {/* Struck-through original price hidden: show only the final package price
                   {strike && (
                     <span className="mr-2 text-sm font-normal line-through">
                       {rs(calculatedTotal)}
                     </span>
-                  )}
+                  )} */}
                   {rs(packPrice)}
                 </span>
               </div>
