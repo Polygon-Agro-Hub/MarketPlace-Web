@@ -639,6 +639,18 @@ useEffect(() => {
               </div>
             )}
 
+            {!isAuthenticated() && isMobile && (
+              <button
+                type="button"
+                onClick={() => setShowGuestPopup(true)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#171d27] transition-colors hover:bg-[#f7f7fc] focus:outline-none focus:ring-2 focus:ring-[#DBDBF8]"
+                aria-label="Add an Account"
+                title="Add an Account"
+              >
+                <FontAwesomeIcon icon={faUser} className="text-xl" aria-hidden="true" />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleCartClick}
