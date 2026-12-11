@@ -4,9 +4,25 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
-import { consumeOrderSuccess, hasPendingOrderSuccess } from "@/utils/order-success";
+import {
+  consumeOrderSuccess,
+  getOrderSuccessKind,
+  hasPendingOrderSuccess,
+  OrderSuccessKind,
+} from "@/utils/order-success";
 
 const ORDERS_ROUTE = "/history/order";
+
+const COPY: Record<OrderSuccessKind, { title: string; body: string }> = {
+  payment: {
+    title: "Payment Successful!",
+    body: "Thank you for choosing Polygon! We are committed to providing you with the best products, quality, and service possible.",
+  },
+  order: {
+    title: "Order Placed Successfully!",
+    body: "Thank you for choosing Polygon! Your order has been placed. You can track it from your order history.",
+  },
+};
 
 // four-point sparkle centred on (x, y) with radius r
 const sparkle = (x: number, y: number, r: number) =>
@@ -33,6 +49,7 @@ export default function PaymentSuccessPage() {
   const user = useSelector((state: RootState) => state.auth.user);
 
   const [allowed, setAllowed] = useState(false);
+  const [kind, setKind] = useState<OrderSuccessKind>("payment");
   const leftRef = useRef(false);
 
   const homeUrl = user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
@@ -59,6 +76,8 @@ export default function PaymentSuccessPage() {
       router.replace(ORDERS_ROUTE);
       return;
     }
+    // Read the kind BEFORE the mark is consumed on leave
+    setKind(getOrderSuccessKind());
     setAllowed(true);
   }, [router]);
 
@@ -80,11 +99,10 @@ export default function PaymentSuccessPage() {
     <main className="flex min-h-[85vh] flex-col items-center justify-center bg-white px-4 text-center">
       <SuccessIcon />
 
-      <h1 className="mt-6 text-2xl font-bold text-[#171C26]">Payment Successful!</h1>
+      <h1 className="mt-6 text-2xl font-bold text-[#171C26]">{COPY[kind].title}</h1>
 
       <p className="mt-6 max-w-3xl text-sm text-[#4B5563] sm:text-[15px]">
-        Thank you for choosing Polygon! We are committed to providing you with the best
-        products, quality, and service possible.
+        {COPY[kind].body}
       </p>
 
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">

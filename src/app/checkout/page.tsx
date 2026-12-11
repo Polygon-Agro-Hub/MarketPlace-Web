@@ -795,10 +795,10 @@ const Page: React.FC = () => {
   const hasAutoFilledNearestCity = useRef(false);
 
   useEffect(() => {
-    if (addressMode !== "new") {
+    if (addressMode !== "new" || formData.deliveryMethod !== "home") {
       hasAutoFilledNearestCity.current = false;
     }
-  }, [addressMode]);
+  }, [addressMode, formData.deliveryMethod]);
 
   useEffect(() => {
     if (
@@ -1152,6 +1152,7 @@ const Page: React.FC = () => {
           setSelectedCity(null);
           setFormDataLocal((prev) => getFreshForm(prev.deliveryMethod));
           setDeliveryCharge(0);
+          hasAutoFilledNearestCity.current = false;
         }
       }
     } catch (error: any) {
@@ -1258,6 +1259,7 @@ const Page: React.FC = () => {
       setCityNotAvailable(false);
       setFormDataLocal((prev) => getFreshForm(prev.deliveryMethod));
       setDeliveryCharge(0);
+      hasAutoFilledNearestCity.current = false;
     }
   };
 
@@ -2667,14 +2669,15 @@ const Page: React.FC = () => {
                                 }
 
                                 /* --- Center the internal native date editor (desktop Safari/Chrome) --- */
-                                .date-input::-webkit-datetime-edit {
-                                  display: flex;
-                                  align-items: center;
-                                  line-height: normal;
-                                  padding: 0;
-                                  padding-left: 0.15em;
-
-                                }
+                              .date-input {
+                                -webkit-appearance: none;
+                                appearance: none;
+                                min-width: 0;
+                                max-width: 100%;
+                                width: 100%;
+                                box-sizing: border-box;
+                                font-size: 16px; /* prevents iOS zoom on focus */
+                              }
 
                                 /* --- Hide the placeholder date segments ONLY when empty --- */
                                 .date-input:not(.has-value)::-webkit-datetime-edit-text,
@@ -2686,14 +2689,8 @@ const Page: React.FC = () => {
 
                                 /* --- Make the whole field clickable to open the picker --- */
                                 /* Do NOT set opacity:0 on the indicator — that kills the text layer on desktop Safari */
-                                .date-input::-webkit-calendar-picker-indicator {
-                                  position: absolute;
-                                  inset: 0;
-                                  width: 100%;
-                                  height: 100%;
-                                  cursor: pointer;
-                                  opacity: 0.001;               /* effectively invisible but still laid out */
-                                  background: transparent;
+                               .date-input::-webkit-calendar-picker-indicator {
+                                  display: none;
                                 }
 
                                 /* --- Firefox fallback --- */
@@ -2705,7 +2702,7 @@ const Page: React.FC = () => {
                       />
                       <label className={labelCls}>{isPickup ? "Pickup Date *" : "Delivery Date *"}</label>
 
-                      <div className="relative">
+                      <div className="relative w-full max-w-full overflow-hidden rounded-full">
                         {/* invisible native input: only used to open the date picker */}
                         <input
                           type="date"
@@ -2719,14 +2716,11 @@ const Page: React.FC = () => {
                               e.currentTarget.showPicker?.();
                             } catch { }
                           }}
-                          className="peer absolute inset-0 z-10 h-full w-full min-w-0 cursor-pointer appearance-none opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full"
+                          className="date-input peer absolute left-0 top-0 z-10 block h-full w-full min-w-0 max-w-full cursor-pointer appearance-none opacity-0"
+                          style={{ WebkitAppearance: "none", minWidth: 0, maxWidth: "100%", width: "100%" }}
                         />
-
                         {/* visible field: same styles as the Time Slot dropdown */}
-                        <div
-                          className={`flex h-11 w-full items-center gap-2 rounded-full border bg-[#F7F6FD] px-4 text-[14px] peer-focus:border-[#FF6338] ${errors.deliveryDate ? "border-red-500" : "border-[#E6E3F5]"
-                            }`}
-                        >
+                        <div className={`flex h-11 w-full items-center gap-2 rounded-full border bg-[#F7F6FD] px-4 text-[14px] peer-focus:border-[#FF6338] ${errors.deliveryDate ? "border-red-500" : "border-[#E6E3F5]"}`}>
                           <span
                             className={`flex-1 truncate ${formData.deliveryDate ? "font-medium text-[#1B1D21]" : "text-[#9A9DB5]"
                               }`}
