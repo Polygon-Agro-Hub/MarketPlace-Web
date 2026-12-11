@@ -43,10 +43,10 @@ const ClearBalanceView: React.FC<Props> = ({ balance, busy, onPay, onBack }) => 
       </button>
 
       <div className="flex flex-col items-center pt-6 pb-8">
-        <h3 className="text-xl font-semibold text-gray-800 mb-3 text-center">
+        <h3 className="text-base sm:text-xl font-semibold text-gray-800 mb-2 sm:mb-3 text-center">
           You have a <span style={{ color: "#D40000" }}>negative Polygon Wallet</span>
         </h3>
-        <p className="text-3xl font-bold mb-4" style={{ color: "#D40000" }}>
+        <p className="text-2xl sm:text-3xl font-bold mb-3 sm:mb-4" style={{ color: "#D40000" }}>
           - Rs. {amount}
         </p>
         <p className="text-sm text-[#5B5B5B] text-center max-w-3xl leading-relaxed">
