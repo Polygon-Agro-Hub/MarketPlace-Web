@@ -129,8 +129,11 @@ const LoginComponent: React.FC<LoginComponentProps> = ({
         Number(data.userData?.isDashUser) === 1 &&
         Number(data.userData?.isPswUpdateed) === 0;
 
-      // Store token and credentials
-      if (data.token) {
+      // Store token and credentials.
+      // Skipped while a forced password update is pending: the session is persisted,
+      // so saving it here would log the user in after a browser refresh without
+      // ever updating the password.
+      if (data.token && !needsDashPasswordUpdate) {
         dispatch(
           setCredentials({
             token: data.token,
