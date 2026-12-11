@@ -1916,7 +1916,7 @@ const Page: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-[70vh] px-2 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
-        <CartStepper activeStep={1} className="!mt-0" />
+        <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
         <Loader isVisible={true} />
       </div>
     );
@@ -1925,7 +1925,7 @@ const Page: React.FC = () => {
   if (error) {
     return (
       <div className="px-2 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
-        <CartStepper activeStep={1} className="!mt-0" />
+        <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
         <div className="text-red-500 text-center py-10">{error}</div>
       </div>
     );
@@ -1953,7 +1953,7 @@ const Page: React.FC = () => {
             )
           }
           {/* Full-width stepper (border spans the page) with extra space below the header */}
-          <CartStepper activeStep={1} className="!mt-0" />
+          <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
 
           <div className="flex flex-col items-center justify-center py-8 px-4">
             <div className="mb-6">
@@ -2122,7 +2122,7 @@ const Page: React.FC = () => {
 
       {/* ───────── PAGE ───────── */}
       <div className="px-3 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
-        <CartStepper activeStep={1} className="!mt-0" />
+        <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
 
         {/* catalog notice (from the realtime refresh) */}
         {catalogNotice && (
