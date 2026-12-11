@@ -683,19 +683,12 @@ const PersonalDetailsForm = () => {
     ]);
     if (!valid) return;
 
-    if (isWholesale) {
-      await handlePasswordUpdate();
-    } else {
-      await sendPhoneOtp('password');
-    }
+    // No OTP for password changes; OTP is only used when the mobile number changes.
+    await handlePasswordUpdate();
   };
 
   const handleOTPVerified = async () => {
     setShowOTP(false);
-    if (otpTarget?.purpose === 'password') {
-      await handlePasswordUpdate();
-      return;
-    }
 
     const v = getValues();
     verifiedPhoneRef.current = `${v.countryCode}${v.phoneNumber}|${(v.email || '').trim().toLowerCase()}`;
@@ -926,6 +919,14 @@ const PersonalDetailsForm = () => {
   const passwordSaveDisabled = isLoading || !isPasswordReady;
   const uploadDisabled = isLoading || !profilePic;
 
+  // Only one group can be edited at a time: photo, details or password.
+  // The others are locked until the pending change is saved or undone.
+  const isPhotoDirty = !!profilePic;
+  const isPasswordDirty = !!(currentPassword || newPassword || confirmPassword);
+  const lockPhoto = isProfileChanged || isPasswordDirty;
+  const lockDetails = isPhotoDirty || isPasswordDirty;
+  const lockPassword = isPhotoDirty || isProfileChanged;
+
   // Props for the new Personal Details UI (src/components/profile/personal-details)
   const viewProps: PersonalDetailsViewProps = {
     register,
@@ -962,7 +963,10 @@ const PersonalDetailsForm = () => {
     setShowNewPassword,
     showConfirmPassword,
     setShowConfirmPassword,
-    isAvalabaleChange
+    isAvalabaleChange,
+    lockPhoto,
+    lockDetails,
+    lockPassword,
   };
 
   return (

@@ -17,7 +17,7 @@ const WholesalePersonalDetails = (p: PersonalDetailsViewProps) => {
       <h2 className={cardTitleClass}>Personal Details</h2>
       <p className={cardSubTitleClass}>Update your profile photo.</p>
 
-      <ProfilePhotoRow previewURL={p.previewURL} initials={p.initials} onFileChange={p.handleFileChange} onUpload={p.handlePhotoUpload} uploadDisabled={p.uploadDisabled} />
+      <ProfilePhotoRow previewURL={p.previewURL} initials={p.initials} onFileChange={p.handleFileChange} onUpload={p.handlePhotoUpload} uploadDisabled={p.uploadDisabled} locked={p.lockPhoto} />
 
       <div className={gridClass}>
         <LockedTooltip locked={true}>

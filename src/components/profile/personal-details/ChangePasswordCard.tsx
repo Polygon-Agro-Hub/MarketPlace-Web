@@ -15,6 +15,11 @@ const ChangePasswordCard = (p: PersonalDetailsViewProps) => {
       <h2 className={cardTitleClass}>Change Password</h2>
       <p className={cardSubTitleClass}>Ensure your account stays secure with a strong password.</p>
 
+      {/* Locked while the photo or personal details have unsaved changes */}
+      <fieldset
+        disabled={p.lockPassword}
+        className={`m-0 min-w-0 border-0 p-0 ${p.lockPassword ? 'pointer-events-none opacity-60' : ''}`}
+      >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 lg:gap-x-5 gap-y-4 mt-5">
         {/* Current Password */}
         <div>
@@ -117,6 +122,7 @@ const ChangePasswordCard = (p: PersonalDetailsViewProps) => {
           Update Password
         </button>
       </div>
+      </fieldset>
     </div>
   );
 };
