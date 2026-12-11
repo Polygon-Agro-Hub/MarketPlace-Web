@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useMemo, useLayoutEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useLayoutEffect, useRef, useCallback } from "react";
 import CartStepper from "@/components/top-navigation/CartStepper";
 import CustomDropdown from "../../components/home/CustomDropdown";
 import Swal from "sweetalert2";
@@ -600,6 +600,8 @@ const Page: React.FC = () => {
   const [citySearchTerm, setCitySearchTerm] = useState("");
   const [isCityDropdownOpen, setIsCityDropdownOpen] = useState(false);
   const cityDropdownRef = useRef<HTMLDivElement>(null);
+  const cityListRef = useRef<HTMLUListElement>(null);
+  const [cityScrollIndicator, setCityScrollIndicator] = useState({ thumbSize: 100, thumbTop: 0 });
 
   // const [showPackagePopup, setShowPackagePopup] = useState(false);
   // const [packageHandlingOption, setPackageHandlingOption] = useState<"review" | "finalize">("review");
@@ -1054,6 +1056,24 @@ const Page: React.FC = () => {
       return a.city.localeCompare(b.city, undefined, { sensitivity: "base" });
     });
   }, [citySearchTerm, allCityResults]);
+
+  const updateCityScrollIndicator = useCallback(() => {
+    const list = cityListRef.current;
+    if (!list || list.scrollHeight <= list.clientHeight) {
+      setCityScrollIndicator({ thumbSize: 100, thumbTop: 0 });
+      return;
+    }
+
+    const thumbSize = Math.max((list.clientHeight / list.scrollHeight) * 100, 12);
+    const scrollRatio = list.scrollTop / (list.scrollHeight - list.clientHeight);
+    setCityScrollIndicator({ thumbSize, thumbTop: scrollRatio * (100 - thumbSize) });
+  }, []);
+
+  useEffect(() => {
+    if (!isCityDropdownOpen) return;
+    const frame = requestAnimationFrame(updateCityScrollIndicator);
+    return () => cancelAnimationFrame(frame);
+  }, [filteredCityOptions.length, isCityDropdownOpen, updateCityScrollIndicator]);
 
   const handleCitySearchChange = (value: string) => {
     setCitySearchTerm(value);
@@ -2396,6 +2416,10 @@ const Page: React.FC = () => {
                                 .city-scroll::-webkit-scrollbar-track{background:transparent}
                                 .city-scroll::-webkit-scrollbar-thumb{background-color:#DBDADD;border-radius:9999px}
                                 .city-scroll::-webkit-scrollbar-thumb:hover{background-color:#FF6338}
+                                @media (max-width: 767px){
+                                  .city-scroll{scrollbar-width:none}
+                                  .city-scroll::-webkit-scrollbar{display:none}
+                                }
                               `,
                               }}
                             />
@@ -2450,28 +2474,43 @@ const Page: React.FC = () => {
                                     {filteredCityOptions.length === 0 ? (
                                       <div className="bg-[#F2F2F6] px-4 py-3 text-sm text-[#4C5160]">City Not Found</div>
                                     ) : (
-                                      <ul className="city-scroll max-h-52 overflow-y-auto py-1">
-                                        {filteredCityOptions.map((city) => {
-                                          const available = isCityAvailable(city.city);
-                                          return (
-                                            <li key={city.id}>
-                                              <button
-                                                type="button"
-                                                onClick={() => handleCityOptionSelect(city)}
-                                                className="group flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-[13px] transition-colors hover:bg-[#F7F6FD]"
-                                              >
-                                                <span className="font-medium text-[#1B1D21]">{city.city}</span>
-                                                <span
-                                                  className={`text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100 ${available ? "text-[#229777]" : "text-orange-400"
-                                                    }`}
+                                      <div className="relative">
+                                        <ul
+                                          ref={cityListRef}
+                                          onScroll={updateCityScrollIndicator}
+                                          className="city-scroll max-h-[420px] overflow-y-auto py-1 pr-5 md:max-h-52 md:pr-0"
+                                        >
+                                          {filteredCityOptions.map((city) => {
+                                            const available = isCityAvailable(city.city);
+                                            return (
+                                              <li key={city.id}>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleCityOptionSelect(city)}
+                                                  className="group flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-[13px] transition-colors hover:bg-[#F7F6FD]"
                                                 >
-                                                  {available ? "Available" : "Coming Soon"}
-                                                </span>
-                                              </button>
-                                            </li>
-                                          );
-                                        })}
-                                      </ul>
+                                                  <span className="font-medium text-[#1B1D21]">{city.city}</span>
+                                                  <span
+                                                    className={`text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100 ${available ? "text-[#229777]" : "text-orange-400"
+                                                      }`}
+                                                  >
+                                                    {available ? "Available" : "Coming Soon"}
+                                                  </span>
+                                                </button>
+                                              </li>
+                                            );
+                                          })}
+                                        </ul>
+                                        <div className="pointer-events-none absolute right-1.5 top-2 bottom-2 z-30 w-2.5 rounded-full bg-[#D1D5DB] md:hidden" aria-hidden="true">
+                                          <div
+                                            className="absolute left-0 w-full min-h-8 rounded-full bg-[#4B5563]"
+                                            style={{
+                                              height: `${cityScrollIndicator.thumbSize}%`,
+                                              top: `${cityScrollIndicator.thumbTop}%`,
+                                            }}
+                                          />
+                                        </div>
+                                      </div>
                                     )}
                                   </div>
                                 )}

@@ -468,7 +468,7 @@ const CityDropdown = ({
             <ul
               ref={cityListRef}
               onScroll={updateScrollIndicator}
-              className="max-h-[320px] overflow-y-scroll rounded-xl pr-5 [scrollbar-gutter:stable] sm:max-h-[360px] md:max-h-52 md:pr-0 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
+              className="max-h-[420px] overflow-y-scroll rounded-xl pr-5 [scrollbar-gutter:stable] sm:max-h-[420px] md:max-h-52 md:pr-0 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
             >
               {displayList.map((city) => (
                 <li key={city.id}>
@@ -500,10 +500,10 @@ const CityDropdown = ({
                 </li>
               ))}
             </ul>
-            {scrollIndicator.thumbSize < 100 && (
-              <div className="pointer-events-none absolute right-1.5 top-3 bottom-3 z-30 w-2 rounded-full bg-[#E5E7EB] md:hidden" aria-hidden="true">
+            {displayList.length > 0 && (
+              <div className="pointer-events-none absolute right-1.5 top-2 bottom-2 z-30 w-2.5 rounded-full bg-[#D1D5DB] md:hidden" aria-hidden="true">
                 <div
-                  className="absolute left-0 w-full rounded-full bg-[#6B7280]"
+                  className="absolute left-0 w-full min-h-8 rounded-full bg-[#4B5563]"
                   style={{
                     height: `${scrollIndicator.thumbSize}%`,
                     top: `${scrollIndicator.thumbTop}%`,
