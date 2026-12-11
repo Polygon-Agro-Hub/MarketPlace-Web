@@ -708,7 +708,8 @@ export async function generatePostInvoicePDF(
       d.typeName || "N/A",
       d.productName || "N/A",
       `${Number(d.qty) || 0}\u00A0Kg`,
-      rs(d.price || 0),
+      // Amount column hidden for package items
+      // rs(d.price || 0),
     ]);
 
     const TABLE_X = 15;
@@ -723,7 +724,7 @@ export async function generatePostInvoicePDF(
           headCell("Category"),
           headCell("Item Description"),
           headCell("QTY (Kg)"),
-          headCell("Amount (Rs.)"),
+          // headCell("Amount (Rs.)"),
         ],
       ],
       body,
@@ -744,10 +745,9 @@ export async function generatePostInvoicePDF(
       alternateRowStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0] },
       columnStyles: {
         0: { cellWidth: 16, halign: "left" },
-        1: { cellWidth: 40, overflow: "linebreak" },
-        2: { cellWidth: 50, overflow: "linebreak" },
-        3: { cellWidth: 30, overflow: "visible", halign: "left" },
-        4: { cellWidth: 44, halign: "left" },
+        1: { cellWidth: 54, overflow: "linebreak" },
+        2: { cellWidth: 64, overflow: "linebreak" },
+        3: { cellWidth: 46, overflow: "visible", halign: "left" },
       },
       didParseCell: (data: any) => {
         if (data.section === "body" && data.column.index === 1) {

@@ -12,6 +12,7 @@ import {
   PlusCircle,
 } from "lucide-react";
 import CartStepper from "@/components/top-navigation/CartStepper";
+import Loader from "@/components/loader-spinner/Loader";
 import {
   getUserCart,
   updateCartProductQuantity,
@@ -286,6 +287,33 @@ const PackageItemInfo = ({
   );
 };
 
+// Unsaved quantity edits survive a browser refresh via sessionStorage (no API calls)
+type StoredPending = { productId: number; newQuantity: number; unit?: "kg" | "g" };
+
+const readStoredPending = (key: string): StoredPending[] => {
+  if (!key || typeof window === "undefined") return [];
+  try {
+    const parsed = JSON.parse(window.sessionStorage.getItem(key) || "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (u) => Number.isFinite(u?.productId) && Number.isFinite(u?.newQuantity),
+        )
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeStoredPending = (key: string, updates: StoredPending[]) => {
+  if (!key || typeof window === "undefined") return;
+  try {
+    if (updates.length === 0) window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, JSON.stringify(updates));
+  } catch {
+    /* storage unavailable - edits just won't survive a refresh */
+  }
+};
+
 const Page: React.FC = () => {
   const NavArray = [
     { name: "Cart", path: "/cart", status: true },
@@ -360,6 +388,7 @@ const Page: React.FC = () => {
   const dispatch = useDispatch();
   const router = useRouter();
   const authCart = useSelector((state: RootState) => state.auth.cart);
+  const pendingStorageKey = token ? `cart-pending-qty:${token.slice(-16)}` : "";
   const [catalogNotice, setCatalogNotice] = useState<string | null>(null);
 
   // // Refs so the socket listener always sees the latest values
@@ -554,36 +583,55 @@ const Page: React.FC = () => {
           })
           .filter((itemGroup) => itemGroup.Items.length > 0);
 
+        // Quantity edits are only saved on checkout, so restore the ones made before this
+        // refresh (kept in sessionStorage - no extra API calls) on top of the server data.
+        const existingIds = new Set<number>(
+          filteredAdditionalItems.flatMap((g: AdditionalItems) =>
+            g.Items.map((i: CartItem) => i.id),
+          ),
+        );
+        const restoredPending = readStoredPending(pendingStorageKey).filter((u) =>
+          existingIds.has(u.productId),
+        );
+        const mergedAdditionalItems = mergeAdditionalItemsWithPending(
+          filteredAdditionalItems,
+          restoredPending,
+        );
+
         const initialUnitSelection: Record<number, "kg" | "g"> = {};
-        filteredAdditionalItems.forEach((itemGroup: AdditionalItems) => {
+        mergedAdditionalItems.forEach((itemGroup: AdditionalItems) => {
           itemGroup.Items.forEach((item: CartItem) => {
             const normalizedUnit = item.unit.toLowerCase() === "kg" ? "kg" : "g";
             initialUnitSelection[item.id] = normalizedUnit;
           });
+        });
+        restoredPending.forEach((u) => {
+          if (u.unit === "kg" || u.unit === "g") initialUnitSelection[u.productId] = u.unit;
         });
 
         dispatch(
           setCartData({
             cart: response.cart,
             packages: response.packages,
-            additionalItems: filteredAdditionalItems,
+            additionalItems: mergedAdditionalItems,
             summary: response.summary,
           }),
         );
+        setPendingUpdates(restoredPending);
 
         const hasValidPackages =
           response.packages &&
           response.packages.some((pkg: CartPackage) => pkg.status !== "Disabled");
         const hasAdditionalItems =
-          filteredAdditionalItems.length > 0 &&
-          filteredAdditionalItems.some(
+          mergedAdditionalItems.length > 0 &&
+          mergedAdditionalItems.some(
             (group: AdditionalItems) => group.Items && group.Items.length > 0,
           );
         const cartHasOnlyInvalidItems = !hasValidPackages && !hasAdditionalItems;
 
         const freshSummary = computeSummaryFrom(
           response.packages,
-          filteredAdditionalItems,
+          mergedAdditionalItems,
           initialUnitSelection,
         );
 
@@ -613,7 +661,22 @@ const Page: React.FC = () => {
     };
 
     if (token) fetchCartData();
+    else setLoading(false); // no session: don't leave the loader up forever
   }, [token, dispatch]);
+
+  // Mirror unsaved quantity edits to sessionStorage so a browser refresh keeps them
+  // (nothing is sent to the server until checkout, so there are no per-click API calls).
+  useEffect(() => {
+    if (loading) return; // don't overwrite the stored edits before they are restored
+    writeStoredPending(
+      pendingStorageKey,
+      pendingUpdates.map((u) => ({
+        productId: u.productId,
+        newQuantity: u.newQuantity,
+        unit: unitSelection[u.productId] ?? u.unit,
+      })),
+    );
+  }, [pendingUpdates, unitSelection, loading, pendingStorageKey]);
 
   // // Silent refresh: no spinner, keeps pending quantity edits and unit choices
   // const refreshCartRealtime = async () => {
@@ -1764,10 +1827,20 @@ const renderPackageCard = (pkg: CartPackage) => {
   );
 };
 
+  // Wait for the fresh cart from the server so stale (pre-refresh) data is never shown
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] px-2 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
+        <CartStepper activeStep={1} className="!mt-0" />
+        <Loader isVisible={true} />
+      </div>
+    );
+  }
+
   if (error) {
     return (
-      <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <CartStepper activeStep={1} />
+      <div className="px-2 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
+        <CartStepper activeStep={1} className="!mt-0" />
         <div className="text-red-500 text-center py-10">{error}</div>
       </div>
     );
@@ -1942,8 +2015,8 @@ const renderPackageCard = (pkg: CartPackage) => {
       )}
 
       {/* ───────── PAGE ───────── */}
-      <div className="px-3 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <CartStepper activeStep={1} />
+      <div className="px-3 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
+        <CartStepper activeStep={1} className="!mt-0" />
 
         {/* catalog notice (from the realtime refresh) */}
         {catalogNotice && (

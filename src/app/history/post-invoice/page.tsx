@@ -237,7 +237,8 @@ function InvoiceView({
                           Item Description
                         </th>
                         <th className="p-2 text-left sm:p-3">QTY (Kg)</th>
-                        <th className="p-2 text-left sm:p-3">Amount (Rs.)</th>
+                        {/* Amount column hidden for package items
+                        <th className="p-2 text-left sm:p-3">Amount (Rs.)</th> */}
                       </tr>
                     </thead>
                     <tbody>
@@ -254,13 +255,13 @@ function InvoiceView({
                             <td className="p-2 sm:p-3">
                               {Number(d.qty) || 0}&nbsp;Kg
                             </td>
-                            <td className="p-2 sm:p-3">{rs(d.price || 0)}</td>
+                            {/* <td className="p-2 sm:p-3">{rs(d.price || 0)}</td> */}
                           </tr>
                         ))
                       ) : (
                         <tr>
                           <td
-                            colSpan={5}
+                            colSpan={4}
                             className="p-3 text-center text-gray-600"
                           >
                             No package details available.
