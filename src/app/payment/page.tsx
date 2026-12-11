@@ -1279,7 +1279,7 @@ const handleSubmitOrder = async (event: MouseEvent<HTMLButtonElement>) => {
                             type="button"
                             disabled={isCouponApplied || couponValidationLoading}
                             onClick={() => handleApplyCoupon(p.code)}
-                            className={`flex min-w-[150px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left ${applied
+                            className={`flex min-w-[150px] items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left ${applied
                               ? "border-[#BDEFDC] bg-[#E4FBF3]"
                               : isCouponApplied
                                 ? "border-[#E6E3F5] bg-white opacity-60"
@@ -1291,7 +1291,7 @@ const handleSubmitOrder = async (event: MouseEvent<HTMLButtonElement>) => {
                               <span className="block text-[10px] text-[#6B7280]">{p.label}</span>
                             </span>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${applied ? "bg-[#BDEFDC] text-[#12806A]" : "bg-[#FFF1EC] text-[#FF6338]"
+                              className={`shrink-0 self-start rounded-full px-2 py-0.5 text-[10px] font-semibold ${applied ? "bg-[#BDEFDC] text-[#12806A]" : "bg-[#FFF1EC] text-[#FF6338]"
                                 }`}
                             >
                               {applied ? "✓ Applied" : "+ Apply"}
