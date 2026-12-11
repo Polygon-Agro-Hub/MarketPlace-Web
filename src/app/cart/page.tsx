@@ -21,7 +21,7 @@ import {
   bulkRemoveCartProducts,
 
 } from "@/services/cart-service";
-import { addPackageQty, decrementPackageQty } from "@/services/product-service";
+import { addPackageQty, decrementPackageQty, validateCartItems } from "@/services/product-service";
 import { useSelector, useStore } from "react-redux";
 import { RootState } from "@/store";
 import { useDispatch } from "react-redux";
@@ -297,8 +297,8 @@ const readStoredPending = (key: string): StoredPending[] => {
     const parsed = JSON.parse(window.sessionStorage.getItem(key) || "[]");
     return Array.isArray(parsed)
       ? parsed.filter(
-          (u) => Number.isFinite(u?.productId) && Number.isFinite(u?.newQuantity),
-        )
+        (u) => Number.isFinite(u?.productId) && Number.isFinite(u?.newQuantity),
+      )
       : [];
   } catch {
     return [];
@@ -919,6 +919,44 @@ const Page: React.FC = () => {
     });
   };
 
+
+  // Checks the cart on the server before the delivery modal is shown.
+  // If anything is disabled, the modal stays closed and the cart is refreshed
+  // so the invalid package / product cards appear.
+  // Server-side check right before the delivery modal. Returns true if the modal was opened.
+  const openDeliveryModalIfValid = async (): Promise<boolean> => {
+    if (!token) return false;
+
+    try {
+      const result = await validateCartItems(token);
+
+      if (result.hasUnavailableItems) {
+        setCatalogNotice(
+          "Some items in your cart are no longer available. Please remove them to continue.",
+        );
+
+        // Refresh so disabled items show as unavailable, keeping unsaved quantity edits
+        try {
+          const response = await getUserCart(token);
+          applyCartRefresh(response, pendingUpdates);
+        } catch (refreshErr) {
+          console.error("Cart refresh after availability check failed:", refreshErr);
+        }
+        return false; // do NOT open the modal
+      }
+
+      setCatalogNotice(null);
+      setShowDeliveryModal(true);   // <-- the line that was replaced by mistake
+      return true;
+    } catch (err: any) {
+      console.error("Cart availability check failed:", err);
+      setCatalogNotice(
+        err?.message || "Could not verify your cart. Please try again.",
+      );
+      return false;
+    }
+  };
+
   const handleProductQuantityChange = (productId: number, delta: number) => {
     let currentItem: CartItem | null = null;
 
@@ -1404,7 +1442,7 @@ const Page: React.FC = () => {
         console.error("Error fetching cart info:", cartError);
       }
 
-      setShowDeliveryModal(true);
+      await openDeliveryModalIfValid();
     } catch (error) {
       console.error("Error during checkout:", error);
       alert("Something went wrong. Please try again.");
@@ -1656,7 +1694,7 @@ const Page: React.FC = () => {
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-semibold text-[#1B1D21]">{item.name}</p>
             <p className="text-[12px] md:text-[13px]">
-             <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(item.normalPrice - item.discount)}</span>{" "}
+              <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(item.normalPrice - item.discount)}</span>{" "}
               <span className="text-[#8A91A0]">/ per kg</span>
             </p>
           </div>
@@ -1769,110 +1807,110 @@ const Page: React.FC = () => {
     );
   };
 
-const renderPackageCard = (pkg: CartPackage) => {
-  if (pkg.status === "Disabled") return renderUnavailablePackage(pkg);
+  const renderPackageCard = (pkg: CartPackage) => {
+    if (pkg.status === "Disabled") return renderUnavailablePackage(pkg);
 
   const packageKey = getPkgKey(pkg);
   const isRemoving = removingItems.has(`package-${packageKey}`);
 
-  return (
-    <div
-      key={packageKey}
-      className={`rounded-2xl border border-[#E6E3F5] bg-white p-3 shadow-[0_2px_10px_rgba(30,20,70,0.05)] md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
-        }`}
-    >
-      {/* name | qty stepper | price | trash */}
-      <div className="flex items-center gap-2 md:gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold text-[#1B1D21] md:text-[18px]">
-            {pkg.packageName}
-          </p>
-          <p className="truncate text-[9px] md:text-[13px]">
-            <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(pkg.price)}</span>{" "}
-            <span className="text-[#8A91A0]">/ per package</span>
-          </p>
-        </div>
+    return (
+      <div
+        key={packageKey}
+        className={`rounded-2xl border border-[#E6E3F5] bg-white p-3 shadow-[0_2px_10px_rgba(30,20,70,0.05)] md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
+          }`}
+      >
+        {/* name | qty stepper | price | trash */}
+        <div className="flex items-center gap-2 md:gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-semibold text-[#1B1D21] md:text-[18px]">
+              {pkg.packageName}
+            </p>
+            <p className="truncate text-[9px] md:text-[13px]">
+              <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(pkg.price)}</span>{" "}
+              <span className="text-[#8A91A0]">/ per package</span>
+            </p>
+          </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#F1F2F4] p-1 md:gap-3">
-          <button
-            type="button"
-            onClick={() => handleDecreasePackage(pkg)}
-            disabled={pkg.quantity <= 1 || checkoutLoading || isRemoving}
-            aria-label="Decrease package quantity"
-            className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || checkoutLoading
-              ? "cursor-not-allowed bg-[#D5D8DE]"
-              : "cursor-pointer bg-[#1B1D21]"
-              }`}
-          >
-            <Minus size={12} />
-          </button>
-
-          <span className="min-w-[16px] text-center text-[12px] font-semibold text-[#1B1D21] md:min-w-[24px] md:text-sm">
-            {pkg.quantity}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => handleIncreasePackage(pkg)}
-            disabled={checkoutLoading || isRemoving}
-            aria-label="Increase package quantity"
-            className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${checkoutLoading
-              ? "cursor-not-allowed bg-[#D5D8DE]"
-              : "cursor-pointer bg-[#1B1D21]"
-              }`}
-          >
-            <Plus size={12} />
-          </button>
-        </div>
-
-        <div className="shrink-0 text-right">
-          <p className="text-[9px] text-[#8A91A0] md:text-[11px]">
-            Rs. {formatPrice(pkg.price)} x {pkg.quantity}
-          </p>
-          <p className="text-[12px] font-bold text-[#1B1D21] md:text-[18px]">
-            Rs. {formatPrice(pkg.price * pkg.quantity)}
-          </p>
-        </div>
-
-        <TrashBtn
-          onClick={() => handleRemovePackage(packageKey)}
-          disabled={isRemoving}
-          title={isRemoving ? "Removing..." : "Remove package"}
-        />
-      </div>
-
-      {pkg.seasonalNotice && (
-        <div className="mt-3 md:mt-4">
-          <SeasonalNoticeBox notice={pkg.seasonalNotice} compact={isMobile} />
-        </div>
-      )}
-
-      <div className="mt-3 border-t border-[#F0EEF7] pt-3 md:mt-4 md:pt-4">
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[#6B7280] md:mb-3 md:text-[12px] md:font-medium md:normal-case md:tracking-normal">
-          Package Content
-        </p>
-        <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-3">
-          {pkg.items.map((it, idx) => (
-            <div
-              key={idx}
-              className="flex items-center justify-between gap-1.5 rounded-lg border border-[#E6E3F5] bg-white px-2 py-1.5 md:rounded-xl md:px-4 md:py-2.5"
+          <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#F1F2F4] p-1 md:gap-3">
+            <button
+              type="button"
+              onClick={() => handleDecreasePackage(pkg)}
+              disabled={pkg.quantity <= 1 || checkoutLoading || isRemoving}
+              aria-label="Decrease package quantity"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || checkoutLoading
+                ? "cursor-not-allowed bg-[#D5D8DE]"
+                : "cursor-pointer bg-[#1B1D21]"
+                }`}
             >
-              <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
-                <span className="truncate text-[11px] font-medium text-[#1B1D21] md:text-[13px]">
-                  {it.name}
+              <Minus size={12} />
+            </button>
+
+            <span className="min-w-[16px] text-center text-[12px] font-semibold text-[#1B1D21] md:min-w-[24px] md:text-sm">
+              {pkg.quantity}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => handleIncreasePackage(pkg)}
+              disabled={checkoutLoading || isRemoving}
+              aria-label="Increase package quantity"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${checkoutLoading
+                ? "cursor-not-allowed bg-[#D5D8DE]"
+                : "cursor-pointer bg-[#1B1D21]"
+                }`}
+            >
+              <Plus size={12} />
+            </button>
+          </div>
+
+          <div className="shrink-0 text-right">
+            <p className="text-[9px] text-[#8A91A0] md:text-[11px]">
+              Rs. {formatPrice(pkg.price)} x {pkg.quantity}
+            </p>
+            <p className="text-[12px] font-bold text-[#1B1D21] md:text-[18px]">
+              Rs. {formatPrice(pkg.price * pkg.quantity)}
+            </p>
+          </div>
+
+          <TrashBtn
+            onClick={() => handleRemovePackage(packageKey)}
+            disabled={isRemoving}
+            title={isRemoving ? "Removing..." : "Remove package"}
+          />
+        </div>
+
+        {pkg.seasonalNotice && (
+          <div className="mt-3 md:mt-4">
+            <SeasonalNoticeBox notice={pkg.seasonalNotice} compact={isMobile} />
+          </div>
+        )}
+
+        <div className="mt-3 border-t border-[#F0EEF7] pt-3 md:mt-4 md:pt-4">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[#6B7280] md:mb-3 md:text-[12px] md:font-medium md:normal-case md:tracking-normal">
+            Package Content
+          </p>
+          <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-3">
+            {pkg.items.map((it, idx) => (
+              <div
+                key={idx}
+                className="flex items-center justify-between gap-1.5 rounded-lg border border-[#E6E3F5] bg-white px-2 py-1.5 md:rounded-xl md:px-4 md:py-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
+                  <span className="truncate text-[11px] font-medium text-[#1B1D21] md:text-[13px]">
+                    {it.name}
+                  </span>
+                  <PackageItemInfo item={it} isMobile={isMobile} />
+                </div>
+                <span className="shrink-0 text-[11px] font-bold text-[#1B1D21] md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-full md:bg-[#F4F2FA] md:text-[12px]">
+                  {pad2(it.quantity)}
                 </span>
-                <PackageItemInfo item={it} isMobile={isMobile} />
               </div>
-              <span className="shrink-0 text-[11px] font-bold text-[#1B1D21] md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-full md:bg-[#F4F2FA] md:text-[12px]">
-                {pad2(it.quantity)}
-              </span>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
   // Wait for the fresh cart from the server so stale (pre-refresh) data is never shown
   if (loading) {
@@ -1963,6 +2001,27 @@ const renderPackageCard = (pkg: CartPackage) => {
         title="Successfully Deleted!"
         description={successDescription}
       />
+
+        {checkoutLoading && (
+      <div
+        className="fixed inset-0 z-[10000] flex cursor-wait items-center justify-center bg-black/40"
+        role="alert"
+        aria-busy="true"
+        aria-live="assertive"
+      >
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-8 py-6 shadow-xl">
+          <svg className="h-10 w-10 animate-spin text-[#FF6338]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            />
+          </svg>
+          <p className="text-sm font-medium text-[#1B1D21]">Processing your cart...</p>
+        </div>
+      </div>
+    )}
 
       {/* ───────── Confirm modal (unchanged) ───────── */}
       {showConfirmModal && (
