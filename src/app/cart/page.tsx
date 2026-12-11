@@ -324,6 +324,9 @@ const Page: React.FC = () => {
   const token = useSelector((state: RootState) => state.auth.token) as
     | string
     | null;
+  const rehydrated = useSelector(
+    (state: any) => state._persist?.rehydrated === true,
+  ) as boolean;
   const cartData = useSelector((state: RootState) => state.cartItems);
   const calculatedSummary = useSelector(selectCartSummary);
 
@@ -660,9 +663,10 @@ const Page: React.FC = () => {
       }
     };
 
+    if (!rehydrated) return;
     if (token) fetchCartData();
-    else setLoading(false); // no session: don't leave the loader up forever
-  }, [token, dispatch]);
+    else setLoading(false);
+  }, [token, dispatch, rehydrated]);
 
   // Mirror unsaved quantity edits to sessionStorage so a browser refresh keeps them
   // (nothing is sent to the server until checkout, so there are no per-click API calls).
