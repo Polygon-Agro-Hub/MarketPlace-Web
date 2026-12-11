@@ -22,7 +22,7 @@ import {
 
 } from "@/services/cart-service";
 import { addPackageQty, decrementPackageQty } from "@/services/product-service";
-import { useSelector } from "react-redux";
+import { useSelector, useStore } from "react-redux";
 import { RootState } from "@/store";
 import { useDispatch } from "react-redux";
 import {
@@ -30,6 +30,7 @@ import {
   updateProductQuantity,
   removeProduct,
   removePackage,
+  adjustPackageQuantity,
   selectCartSummary,
 } from "@/store/slices/cartItemsSlice";
 import { useRouter } from "next/navigation";
@@ -365,7 +366,17 @@ const Page: React.FC = () => {
     (state: RootState) => state.auth.user?.buyerType,
   );
 
-  const [updatingPkgId, setUpdatingPkgId] = useState<number | null>(null);
+  const store = useStore<RootState>();
+
+  const pkgQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const pkgPendingRef = useRef(0);
+  const pkgErrorRef = useRef<string | null>(null);
+  const pkgFailuresRef = useRef(0);
+
+  const pendingUpdatesRef = useRef(pendingUpdates);
+  const unitSelectionRef = useRef(unitSelection);
+  pendingUpdatesRef.current = pendingUpdates;
+  unitSelectionRef.current = unitSelection;
 
   const getPkgKey = (p: any) => p.packageId ?? p.id;
 
@@ -1013,6 +1024,7 @@ const Page: React.FC = () => {
 
     try {
       setRemovingItems((prev) => new Set(prev).add(itemKey));
+      await pkgQueueRef.current;
       await removeCartProduct(productId, token);
       dispatch(removeProduct(productId));
 
@@ -1045,8 +1057,9 @@ const Page: React.FC = () => {
   };
 
   const removeAllPackageRows = async (packageKey: number) => {
+    await pkgQueueRef.current; // let queued package changes finish first
     const rowCount =
-      (cartData.packages || []).filter((p) => getPkgKey(p) === packageKey).length || 1;
+      (store.getState().cartItems.packages || []).filter((p) => getPkgKey(p) === packageKey).length || 1;
 
     await removeCartPackage(packageKey, token); // first call must succeed
 
@@ -1095,43 +1108,69 @@ const Page: React.FC = () => {
     }
   };
 
-  const reloadAfterPackageQtyChange = async () => {
-    const updatedCartData = await getUserCart(token);
-    const merged = applyCartRefresh(updatedCartData, pendingUpdates);
-    await syncCartInfoSummary(
-      updatedCartData.packages,
-      merged,
-      unitSelection,
-      updatedCartData.cart?.creditBalance ?? authCart.creditBalance,
+  const syncHeaderFromStore = () => {
+    const { packages, additionalItems } = store.getState().cartItems;
+    const { finalTotal, totalItems } = computeSummaryFrom(
+      packages,
+      additionalItems,
+      unitSelectionRef.current,
+    );
+    dispatch(
+      updateCartInfo({
+        price: parseFloat(finalTotal.toFixed(2)),
+        count: totalItems,
+      }),
     );
   };
 
-  const handleIncreasePackage = async (pkg: CartPackage) => {
-    if (!token || updatingPkgId !== null) return;
+  const syncAfterPackageQueue = async () => {
     try {
-      setUpdatingPkgId(getPkgKey(pkg));
-      await addPackageQty(getPkgKey(pkg), token, 1);
-      await reloadAfterPackageQtyChange();
-    } catch (error: any) {
-      console.error("Error increasing package quantity:", error);
-      alert(error.message || "Failed to update quantity. Please try again.");
-    } finally {
-      setUpdatingPkgId(null);
+      const response = await getUserCart(token);
+      if (pkgPendingRef.current > 0) return;
+      applyCartRefresh(response, pendingUpdatesRef.current);
+      syncHeaderFromStore();
+    } catch (error) {
+      console.error("Error syncing cart:", error);
     }
   };
 
-  const handleDecreasePackage = async (pkg: CartPackage) => {
-    if (!token || updatingPkgId !== null || pkg.quantity <= 1) return;
-    try {
-      setUpdatingPkgId(getPkgKey(pkg));
-      await decrementPackageQty(getPkgKey(pkg), token);
-      await reloadAfterPackageQtyChange();
-    } catch (error: any) {
-      console.error("Error decreasing package quantity:", error);
-      alert(error.message || "Failed to update quantity. Please try again.");
-    } finally {
-      setUpdatingPkgId(null);
-    }
+  const changePackageQty = (pkg: CartPackage, delta: 1 | -1) => {
+    if (!token || checkoutLoading) return;
+    const packageKey = getPkgKey(pkg);
+
+    dispatch(adjustPackageQuantity({ packageKey, delta }));
+    syncHeaderFromStore();
+    pkgPendingRef.current += 1;
+
+    pkgQueueRef.current = pkgQueueRef.current.then(async () => {
+      try {
+        if (delta > 0) await addPackageQty(packageKey, token, 1);
+        else await decrementPackageQty(packageKey, token);
+      } catch (error: any) {
+        console.error("Error updating package quantity:", error);
+        pkgFailuresRef.current += 1;
+        pkgErrorRef.current =
+          error.message || "Failed to update quantity. Please try again.";
+        // Undo the instant update
+        dispatch(adjustPackageQuantity({ packageKey, delta: delta > 0 ? -1 : 1 }));
+        syncHeaderFromStore();
+      }
+      pkgPendingRef.current -= 1;
+      if (pkgPendingRef.current > 0) return;
+
+      await syncAfterPackageQueue();
+      if (pkgErrorRef.current) {
+        const message = pkgErrorRef.current;
+        pkgErrorRef.current = null;
+        alert(message);
+      }
+    });
+  };
+
+  const handleIncreasePackage = (pkg: CartPackage) => changePackageQty(pkg, 1);
+
+  const handleDecreasePackage = (pkg: CartPackage) => {
+    if (pkg.quantity > 1) changePackageQty(pkg, -1);
   };
 
   const getAllProductIds = (): number[] => {
@@ -1202,6 +1241,7 @@ const Page: React.FC = () => {
         throw new Error("No valid product IDs to delete");
       }
 
+      await pkgQueueRef.current; // let queued package changes finish first
       await bulkRemoveCartProducts(validProductIds, token);
       validProductIds.forEach((productId) => dispatch(removeProduct(productId)));
 
@@ -1303,6 +1343,10 @@ const Page: React.FC = () => {
 
     try {
       setCheckoutLoading(true);
+
+      const failuresBefore = pkgFailuresRef.current;
+      await pkgQueueRef.current;
+      if (pkgFailuresRef.current !== failuresBefore) return;
 
       for (const update of pendingUpdates) {
         const unit = unitSelection[update.productId];
@@ -1730,7 +1774,6 @@ const renderPackageCard = (pkg: CartPackage) => {
 
   const packageKey = getPkgKey(pkg);
   const isRemoving = removingItems.has(`package-${packageKey}`);
-  const isUpdating = updatingPkgId === packageKey;
 
   return (
     <div
@@ -1754,9 +1797,9 @@ const renderPackageCard = (pkg: CartPackage) => {
           <button
             type="button"
             onClick={() => handleDecreasePackage(pkg)}
-            disabled={pkg.quantity <= 1 || updatingPkgId !== null || isRemoving}
+            disabled={pkg.quantity <= 1 || checkoutLoading || isRemoving}
             aria-label="Decrease package quantity"
-            className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || isUpdating
+            className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || checkoutLoading
               ? "cursor-not-allowed bg-[#D5D8DE]"
               : "cursor-pointer bg-[#1B1D21]"
               }`}
@@ -1771,9 +1814,9 @@ const renderPackageCard = (pkg: CartPackage) => {
           <button
             type="button"
             onClick={() => handleIncreasePackage(pkg)}
-            disabled={updatingPkgId !== null || isRemoving}
+            disabled={checkoutLoading || isRemoving}
             aria-label="Increase package quantity"
-            className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${isUpdating
+            className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${checkoutLoading
               ? "cursor-not-allowed bg-[#D5D8DE]"
               : "cursor-pointer bg-[#1B1D21]"
               }`}
