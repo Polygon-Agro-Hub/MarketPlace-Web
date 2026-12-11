@@ -266,7 +266,7 @@ const RadioPill: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className={`flex h-11 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border text-[12px] font-medium transition-colors sm:text-[13px] ${alignLeft ? "justify-start px-5" : "justify-center px-3 sm:px-4"
+    className={`flex h-11 w-max shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border text-[12px] font-medium transition-colors sm:w-full sm:text-[13px] ${alignLeft ? "justify-start px-5" : "justify-center px-3 sm:px-4"
       } ${selected
         ? `border-[#FF6338] bg-[#FFF8F5] ${accentText ? "text-[#FF6338]" : "text-[#1B1D21]"}`
         : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
@@ -2587,7 +2587,7 @@ const Page: React.FC = () => {
               {/* ───────── CARD C : Schedule ───────── */}
               <SectionCard number={scheduleStepNo} title={isPickup ? "Schedule Pickup" : "Schedule Delivery"}>
                 <label className={labelCls}>Order Type / Frequency *</label>
-                <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="mb-4 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:pb-0">
                   {["One Time", "Once a week", "Twice a week"].map((option) => (
                     <RadioPill
                       key={option}
