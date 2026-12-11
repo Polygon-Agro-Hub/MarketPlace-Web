@@ -39,6 +39,8 @@ const MainLoginComponent: React.FC<MainLoginComponentProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<AuthTab>(defaultTab);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  // True while the OTP screen (rendered in its own portal) is showing
+  const [otpActive, setOtpActive] = useState(false);
   const [signupStep, setSignupStep] = useState<SignupStep>("city");
   const [confirmedCity, setConfirmedCity] = useState<CityResult | null>(null);
   const modalScrollRef = useRef<HTMLDivElement>(null);
@@ -121,6 +123,7 @@ const MainLoginComponent: React.FC<MainLoginComponentProps> = ({
     // Mobile: full screen. Desktop (md+): centered modal with dark backdrop.
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 md:px-6 md:py-4"
+      style={otpActive ? { display: "none" } : undefined}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -301,6 +304,7 @@ const MainLoginComponent: React.FC<MainLoginComponentProps> = ({
                       <NewSignUp
                         selectedCity={confirmedCity}
                         onSignupComplete={handleSignupComplete}
+                        onOtpActiveChange={setOtpActive}
                       />
                     </div>
                   </div>
