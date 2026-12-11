@@ -100,7 +100,7 @@ const SavedCardSelection: React.FC<Props> = ({
               tabIndex={0}
               onClick={() => onChange("saved")}
               onKeyDown={selectOnKey("saved")}
-              className={`cursor-pointer rounded-xl border-2 p-4 transition-colors sm:p-5 ${value === "saved" ? "border-[#FF6338] bg-orange-50" : "border-gray-200 bg-white"
+              className={`cursor-pointer rounded-xl border-2 p-4 transition-colors sm:p-5 ${value === "saved" ? "border-[#FF6338] bg-[#FFFDFB]" : "border-gray-200 bg-white"
                 }`}
             >
               <div className="flex items-center justify-between gap-3">
@@ -192,7 +192,7 @@ const SavedCardSelection: React.FC<Props> = ({
             className={`cursor-pointer transition-colors ${!card
                 ? "rounded-2xl border-2 border-[#FF6338] bg-white p-5 sm:px-6 sm:py-6"
                 : `rounded-xl border-2 p-4 sm:p-5 ${value === "new"
-                  ? "bg-orange-50 border-[#FF6338]"
+                  ? "bg-[#FFFDFB] border-[#FF6338]"
                   : "border-gray-200 bg-white"
                 }`
               }`}

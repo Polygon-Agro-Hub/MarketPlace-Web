@@ -468,7 +468,7 @@ export default function TermsAndConditions() {
                 className="text-[#10B981]"
                 style={{ width: 14 }}
               />
-              011 431 3433
+              +94 71 2 795 795
             </a>
           </div>
 

@@ -995,7 +995,7 @@ const ItemCard = ({
               <button
                 type="button"
                 onClick={() => router.push("/cart")}
-                className="font-semibold text-[#ff8c00] hover:text-[#ffad33]"
+                className="font-semibold text-[#ff8c00] hover:text-[#ffad33] cursor-pointer"
               >
                 View Cart
               </button>

@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useSelector } from "react-redux";
 import LeftSidebar from "@/components/profile/LeftSidebar";
 import PersonalDetailsForm from "@/components/profile/PersonalDetailsForm";
 import BillingDetailsForm from "@/components/profile/BillingDetailsForm";
@@ -16,6 +17,10 @@ import Wallet from "@/components/profile/wallet/Wallet";
 const LINKABLE_TABS = ["orderHistory", "polygonWallet"];
 
 export default function AccountPage() {
+  const buyerType = useSelector(
+    (state: { auth: { user: { buyerType?: string } | null } }) =>
+      state.auth.user?.buyerType,
+  );
   const [selectedMenu, setSelectedMenu] = useState("personalDetails");
   const [isRightContentVisible, setIsRightContentVisible] = useState(true);
 
@@ -83,7 +88,7 @@ export default function AccountPage() {
                 <ViewMyList setSelectedMenu={setSelectedMenu} />
               )}
               {selectedMenu === "AddMoreItems" && <AddMoreItems />}
-              {selectedMenu === "deleteAccount" && (
+              {selectedMenu === "deleteAccount" && buyerType !== "Wholesale" && (
                 <DeleteAccount
                   onBack={() => setSelectedMenu("personalDetails")}
                   onClearNegativeBalance={() => setSelectedMenu("polygonWallet")}

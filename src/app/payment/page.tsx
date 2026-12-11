@@ -587,7 +587,7 @@ const Page: React.FC = () => {
           console.error("Error fetching cart info:", cartError);
         }
 
-        markOrderSuccess();             // set the mark right before navigating
+        markOrderSuccess("payment");
         router.replace(SUCCESS_ROUTE);
         return;
       }
@@ -610,144 +610,144 @@ const Page: React.FC = () => {
     );
   };
 
-const handleSubmitOrder = async (event: MouseEvent<HTMLButtonElement>) => {
-  event.preventDefault();
-  setIsSubmitting(true);
+  const handleSubmitOrder = async (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    setIsSubmitting(true);
 
-  try {
-    if (!token) {
-      throw new Error("Authentication required. Please log in again.");
-    }
+    try {
+      if (!token) {
+        throw new Error("Authentication required. Please log in again.");
+      }
 
-    const cartValidation = validateCartData();
-    if (!cartValidation.isValid) {
-      throw new Error(cartValidation.error);
-    }
+      const cartValidation = validateCartData();
+      if (!cartValidation.isValid) {
+        throw new Error(cartValidation.error);
+      }
 
-    const payload = prepareOrderPayload();
-    const validation = validateOrderData(payload);
-    if (!validation.isValid) {
-      console.error("Validation errors:", validation.errors);
-      setModalTitle("");
-      setModalMessage(formatValidationErrors(validation.errors));
+      const payload = prepareOrderPayload();
+      const validation = validateOrderData(payload);
+      if (!validation.isValid) {
+        console.error("Validation errors:", validation.errors);
+        setModalTitle("");
+        setModalMessage(formatValidationErrors(validation.errors));
+        setIsError(true);
+        setIsModalOpen(true);
+        return;
+      }
+
+      if (shouldUseGateway) {
+        // First click: show the saved card / another card choice
+        if (!showCardChoice) {
+          setShowCardChoice(true);
+          return;
+        }
+
+        // Saved card: charge it (payWithSavedCard redirects to the success page)
+        if (cardChoice === "saved") {
+          await payWithSavedCard(payload);
+          return;
+        }
+
+        // Another card: hosted checkout
+        const adapter = PaymentGatewayFactory.getAdapter("payments_lk");
+        const session = await adapter.initiatePayment({
+          orderPayload: payload,
+          token,
+        });
+
+        if (session?.checkoutUrl) {
+          window.location.replace(session.checkoutUrl);
+          return;
+        }
+        throw new Error("Could not obtain checkout URL from payment gateway.");
+      }
+
+      // Cash, 100% credit, or pay-later: place the order directly.
+      // Read SMS inputs BEFORE placing the order (the cart is cleared afterwards)
+      const hasPackages = (cartItems.packages?.length ?? 0) > 0;
+      const isReviewPackage = hasPackages && !isFinalizeImdt;
+
+      let earliestDate: string | null = null;
+      let smsPhone: { code: string; number: string } | null = null;
+      try {
+        const info = await getCheckoutScheduleInfo(token);
+        earliestDate = info?.data?.earliestDate ?? null;
+        if (info?.data?.phoneNumber) {
+          smsPhone = {
+            code: info.data.phoneCode || "+94",
+            number: info.data.phoneNumber,
+          };
+        }
+      } catch (e) {
+        console.error("Could not read schedule info for SMS:", e);
+      }
+
+      const result = await submitOrderToBackend(payload, token);
+
+      if (!result.status || !result.processOrderId) {
+        throw new Error("Invalid response from server");
+      }
+
+      setOrderSubmitted(true); // stops the session timer
+      localStorage.removeItem("deliveryCharge");
+      sessionStorage.removeItem(PAYMENT_SESSION_KEY);
+
+      notifyOrderPlaced(result, earliestDate, isReviewPackage, smsPhone);
+
+      // Refresh the cart without delaying the redirect too long
+      try {
+        const cartInfo = await Promise.race([
+          getCartInfo(token),
+          new Promise<null>((r) => setTimeout(() => r(null), 3000)),
+        ]);
+        if (cartInfo) dispatch(updateCartInfo(cartInfo));
+      } catch (cartError) {
+        console.error("Error fetching cart info:", cartError);
+      }
+
+      markOrderSuccess("order");
+      router.replace(SUCCESS_ROUTE);
+    } catch (error: any) {
+      console.error("Error submitting order:", error);
+      setAwaitingPayment(false);
+
+      if (error.code === "ITEMS_UNAVAILABLE") {
+        setShowUnavailableModal(true);
+        return;
+      }
+
+      // Saved card can't be used: switch to "Pay with Another Card"
+      if (
+        ["NO_SAVED_CARD", "CARD_EXPIRED", "CARD_NOT_USABLE", "CARD_DECLINED"].includes(error.code)
+      ) {
+        setCardChoice("new");
+      }
+
+      const rawMsg: string = error.message || "Order submission failed. Please try again.";
+      const cleanMsg = rawMsg.replace(/^Order submission failed:\s*/i, "");
+
+      const isCouponError =
+        String(error.code || "").toUpperCase().includes("COUPON") ||
+        /coupon/i.test(cleanMsg);
+
+      if (isCouponError) {
+        setModalTitle("Coupon Unavailable");
+        setModalMessage(cleanMsg);
+        setIsCouponApplied(false);
+        setCouponDiscount(0);
+        setCouponType("");
+        setCouponCode("");
+      } else {
+        setModalTitle("");
+        setModalMessage(rawMsg);
+      }
+
       setIsError(true);
       setIsModalOpen(true);
-      return;
+    } finally {
+      setIsSubmitting(false);
     }
-
-    if (shouldUseGateway) {
-      // First click: show the saved card / another card choice
-      if (!showCardChoice) {
-        setShowCardChoice(true);
-        return;
-      }
-
-      // Saved card: charge it (payWithSavedCard redirects to the success page)
-      if (cardChoice === "saved") {
-        await payWithSavedCard(payload);
-        return;
-      }
-
-      // Another card: hosted checkout
-      const adapter = PaymentGatewayFactory.getAdapter("payments_lk");
-      const session = await adapter.initiatePayment({
-        orderPayload: payload,
-        token,
-      });
-
-      if (session?.checkoutUrl) {
-        window.location.replace(session.checkoutUrl);
-        return;
-      }
-      throw new Error("Could not obtain checkout URL from payment gateway.");
-    }
-
-    // Cash, 100% credit, or pay-later: place the order directly.
-    // Read SMS inputs BEFORE placing the order (the cart is cleared afterwards)
-    const hasPackages = (cartItems.packages?.length ?? 0) > 0;
-    const isReviewPackage = hasPackages && !isFinalizeImdt;
-
-    let earliestDate: string | null = null;
-    let smsPhone: { code: string; number: string } | null = null;
-    try {
-      const info = await getCheckoutScheduleInfo(token);
-      earliestDate = info?.data?.earliestDate ?? null;
-      if (info?.data?.phoneNumber) {
-        smsPhone = {
-          code: info.data.phoneCode || "+94",
-          number: info.data.phoneNumber,
-        };
-      }
-    } catch (e) {
-      console.error("Could not read schedule info for SMS:", e);
-    }
-
-    const result = await submitOrderToBackend(payload, token);
-
-    if (!result.status || !result.processOrderId) {
-      throw new Error("Invalid response from server");
-    }
-
-    setOrderSubmitted(true); // stops the session timer
-    localStorage.removeItem("deliveryCharge");
-    sessionStorage.removeItem(PAYMENT_SESSION_KEY);
-
-    notifyOrderPlaced(result, earliestDate, isReviewPackage, smsPhone);
-
-    // Refresh the cart without delaying the redirect too long
-    try {
-      const cartInfo = await Promise.race([
-        getCartInfo(token),
-        new Promise<null>((r) => setTimeout(() => r(null), 3000)),
-      ]);
-      if (cartInfo) dispatch(updateCartInfo(cartInfo));
-    } catch (cartError) {
-      console.error("Error fetching cart info:", cartError);
-    }
-
-    markOrderSuccess();
-    router.replace(SUCCESS_ROUTE);
-  } catch (error: any) {
-    console.error("Error submitting order:", error);
-    setAwaitingPayment(false);
-
-    if (error.code === "ITEMS_UNAVAILABLE") {
-      setShowUnavailableModal(true);
-      return;
-    }
-
-    // Saved card can't be used: switch to "Pay with Another Card"
-    if (
-      ["NO_SAVED_CARD", "CARD_EXPIRED", "CARD_NOT_USABLE", "CARD_DECLINED"].includes(error.code)
-    ) {
-      setCardChoice("new");
-    }
-
-    const rawMsg: string = error.message || "Order submission failed. Please try again.";
-    const cleanMsg = rawMsg.replace(/^Order submission failed:\s*/i, "");
-
-    const isCouponError =
-      String(error.code || "").toUpperCase().includes("COUPON") ||
-      /coupon/i.test(cleanMsg);
-
-    if (isCouponError) {
-      setModalTitle("Coupon Unavailable");
-      setModalMessage(cleanMsg);
-      setIsCouponApplied(false);
-      setCouponDiscount(0);
-      setCouponType("");
-      setCouponCode("");
-    } else {
-      setModalTitle("");
-      setModalMessage(rawMsg);
-    }
-
-    setIsError(true);
-    setIsModalOpen(true);
-  } finally {
-    setIsSubmitting(false);
-  }
-};
+  };
 
   const cancelAutoRedirect = () => {
     if (redirectTimerRef.current) {
@@ -1270,7 +1270,7 @@ const handleSubmitOrder = async (event: MouseEvent<HTMLButtonElement>) => {
                       <span className="font-semibold text-[#1B1D21]">Available Promos</span>
                       <span className="text-[#6B7280]">Select one promo per order</span>
                     </div>
-                      <PromoScroller>
+                    <PromoScroller>
                       {availablePromos.map((p) => {
                         const applied = isCouponApplied && couponCode.trim().toUpperCase() === p.code.toUpperCase();
                         return (
@@ -1279,7 +1279,7 @@ const handleSubmitOrder = async (event: MouseEvent<HTMLButtonElement>) => {
                             type="button"
                             disabled={isCouponApplied || couponValidationLoading}
                             onClick={() => handleApplyCoupon(p.code)}
-                            className={`flex min-w-[150px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left ${applied
+                            className={`flex min-w-[150px] items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left ${applied
                               ? "border-[#BDEFDC] bg-[#E4FBF3]"
                               : isCouponApplied
                                 ? "border-[#E6E3F5] bg-white opacity-60"
@@ -1291,7 +1291,7 @@ const handleSubmitOrder = async (event: MouseEvent<HTMLButtonElement>) => {
                               <span className="block text-[10px] text-[#6B7280]">{p.label}</span>
                             </span>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${applied ? "bg-[#BDEFDC] text-[#12806A]" : "bg-[#FFF1EC] text-[#FF6338]"
+                              className={`shrink-0 self-start rounded-full px-2 py-0.5 text-[10px] font-semibold ${applied ? "bg-[#BDEFDC] text-[#12806A]" : "bg-[#FFF1EC] text-[#FF6338]"
                                 }`}
                             >
                               {applied ? "✓ Applied" : "+ Apply"}
@@ -1299,7 +1299,7 @@ const handleSubmitOrder = async (event: MouseEvent<HTMLButtonElement>) => {
                           </button>
                         );
                       })}
-                      </PromoScroller>
+                    </PromoScroller>
                   </div>
                 )}
               </div>
