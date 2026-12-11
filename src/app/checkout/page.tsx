@@ -1012,14 +1012,13 @@ const Page: React.FC = () => {
       scheduleType: value,
       selectedDays: [],
       validPeriod: "",
-      timeSlot: "",
+      // timeSlot is kept: every frequency uses the same time slot options
       deliveryDate: "",
     }));
     setErrors((prev) => ({
       ...prev,
       selectedDays: "",
       validPeriod: "",
-      timeSlot: "",
       deliveryDate: "",
     }));
     setGeneratedOrders([]);
