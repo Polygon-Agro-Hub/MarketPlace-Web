@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Linkedin from "../../../public/icons/linkedin-Footer.png";
 import Facebook from "../../../public/icons/Facebook-Footer.png";
 import Instagram from "../../../public/icons/Instagram-Footer.png";
@@ -9,10 +10,22 @@ import polygonHoldingsLogo from "../../../public/images/POLYGON HOLDINGSLOGO 26.
 import playStoreQr from "../../../public/images/PolygonPlayStoreQR.png";
 import Link from "next/link";
 import { useAuth } from "@/components/hooks/useAuth";
+import MainLoginComponent from "@/components/main-login-component/MainLoginComponent";
 
 export default function Footer() {
   const [isMobile, setIsMobile] = useState(false);
   const { isAuthenticated } = useAuth();
+
+  // ─── Footer-owned login modal (Header untouched) ───
+  const [isMainLoginOpen, setIsMainLoginOpen] = useState(false);
+  const [mainLoginDefaultTab, setMainLoginDefaultTab] = useState<
+    "login" | "signup"
+  >("login");
+
+  const openMainLogin = (tab: "login" | "signup") => {
+    setMainLoginDefaultTab(tab);
+    setIsMainLoginOpen(true);
+  };
 
   useEffect(() => {
     const handleResize = () => {
@@ -26,22 +39,58 @@ export default function Footer() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // Prevent body scroll while modal is open (same behavior as Header)
+  useEffect(() => {
+    if (isMainLoginOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isMainLoginOpen]);
+
   return (
     <footer className="bg-[#191D28] text-white">
       {isMobile ? (
-        <MobileFooter showAccountSection={isAuthenticated} />
+        <MobileFooter
+          showAccountSection={isAuthenticated}
+          onSignIn={() => openMainLogin("login")}
+          onCreateAccount={() => openMainLogin("signup")}
+        />
       ) : (
-        <DesktopFooter showAccountSection={isAuthenticated} />
+        <DesktopFooter
+          showAccountSection={isAuthenticated}
+          onSignIn={() => openMainLogin("login")}
+          onCreateAccount={() => openMainLogin("signup")}
+        />
       )}
+
+      {/* Footer-owned login modal instance */}
+      <MainLoginComponent
+        isOpen={isMainLoginOpen}
+        onClose={() => setIsMainLoginOpen(false)}
+        defaultTab={mainLoginDefaultTab}
+      />
     </footer>
   );
 }
 
+
+/* ─────────────────────────────── Desktop ─────────────────────────────── */
+
 function DesktopFooter({
   showAccountSection,
+  onSignIn,
+  onCreateAccount,
 }: {
   showAccountSection: boolean;
+  onSignIn: () => void;
+  onCreateAccount: () => void;
 }) {
+  const router = useRouter();
+
   return (
     <div className="mx-auto">
       <div className="flex justify-between items-start px-12 pt-6 pb-6">
@@ -136,39 +185,38 @@ function DesktopFooter({
 
         {/* Middle: Quick Links (+ My Accounts when authenticated) */}
         <div className="flex gap-16">
-          <div>
-            <h3 className="text-base text-white font-semibold mb-2">
-              Quick Links
-            </h3>
-            <ul className="space-y-1 text-sm">
-              <li>
-                <Link href="/" className="text-[#A9AFBA] hover:text-blue-300">
-                  Sign In
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/privacy-policy"
-                  className="text-[#A9AFBA] hover:text-blue-300"
-                >
-                  Create Account
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/terms-conditions"
-                  className="text-[#A9AFBA] hover:text-blue-300"
-                >
-                  Browse Packages
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {!showAccountSection && (
+            <div>
+              <h3 className="text-base text-white font-semibold mb-2">
+                Quick Links
+              </h3>
+              <ul className="space-y-1 text-sm">
+                <li>
+                  <button
+                    type="button"
+                    onClick={onSignIn}
+                    className="text-[#A9AFBA] hover:text-blue-300"
+                  >
+                    Sign In
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={onCreateAccount}
+                    className="text-[#A9AFBA] hover:text-blue-300"
+                  >
+                    Create Account
+                  </button>
+                </li>
+              </ul>
+            </div>
+          )}
 
           {showAccountSection && (
             <div>
               <h3 className="text-base text-white font-semibold mb-2">
-                My Accounts
+                Quick Links
               </h3>
               <ul className="space-y-1 text-sm">
                 <li>
@@ -218,12 +266,12 @@ function DesktopFooter({
             Visit corporate website ↗
           </a>
           <div className="mt-3 flex items-center gap-3 rounded-lg border border-[#374052] bg-[#202633] p-2.5">
-            <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded bg-white">
+            <div className="flex h-[100px] w-[100px] shrink-0 items-center justify-center overflow-hidden rounded bg-white">
               <Image
                 src={playStoreQr}
                 alt="Polygon mobile app QR code"
-                width={60}
-                height={60}
+                width={100}
+                height={100}
                 className="h-full w-full object-contain"
               />
             </div>
@@ -271,7 +319,19 @@ function DesktopFooter({
   );
 }
 
-function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
+/* ─────────────────────────────── Mobile ─────────────────────────────── */
+
+function MobileFooter({
+  showAccountSection,
+  onSignIn,
+  onCreateAccount,
+}: {
+  showAccountSection: boolean;
+  onSignIn: () => void;
+  onCreateAccount: () => void;
+}) {
+  const router = useRouter();
+
   return (
     <div className="mx-auto px-6 pt-8 pb-6">
       {/* Logo — centered on white card */}
@@ -355,41 +415,39 @@ function MobileFooter({ showAccountSection }: { showAccountSection: boolean }) {
       <div className="border-t border-[#2C3140] mb-5" />
 
       {/* Quick Links — centered */}
-      <div className="text-center">
-        <h3 className="text-base font-semibold text-white mb-4">Quick Links</h3>
-        <ul className="space-y-4">
-          <li>
-            <Link
-              href="/"
-              className="text-base text-[#A9AFBA] hover:text-blue-300"
-            >
-              Sign In
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/privacy-policy"
-              className="text-base text-[#A9AFBA] hover:text-blue-300"
-            >
-              Create Account
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/terms-conditions"
-              className="text-base text-[#A9AFBA] hover:text-blue-300"
-            >
-              Browse Packages
-            </Link>
-          </li>
-        </ul>
-      </div>
+      {!showAccountSection && (
+        <div className="text-center">
+          <h3 className="text-base font-semibold text-white mb-4">
+            Quick Links
+          </h3>
+          <ul className="space-y-4">
+            <li>
+              <button
+                type="button"
+                onClick={onSignIn}
+                className="text-base text-[#A9AFBA] hover:text-blue-300"
+              >
+                Sign In
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={onCreateAccount}
+                className="text-base text-[#A9AFBA] hover:text-blue-300"
+              >
+                Create Account
+              </button>
+            </li>
+          </ul>
+        </div>
+      )}
 
       {/* My Accounts — only when authenticated */}
       {showAccountSection && (
         <div className="text-center mt-8">
           <h3 className="text-base font-semibold text-white mb-4">
-            My Accounts
+            Quick Links
           </h3>
           <ul className="space-y-4">
             <li>
