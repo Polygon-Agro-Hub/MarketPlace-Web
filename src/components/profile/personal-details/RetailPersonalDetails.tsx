@@ -20,8 +20,13 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
       <h2 className={cardTitleClass}>Personal Details</h2>
       <p className={cardSubTitleClass}>Update your name, contact information, and identification.</p>
 
-      <ProfilePhotoRow previewURL={p.previewURL} initials={p.initials} onFileChange={p.handleFileChange} onUpload={p.handlePhotoUpload} uploadDisabled={p.uploadDisabled} />
+      <ProfilePhotoRow previewURL={p.previewURL} initials={p.initials} onFileChange={p.handleFileChange} onUpload={p.handlePhotoUpload} uploadDisabled={p.uploadDisabled} locked={p.lockPhoto} />
 
+      {/* Locked while the photo or password has unsaved changes */}
+      <fieldset
+        disabled={p.lockDetails}
+        className={`m-0 min-w-0 border-0 p-0 ${p.lockDetails ? 'pointer-events-none opacity-60' : ''}`}
+      >
       <div className={gridClass}>
         {/* Title + First Name */}
         <div className="flex gap-2 sm:gap-3">
@@ -82,6 +87,7 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
               <label className={labelClass}>Code</label>
               <PhoneCodeDropdown
                 selectedValue={p.countryCodeValue}
+                showSelectedFlag={false}
                 className={phoneCodeDropdownClass}
                 onSelect={(value) => {
                   setValue('countryCode', value, { shouldValidate: true });
@@ -145,7 +151,9 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
 
         {/* NIC / Passport ID (editable for retail) */}
         <div>
-          <label className={labelClass}>NIC Number / Passport ID</label>
+          <label className={labelClass}>
+            {String(p.docType).toUpperCase().startsWith('PASS') ? 'Passport ID' : 'NIC Number'}
+          </label>
           <input
             type="text"
             {...register('nic')}
@@ -155,8 +163,8 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
               setValue('nic', formattedValue, { shouldValidate: true });
             }}
             className={fieldBase}
-            placeholder={p.docType === 'PASS' ? 'e.g. N1234567' : 'e.g. 199012345678 or 901234567V'}
-            maxLength={12}
+            placeholder={String(p.docType).toUpperCase().startsWith('PASS') ? 'e.g. N1234567' : 'e.g. 199012345678 or 901234567V'}
+            maxLength={String(p.docType).toUpperCase().startsWith('PASS') ? undefined : 12}
           />
           <p className={errorClass}>{errors.nic?.message}</p>
         </div>
@@ -184,6 +192,8 @@ const RetailPersonalDetails = (p: PersonalDetailsViewProps) => {
           )}
         </div>
       </div>
+
+      </fieldset>
 
       <div className="flex justify-end gap-2 sm:gap-3 mt-6">
         <button

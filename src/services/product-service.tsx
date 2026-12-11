@@ -935,3 +935,40 @@ export const decrementPackageQty = async (packageId: number, token: string) => {
     throw new Error(error?.response?.data?.message || "Failed to update quantity");
   }
 };
+
+export interface CartAvailabilityResponse {
+  status: boolean;
+  hasUnavailableItems: boolean;
+  message?: string;
+  data: {
+    packages: { packageId: number; name: string; status: string; isValid: number }[];
+    products: { productId: number; name: string }[];
+  };
+}
+
+export const validateCartItems = async (
+  token: string | null,
+): Promise<CartAvailabilityResponse> => {
+  if (!token) throw new Error("Authentication required");
+
+  try {
+    const response = await axios.get("/product/validate-items", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    });
+    return response.data;
+  } catch (error: any) {
+    if (error.response) {
+      throw new Error(
+        error.response.data?.message ||
+          error.response.data?.error ||
+          `Failed with status ${error.response.status}`,
+      );
+    } else if (error.request) {
+      throw new Error("No response received from server");
+    }
+    throw new Error(error.message || "Failed to validate cart items");
+  }
+};

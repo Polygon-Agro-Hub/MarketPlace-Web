@@ -108,12 +108,16 @@ interface PhoneCodeDropdownProps {
     selectedValue: string;
     onSelect: (value: string) => void;
     className?: string;
+    showSelectedFlag?: boolean;
+    menuClassName?: string;
 }
 
 const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
     selectedValue,
     onSelect,
     className = "",
+    showSelectedFlag = true,
+    menuClassName = "",
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -151,14 +155,14 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
                 className={`flex h-10 w-full cursor-pointer items-center justify-between rounded-md border border-[#E4E1F5] bg-white px-2 py-2 focus:border-[#FF6B35] focus:outline-none focus:ring-1 focus:ring-[#FF6B35] ${className} ${selectedValue ? "text-black" : "text-gray-500"}`}
             >
                 <div className="flex min-w-0 flex-1 items-center gap-2">
-                    {selectedOption && (
+                    {selectedOption && showSelectedFlag && (
                         <img
                             src={getFlagUrl(selectedOption.countryCode)}
                             alt={selectedOption.countryName}
                             className="h-[18px] w-[24px] flex-shrink-0 rounded-sm object-cover"
                         />
                     )}
-                    <span className="mr-1 whitespace-nowrap text-sm font-medium">
+                    <span className="mr-1 whitespace-nowrap text-xs font-medium sm:text-sm">
                         {selectedOption ? selectedOption.label : "Code"}
                     </span>
                 </div>
@@ -178,7 +182,7 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
             </button>
 
             {isOpen && (
-                <div className="absolute left-0 top-full z-50 mt-1 max-h-60 w-auto overflow-y-auto rounded-md border border-[#E4E1F5] bg-white shadow-lg">
+                <div className={`absolute left-0 top-full z-50 mt-1 max-h-60 w-auto overflow-y-auto rounded-md border border-[#E4E1F5] bg-white shadow-lg ${menuClassName}`}>
                     {countryOptions.map((option) => (
                         <button
                             key={option.value}

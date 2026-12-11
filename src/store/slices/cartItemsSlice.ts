@@ -34,6 +34,7 @@ export interface SeasonalNotice {
 
 export interface CartPackage {
   id: number;
+  packageId?: number;
   cartItemId: number;
   packageName: string;
   totalItems: number;
@@ -121,19 +122,20 @@ const calculateSummary = (
   additionalItems: AdditionalItems[],
   couponDiscount: number = 0
 ) => {
-
-  const validPackages = packages.filter(pkg => pkg.status !== "Disabled");
+  const validPackages = packages.filter((pkg) => pkg.status !== "Disabled");
 
   const packageTotal = parseFloat(
-    validPackages.reduce((sum, pkg) => sum + (pkg.price * pkg.quantity), 0).toFixed(3)
+    validPackages
+      .reduce((sum, pkg) => sum + pkg.price * pkg.quantity, 0)
+      .toFixed(3)
   );
 
   let productTotal = 0;
   let productDiscount = 0;
   let totalProducts = 0;
 
-  additionalItems.forEach(group => {
-    group.Items.forEach(item => {
+  additionalItems.forEach((group) => {
+    group.Items.filter((item) => item.isEnable !== 0).forEach((item) => {
       const itemPrice = calculatePrice(item.normalPrice, item.unit, item.quantity);
       const itemDiscount = calculateDiscount(item.discount, item.unit, item.quantity);
 
@@ -286,6 +288,43 @@ const cartItemsSlice = createSlice({
       };
     },
 
+    // The same package can span several cart rows, so change one row per call
+    adjustPackageQuantity: (
+      state,
+      action: PayloadAction<{ packageKey: number; delta: 1 | -1 }>
+    ) => {
+      const { packageKey, delta } = action.payload;
+      const rows = state.packages.filter(
+        (pkg) => (pkg.packageId ?? pkg.id) === packageKey
+      );
+      if (rows.length === 0) return;
+
+      const row = delta > 0 ? rows[0] : rows.find((pkg) => pkg.quantity > 1);
+      if (row) {
+        row.quantity += delta;
+      } else if (rows.length > 1) {
+        const index = state.packages.findIndex(
+          (pkg) => (pkg.packageId ?? pkg.id) === packageKey
+        );
+        state.packages.splice(index, 1);
+      } else {
+        return;
+      }
+
+      const calculated = calculateSummary(
+        state.packages,
+        state.additionalItems,
+        state.summary?.couponDiscount || 0
+      );
+
+      state.calculatedSummary = {
+        grandTotal: calculated.grandTotal,
+        totalDiscount: calculated.totalDiscount,
+        finalTotal: calculated.finalTotal,
+        totalItems: calculated.totalItems,
+      };
+    },
+
     removePackage: (state, action: PayloadAction<number>) => {
       const packageId = action.payload;
 
@@ -357,6 +396,7 @@ export const {
   updateProductUnit,
   removeProduct,
   removePackage,
+  adjustPackageQuantity,
   applyCoupon,
   clearCart
 } = cartItemsSlice.actions;
@@ -372,8 +412,11 @@ export const selectCartForOrder = createSelector(
       return null;
     }
 
-    const hasItems = (cartItems.additionalItems && cartItems.additionalItems.length > 0) ||
-      (cartItems.packages && cartItems.packages.length > 0);
+    const hasItems =
+      (cartItems.additionalItems || []).some((g) =>
+        g.Items.some((i) => i.isEnable !== 0)
+      ) ||
+      (cartItems.packages || []).some((p) => p.status !== "Disabled");
 
     if (!hasItems) {
       return null;

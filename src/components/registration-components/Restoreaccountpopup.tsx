@@ -123,7 +123,7 @@ const RestoreAccountPopup: React.FC<RestoreAccountPopupProps> = ({
             href="tel:+94114313433"
             className="text-[#094EE8] underline underline-offset-2"
           >
-            Hotline : +94 11 431 3433
+            Hotline : +94 71 2 795 795
           </a>
         </p>
       </div>

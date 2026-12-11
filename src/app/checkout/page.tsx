@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useMemo, useLayoutEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useLayoutEffect, useRef, useCallback } from "react";
 import CartStepper from "@/components/top-navigation/CartStepper";
 import CustomDropdown from "../../components/home/CustomDropdown";
 import Swal from "sweetalert2";
@@ -202,10 +202,10 @@ const labelCls = "mb-1.5 block text-[13px] font-semibold text-[#1B1D21]";
 const errCls = "mt-1 text-[12px] text-red-600";
 
 const inputCls = (err?: string, readOnly?: boolean) =>
-  `h-11 w-full rounded-full border bg-[#F7F6FD] px-5 text-[14px] text-[#1B1D21] placeholder:text-[#9A9DB5] focus:outline-none ${err ? "border-red-500" : "border-[#E6E3F5]"
+  `h-11 w-full rounded-full border px-5 text-[14px] text-[#1B1D21] placeholder:text-[#9A9DB5] focus:outline-none ${err ? "border-red-500" : "border-[#E6E3F5]"
   } ${readOnly
-    ? "cursor-default"
-    : "focus:border-[#FF6338] focus:ring-2 focus:ring-[#FF6338]/20"
+    ? "pointer-events-none select-none cursor-not-allowed bg-[#EFEEF6] text-[#6B7280]"
+    : "bg-[#F7F6FD] focus:border-[#FF6338] focus:ring-2 focus:ring-[#FF6338]/20"
   }`;
 
 // Date -> "YYYY-MM-DD" with local parts
@@ -224,13 +224,13 @@ const formatExpiry = (dateStr: string): string => {
 };
 
 const DAY_FULL: Record<string, string> = {
-  Mon: "Mondays",
-  Tue: "Tuesdays",
-  Wed: "Wednesdays",
-  Thu: "Thursdays",
-  Fri: "Fridays",
-  Sat: "Saturdays",
-  Sun: "Sundays",
+  Mo: "Monday", Mon: "Monday",
+  Tu: "Tuesday", Tue: "Tuesday",
+  We: "Wednesday", Wed: "Wednesday",
+  Th: "Thursday", Thu: "Thursday",
+  Fr: "Friday", Fri: "Friday",
+  Sa: "Saturday", Sat: "Saturday",
+  Su: "Sunday", Sun: "Sunday",
 };
 
 const SCHEDULE_LABEL: Record<string, string> = {
@@ -256,19 +256,40 @@ const SectionCard: React.FC<{
   </section>
 );
 
-/* ---------- pill radio (address mode + schedule type) ---------- */
 const RadioPill: React.FC<{
   label: string;
   selected: boolean;
   onClick: () => void;
   accentText?: boolean;
-}> = ({ label, selected, onClick, accentText = false }) => (
+  alignLeft?: boolean;
+  /** Standalone pill (e.g. the only address option), sized per the design */
+  large?: boolean;
+}> = ({ label, selected, onClick, accentText = false, alignLeft = false, large = false }) =>
+  large ? (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-[52px] w-full cursor-pointer items-center gap-3 whitespace-nowrap rounded-full border-2 bg-white px-5 text-[15px] font-semibold transition-colors sm:w-[360px] sm:text-[16px] ${selected
+        ? "border-[#FF6338] text-[#FF6338]"
+        : "border-[#E6E3F5] text-[#4B5160] hover:border-[#CFCBEA]"
+        }`}
+    >
+      <span
+        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${selected ? "bg-[#FF6338]" : "border-2 border-[#B8BBCB]"
+          }`}
+      >
+        {selected && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+      </span>
+      {label}
+    </button>
+  ) : (
   <button
     type="button"
     onClick={onClick}
-    className={`flex h-11 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border px-3 text-[12px] font-medium transition-colors sm:px-4 sm:text-[13px] ${selected
-      ? `border-[#FF6338] bg-[#FFF8F5] ${accentText ? "text-[#FF6338]" : "text-[#1B1D21]"}`
-      : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
+    className={`flex h-11 w-max shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border text-[12px] font-medium transition-colors sm:w-full sm:text-[13px] ${alignLeft ? "justify-start px-5" : "justify-center px-3 sm:px-4"
+      } ${selected
+        ? `border-[#FF6338] bg-[#FFF8F5] ${accentText ? "text-[#FF6338]" : "text-[#1B1D21]"}`
+        : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
       }`}
   >
     <span
@@ -332,12 +353,15 @@ const PillSelect: React.FC<{
           type="button"
           disabled={disabled}
           onClick={() => !disabled && setOpen((o) => !o)}
-          className={`flex h-11 w-full items-center gap-2 rounded-full border bg-[#F7F6FD] px-4 text-left text-[14px] transition-colors ${hasError
-            ? "border-red-500"
-            : highlight || open
-              ? "border-[#FF6338]"
-              : "border-[#E6E3F5]"
-            } ${disabled ? "cursor-default" : "cursor-pointer"}`}
+          className={`flex h-11 w-full items-center gap-2 rounded-full border px-4 text-left text-[14px] transition-colors ${disabled
+            ? "cursor-not-allowed bg-[#EFEEF6] border-[#E6E3F5]"
+            : `bg-[#F7F6FD] cursor-pointer ${hasError
+              ? "border-red-500"
+              : highlight || open
+                ? "border-[#FF6338]"
+                : "border-[#E6E3F5]"
+            }`
+            }`}
         >
           {leftIcon}
           <span className={`flex-1 truncate ${selected ? "font-medium text-[#1B1D21]" : "text-[#9A9DB5]"}`}>
@@ -420,6 +444,51 @@ const ScheduleNotice: React.FC<{ info: CheckoutScheduleInfo | null }> = ({ info 
   );
 };
 
+/* ---------- centre open / closed badge (Sri Lanka time) ---------- */
+const CENTER_OPEN_MIN = 8 * 60;          // 8:00 AM
+const CENTER_CLOSE_MIN = 21 * 60 + 30;   // 9:30 PM
+
+const getColomboMinutes = (): number => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Colombo",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const h = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
+  const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+  return h * 60 + m;
+};
+
+const CenterStatusBadge: React.FC = () => {
+  const [isOpen, setIsOpen] = useState<boolean>(() => {
+    const t = getColomboMinutes();
+    return t >= CENTER_OPEN_MIN && t < CENTER_CLOSE_MIN;
+  });
+
+  useEffect(() => {
+    const tick = () => {
+      const t = getColomboMinutes();
+      setIsOpen(t >= CENTER_OPEN_MIN && t < CENTER_CLOSE_MIN);
+    };
+    tick();
+    const id = setInterval(tick, 30_000); // re-check every 30s
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <span
+      className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium ${isOpen ? "bg-[#DDF7EE] text-[#12806A]" : "bg-[#FEE2E2] text-[#B91C1C]"
+        }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${isOpen ? "bg-[#12806A]" : "bg-[#DC2626]"}`}
+      />
+      {isOpen ? "Open · 8:00 AM – 9:30 PM" : "Closed"}
+    </span>
+  );
+};
+
 /* ---------- inline "Your Scheduled Order List" (replaces OrderListModal) ---------- */
 const ScheduledOrderList: React.FC<{
   orders: Date[];
@@ -452,7 +521,7 @@ const ScheduledOrderList: React.FC<{
     );
   }
 
-  const daysLabel = selectedDays.map((d) => DAY_FULL[d] ?? d).join(" & ");
+  const daysLabel = selectedDays.map((d) => DAY_FULL[d] ?? d).join(" and ");
 
   return (
     <div className="rounded-2xl bg-[#F4F2FF] p-4">
@@ -535,7 +604,6 @@ const Page: React.FC = () => {
   const [deliveryCharge, setDeliveryCharge] = useState<number>(0); // Default charge
   const [isGeoModalOpen, setIsGeoModalOpen] = useState(false);
   const [companycenterId, setCompanycenterId] = useState<number | null>(null);
-  const [viewingSavedLocation, setViewingSavedLocation] = useState(false);
   const [isViewOnly, setIsViewOnly] = useState(false);
   const memoizedPickupCenters = useMemo(() => pickupCenters, [pickupCenters]);
   const authCart = useSelector((state: RootState) => state.auth.cart);
@@ -552,6 +620,8 @@ const Page: React.FC = () => {
   const [citySearchTerm, setCitySearchTerm] = useState("");
   const [isCityDropdownOpen, setIsCityDropdownOpen] = useState(false);
   const cityDropdownRef = useRef<HTMLDivElement>(null);
+  const cityListRef = useRef<HTMLUListElement>(null);
+  const [cityScrollIndicator, setCityScrollIndicator] = useState({ thumbSize: 100, thumbTop: 0 });
 
   // const [showPackagePopup, setShowPackagePopup] = useState(false);
   // const [packageHandlingOption, setPackageHandlingOption] = useState<"review" | "finalize">("review");
@@ -661,10 +731,14 @@ const Page: React.FC = () => {
       ? "sm:grid-cols-3"
       : addressModeOptions.length === 2
         ? "sm:grid-cols-2"
-        : "sm:grid-cols-1";
+        : "sm:grid-cols-1"; // single "Use a New Address" pill spans the full card width
+
+  const attachedGeoLocation: [number, number] | null =
+    formData.geoLatitude !== null && formData.geoLongitude !== null
+      ? [formData.geoLatitude, formData.geoLongitude]
+      : null;
 
   const openViewOnlyMap = () => {
-    setViewingSavedLocation(true);
     setIsViewOnly(true);
     setIsGeoModalOpen(true);
   };
@@ -741,10 +815,10 @@ const Page: React.FC = () => {
   const hasAutoFilledNearestCity = useRef(false);
 
   useEffect(() => {
-    if (addressMode !== "new") {
+    if (addressMode !== "new" || formData.deliveryMethod !== "home") {
       hasAutoFilledNearestCity.current = false;
     }
-  }, [addressMode]);
+  }, [addressMode, formData.deliveryMethod]);
 
   useEffect(() => {
     if (
@@ -932,19 +1006,19 @@ const Page: React.FC = () => {
   }, [formData.deliveryMethod, searchParamsLoaded, loadingCities]);
 
   const handleScheduleTypeChange = (value: string) => {
+    if (value === formData.scheduleType) return;
     setFormDataLocal((prev) => ({
       ...prev,
       scheduleType: value,
       selectedDays: [],
       validPeriod: "",
-      timeSlot: "",
+      // timeSlot is kept: every frequency uses the same time slot options
       deliveryDate: "",
     }));
     setErrors((prev) => ({
       ...prev,
       selectedDays: "",
       validPeriod: "",
-      timeSlot: "",
       deliveryDate: "",
     }));
     setGeneratedOrders([]);
@@ -987,10 +1061,38 @@ const Page: React.FC = () => {
   };
 
   const filteredCityOptions = useMemo(() => {
-    if (!citySearchTerm.trim()) return allCityResults;
     const term = citySearchTerm.trim().toLowerCase();
-    return allCityResults.filter((c) => c.city.toLowerCase().includes(term));
+
+    const base = term
+      ? allCityResults.filter((c) => c.city.toLowerCase().includes(term))
+      : allCityResults;
+
+    // Available first, then "Coming Soon"; each group sorted A → Z
+    return [...base].sort((a, b) => {
+      if (a.isAvailable !== b.isAvailable) {
+        return a.isAvailable ? -1 : 1;
+      }
+      return a.city.localeCompare(b.city, undefined, { sensitivity: "base" });
+    });
   }, [citySearchTerm, allCityResults]);
+
+  const updateCityScrollIndicator = useCallback(() => {
+    const list = cityListRef.current;
+    if (!list || list.scrollHeight <= list.clientHeight) {
+      setCityScrollIndicator({ thumbSize: 100, thumbTop: 0 });
+      return;
+    }
+
+    const thumbSize = Math.max((list.clientHeight / list.scrollHeight) * 100, 12);
+    const scrollRatio = list.scrollTop / (list.scrollHeight - list.clientHeight);
+    setCityScrollIndicator({ thumbSize, thumbTop: scrollRatio * (100 - thumbSize) });
+  }, []);
+
+  useEffect(() => {
+    if (!isCityDropdownOpen) return;
+    const frame = requestAnimationFrame(updateCityScrollIndicator);
+    return () => cancelAnimationFrame(frame);
+  }, [filteredCityOptions.length, isCityDropdownOpen, updateCityScrollIndicator]);
 
   const handleCitySearchChange = (value: string) => {
     setCitySearchTerm(value);
@@ -1069,6 +1171,7 @@ const Page: React.FC = () => {
           setSelectedCity(null);
           setFormDataLocal((prev) => getFreshForm(prev.deliveryMethod));
           setDeliveryCharge(0);
+          hasAutoFilledNearestCity.current = false;
         }
       }
     } catch (error: any) {
@@ -1175,6 +1278,7 @@ const Page: React.FC = () => {
       setCityNotAvailable(false);
       setFormDataLocal((prev) => getFreshForm(prev.deliveryMethod));
       setDeliveryCharge(0);
+      hasAutoFilledNearestCity.current = false;
     }
   };
 
@@ -1948,7 +2052,7 @@ const Page: React.FC = () => {
 
                     {loadingCenters ? (
                       <div className="flex h-11 items-center justify-center rounded-full border border-[#E6E3F5] bg-[#F7F6FD] text-sm text-[#6B7280]">
-                        Loading centers...
+                        Loading Centres...
                       </div>
                     ) : (
                       <PillSelect
@@ -1960,7 +2064,7 @@ const Page: React.FC = () => {
                         }}
                         placeholder="Select your preferred distribution hub"
                         searchable
-                        searchPlaceholder="Type to search centers..."
+                        searchPlaceholder="Type to search centres..."
                         leftIcon={<MapPin size={16} className="shrink-0 text-[#FF6338]" />}
                         highlight={!selectedPickupCenter}
                         hasError={!!errors.centerId}
@@ -1983,6 +2087,7 @@ const Page: React.FC = () => {
                           {/* info card over the map */}
                           <div className="absolute inset-x-3 bottom-3 z-[1000] rounded-xl bg-white p-3 shadow-[0_8px_24px_rgba(30,20,70,0.15)] sm:inset-x-4 sm:bottom-4 sm:p-4">
                             <p className="text-[14px] font-semibold text-[#1B1D21]">{selectedPickupCenter.name}</p>
+                            <CenterStatusBadge />
                             <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
                               <p className="flex items-start gap-1.5 text-[12px] text-[#6B7280]">
                                 <MapPin size={13} className="mt-0.5 shrink-0 text-[#FF6338]" />
@@ -2036,6 +2141,8 @@ const Page: React.FC = () => {
                               key={opt.value}
                               label={opt.label}
                               accentText
+                              alignLeft
+                              large={addressModeOptions.length === 1}
                               selected={addressMode === opt.value}
                               onClick={() => handleAddressOptionChange(opt.value)}
                             />
@@ -2331,6 +2438,10 @@ const Page: React.FC = () => {
                                 .city-scroll::-webkit-scrollbar-track{background:transparent}
                                 .city-scroll::-webkit-scrollbar-thumb{background-color:#DBDADD;border-radius:9999px}
                                 .city-scroll::-webkit-scrollbar-thumb:hover{background-color:#FF6338}
+                                @media (max-width: 767px){
+                                  .city-scroll{scrollbar-width:none}
+                                  .city-scroll::-webkit-scrollbar{display:none}
+                                }
                               `,
                               }}
                             />
@@ -2343,8 +2454,11 @@ const Page: React.FC = () => {
                             ) : (
                               <div className="relative">
                                 <div
-                                  className={`flex h-11 items-center gap-2 rounded-full border bg-[#F7F6FD] px-5 ${errors.cityName ? "border-red-500" : "border-[#E6E3F5]"
-                                    } ${isCityFieldLocked ? "cursor-default" : ""}`}
+                                  className={`flex h-11 items-center gap-2 rounded-full border px-5 ${errors.cityName ? "border-red-500" : "border-[#E6E3F5]"
+                                    } ${isCityFieldLocked
+                                      ? "pointer-events-none cursor-not-allowed bg-[#EFEEF6]"
+                                      : "bg-[#F7F6FD]"
+                                    }`}
                                 >
                                   <input
                                     type="text"
@@ -2355,7 +2469,7 @@ const Page: React.FC = () => {
                                     }}
                                     placeholder="Search nearest city"
                                     disabled={isCityFieldLocked}
-                                    className={`flex-1 border-none bg-transparent text-[14px] text-[#1B1D21] outline-none placeholder:text-[#9A9DB5] ${isCityFieldLocked ? "cursor-default" : ""
+                                    className={`flex-1 border-none bg-transparent text-[14px] outline-none placeholder:text-[#9A9DB5] ${isCityFieldLocked ? "cursor-not-allowed text-[#6B7280]" : "text-[#1B1D21]"
                                       }`}
                                   />
                                   {!isCityFieldLocked && (
@@ -2382,28 +2496,43 @@ const Page: React.FC = () => {
                                     {filteredCityOptions.length === 0 ? (
                                       <div className="bg-[#F2F2F6] px-4 py-3 text-sm text-[#4C5160]">City Not Found</div>
                                     ) : (
-                                      <ul className="city-scroll max-h-52 overflow-y-auto py-1">
-                                        {filteredCityOptions.map((city) => {
-                                          const available = isCityAvailable(city.city);
-                                          return (
-                                            <li key={city.id}>
-                                              <button
-                                                type="button"
-                                                onClick={() => handleCityOptionSelect(city)}
-                                                className="group flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-[13px] transition-colors hover:bg-[#F7F6FD]"
-                                              >
-                                                <span className="font-medium text-[#1B1D21]">{city.city}</span>
-                                                <span
-                                                  className={`text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100 ${available ? "text-[#229777]" : "text-orange-400"
-                                                    }`}
+                                      <div className="relative">
+                                        <ul
+                                          ref={cityListRef}
+                                          onScroll={updateCityScrollIndicator}
+                                          className="city-scroll max-h-[420px] overflow-y-auto py-1 pr-5 md:max-h-52 md:pr-0"
+                                        >
+                                          {filteredCityOptions.map((city) => {
+                                            const available = isCityAvailable(city.city);
+                                            return (
+                                              <li key={city.id}>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleCityOptionSelect(city)}
+                                                  className="group flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-[13px] transition-colors hover:bg-[#F7F6FD]"
                                                 >
-                                                  {available ? "Available" : "Coming Soon"}
-                                                </span>
-                                              </button>
-                                            </li>
-                                          );
-                                        })}
-                                      </ul>
+                                                  <span className="font-medium text-[#1B1D21]">{city.city}</span>
+                                                  <span
+                                                    className={`text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100 ${available ? "text-[#229777]" : "text-orange-400"
+                                                      }`}
+                                                  >
+                                                    {available ? "Available" : "Coming Soon"}
+                                                  </span>
+                                                </button>
+                                              </li>
+                                            );
+                                          })}
+                                        </ul>
+                                        <div className="pointer-events-none absolute right-1.5 top-2 bottom-2 z-30 w-2.5 rounded-full bg-[#D1D5DB] md:hidden" aria-hidden="true">
+                                          <div
+                                            className="absolute left-0 w-full min-h-8 rounded-full bg-[#4B5563]"
+                                            style={{
+                                              height: `${cityScrollIndicator.thumbSize}%`,
+                                              top: `${cityScrollIndicator.thumbTop}%`,
+                                            }}
+                                          />
+                                        </div>
+                                      </div>
                                     )}
                                   </div>
                                 )}
@@ -2449,14 +2578,13 @@ const Page: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setViewingSavedLocation(false);
                                     setIsViewOnly(false);
                                     setIsGeoModalOpen(true);
                                   }}
                                   className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#FF6338] px-4 text-[13px] font-semibold text-white hover:bg-[#EB5530]"
                                 >
                                   <LocateFixed size={15} />
-                                  {formData.geoLatitude && formData.geoLongitude
+                                  {attachedGeoLocation
                                     ? "Reattach Geo Location"
                                     : "Attach Geo Location"}
                                 </button>
@@ -2465,7 +2593,7 @@ const Page: React.FC = () => {
                                   <p className={errCls}>{errors.geoLatitude || errors.geoLongitude}</p>
                                 )}
 
-                                {formData.geoLatitude && formData.geoLongitude && (
+                                {attachedGeoLocation && (
                                   <div className="mt-2 flex items-center gap-4">
                                     <p className="text-xs text-green-600">Location attached</p>
                                     <button
@@ -2486,20 +2614,12 @@ const Page: React.FC = () => {
                             isOpen={isGeoModalOpen}
                             onClose={() => {
                               setIsGeoModalOpen(false);
-                              setViewingSavedLocation(false);
                               setIsViewOnly(false);
                             }}
                             onLocationSelect={handleLocationSelect}
-                            initialCenter={
-                              viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                                ? [formData.geoLatitude, formData.geoLongitude]
-                                : mapCenter
-                            }
-                            savedLocation={
-                              viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                                ? [formData.geoLatitude, formData.geoLongitude]
-                                : null
-                            }
+                            mode={attachedGeoLocation ? "reattach" : "attach"}
+                            initialCenter={attachedGeoLocation ?? mapCenter}
+                            savedLocation={attachedGeoLocation}
                             viewOnly={isViewOnly}
                           />
                         </div>
@@ -2515,20 +2635,12 @@ const Page: React.FC = () => {
                   isOpen={isGeoModalOpen}
                   onClose={() => {
                     setIsGeoModalOpen(false);
-                    setViewingSavedLocation(false);
                     setIsViewOnly(false);
                   }}
                   onLocationSelect={handleLocationSelect}
-                  initialCenter={
-                    viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                      ? [formData.geoLatitude, formData.geoLongitude]
-                      : mapCenter
-                  }
-                  savedLocation={
-                    viewingSavedLocation && formData.geoLatitude && formData.geoLongitude
-                      ? [formData.geoLatitude, formData.geoLongitude]
-                      : null
-                  }
+                  mode={attachedGeoLocation ? "reattach" : "attach"}
+                  initialCenter={attachedGeoLocation ?? mapCenter}
+                  savedLocation={attachedGeoLocation}
                   viewOnly={isViewOnly}
                 />
               )}
@@ -2536,7 +2648,7 @@ const Page: React.FC = () => {
               {/* ───────── CARD C : Schedule ───────── */}
               <SectionCard number={scheduleStepNo} title={isPickup ? "Schedule Pickup" : "Schedule Delivery"}>
                 <label className={labelCls}>Order Type / Frequency *</label>
-                <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="mb-4 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:pb-0">
                   {["One Time", "Once a week", "Twice a week"].map((option) => (
                     <RadioPill
                       key={option}
@@ -2577,14 +2689,15 @@ const Page: React.FC = () => {
                                 }
 
                                 /* --- Center the internal native date editor (desktop Safari/Chrome) --- */
-                                .date-input::-webkit-datetime-edit {
-                                  display: flex;
-                                  align-items: center;
-                                  line-height: normal;
-                                  padding: 0;
-                                  padding-left: 0.15em;
-
-                                }
+                              .date-input {
+                                -webkit-appearance: none;
+                                appearance: none;
+                                min-width: 0;
+                                max-width: 100%;
+                                width: 100%;
+                                box-sizing: border-box;
+                                font-size: 16px; /* prevents iOS zoom on focus */
+                              }
 
                                 /* --- Hide the placeholder date segments ONLY when empty --- */
                                 .date-input:not(.has-value)::-webkit-datetime-edit-text,
@@ -2596,14 +2709,8 @@ const Page: React.FC = () => {
 
                                 /* --- Make the whole field clickable to open the picker --- */
                                 /* Do NOT set opacity:0 on the indicator — that kills the text layer on desktop Safari */
-                                .date-input::-webkit-calendar-picker-indicator {
-                                  position: absolute;
-                                  inset: 0;
-                                  width: 100%;
-                                  height: 100%;
-                                  cursor: pointer;
-                                  opacity: 0.001;               /* effectively invisible but still laid out */
-                                  background: transparent;
+                               .date-input::-webkit-calendar-picker-indicator {
+                                  display: none;
                                 }
 
                                 /* --- Firefox fallback --- */
@@ -2614,68 +2721,42 @@ const Page: React.FC = () => {
                         }}
                       />
                       <label className={labelCls}>{isPickup ? "Pickup Date *" : "Delivery Date *"}</label>
-                      {/* <div className="relative">
-                      <input
-                        type="date"
-                        value={formData.deliveryDate}
-                        min={scheduleInfo?.minDeliveryDate ?? getMinSelectableDateStr()}
-                        max={scheduleInfo?.latestDate ?? undefined}
-                        onChange={(e) => handleFieldChange("deliveryDate", e.target.value)}
-                        onClick={(e) => {
-                          const t = e.target as HTMLInputElement;
-                          if (t.showPicker && typeof t.showPicker === "function") {
-                            try {
-                              t.showPicker();
-                            } catch (error) {
-                              console.error(error);
-                            }
-                          }
-                        }}
-                        style={{ colorScheme: "light", WebkitAppearance: "none", appearance: "none" }}
-                        className={`date-input block h-11 w-full min-w-0 cursor-pointer appearance-none rounded-full border bg-[#F7F6FD] px-5 pr-12 text-[14px] text-[#1B1D21] focus:border-[#FF6338] focus:outline-none focus:ring-2 focus:ring-[#FF6338]/20 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 ${
-                          errors.deliveryDate ? "border-red-500" : "border-[#E6E3F5]"
-                        } ${formData.deliveryDate ? "has-value" : ""}`}
-                      />
-                      <Calendar
-                        size={18}
-                        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#6B7280]"
-                      />
-                      {!formData.deliveryDate && (
-                        <span className="custom-date-placeholder pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[14px] text-[#9A9DB5]">
-                          Select a Date
-                        </span>
-                      )}
-                    </div> */}
-                      <div className="relative">
+
+                      <div className="relative w-full max-w-full overflow-hidden rounded-full">
+                        {/* invisible native input: only used to open the date picker */}
                         <input
                           type="date"
+                          aria-label={isPickup ? "Pickup Date" : "Delivery Date"}
                           value={formData.deliveryDate}
                           min={scheduleInfo?.minDeliveryDate ?? getMinSelectableDateStr()}
                           max={scheduleInfo?.latestDate ?? undefined}
                           onChange={(e) => handleFieldChange("deliveryDate", e.target.value)}
                           onClick={(e) => {
-                            const t = e.target as HTMLInputElement;
-                            if (t.showPicker && typeof t.showPicker === "function") {
-                              try { t.showPicker(); } catch { }
-                            }
+                            try {
+                              e.currentTarget.showPicker?.();
+                            } catch { }
                           }}
-                          style={{ colorScheme: "light" }}
-                          className={`date-input block h-11 w-full min-w-0 cursor-pointer rounded-full border bg-[#F7F6FD] px-5 pr-12 text-[14px] text-[#1B1D21] focus:border-[#FF6338] focus:outline-none focus:ring-2 focus:ring-[#FF6338]/20 ${errors.deliveryDate ? "border-red-500" : "border-[#E6E3F5]"
-                            } ${formData.deliveryDate ? "has-value" : ""}`}
+                          className="date-input peer absolute left-0 top-0 z-10 block h-full w-full min-w-0 max-w-full cursor-pointer appearance-none opacity-0"
+                          style={{ WebkitAppearance: "none", minWidth: 0, maxWidth: "100%", width: "100%" }}
                         />
-
-                        {/* Custom calendar icon, sits on top of the native indicator */}
-                        <Calendar
-                          size={18}
-                          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#6B7280]"
-                        />
-
-                        {!formData.deliveryDate && (
-                          <span className="custom-date-placeholder pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[14px] text-[#9A9DB5]">
-                            Select a Date
+                        {/* visible field: same styles as the Time Slot dropdown */}
+                        <div className={`flex h-11 w-full items-center gap-2 rounded-full border bg-[#F7F6FD] px-4 text-[14px] peer-focus:border-[#FF6338] ${errors.deliveryDate ? "border-red-500" : "border-[#E6E3F5]"}`}>
+                          <span
+                            className={`flex-1 truncate ${formData.deliveryDate ? "font-medium text-[#1B1D21]" : "text-[#9A9DB5]"
+                              }`}
+                          >
+                            {formData.deliveryDate
+                              ? parseDateStr(formData.deliveryDate).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })
+                              : "Select a Date"}
                           </span>
-                        )}
+                          <Calendar size={16} className="shrink-0 text-[#6B7280]" />
+                        </div>
                       </div>
+
                       {errors.deliveryDate && <p className={errCls}>{errors.deliveryDate}</p>}
                     </div>
 

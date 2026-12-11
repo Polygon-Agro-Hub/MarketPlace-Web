@@ -81,6 +81,80 @@ const Radio: React.FC<{ checked: boolean; disabled?: boolean }> = ({ checked, di
   </span>
 );
 
+
+const PromoScroller: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const listRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ x: number; scroll: number } | null>(null);
+  const [thumb, setThumb] = useState({ width: 100, left: 0 });
+
+  const updateThumb = () => {
+    const el = listRef.current;
+    if (!el) return;
+    setThumb({
+      width: (el.clientWidth / el.scrollWidth) * 100,
+      left: (el.scrollLeft / el.scrollWidth) * 100,
+    });
+  };
+
+  useEffect(() => {
+    updateThumb();
+    window.addEventListener("resize", updateThumb);
+    return () => window.removeEventListener("resize", updateThumb);
+  }, [children]);
+
+  const stopDrag = () => {
+    dragRef.current = null;
+  };
+
+  return (
+    <div>
+      <div
+        ref={listRef}
+        onScroll={updateThumb}
+        className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+      </div>
+
+      {thumb.width < 100 && (
+        <div
+          className="mt-1 cursor-pointer touch-none py-1"
+          onPointerDown={(e) => {
+            const el = listRef.current;
+            if (!el) return;
+            e.preventDefault();
+
+            // clicking outside the thumb jumps to that position
+            const rect = e.currentTarget.getBoundingClientRect();
+            const pos = ((e.clientX - rect.left) / rect.width) * 100;
+            if (pos < thumb.left || pos > thumb.left + thumb.width) {
+              el.scrollLeft = (pos / 100) * el.scrollWidth - el.clientWidth / 2;
+            }
+
+            dragRef.current = { x: e.clientX, scroll: el.scrollLeft };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const el = listRef.current;
+            if (!el || !dragRef.current) return;
+            const ratio = el.scrollWidth / e.currentTarget.clientWidth;
+            el.scrollLeft = dragRef.current.scroll + (e.clientX - dragRef.current.x) * ratio;
+          }}
+          onPointerUp={stopDrag}
+          onPointerCancel={stopDrag}
+        >
+          <div className="h-1.5 rounded-full bg-[#F1F2F4]">
+            <div
+              className="h-full rounded-full bg-[#C9CCD3] hover:bg-[#FF6338]"
+              style={{ width: `${thumb.width}%`, marginLeft: `${thumb.left}%` }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const Page: React.FC = () => {
   const router = useRouter();
   const NavArray = [
@@ -513,7 +587,7 @@ const Page: React.FC = () => {
           console.error("Error fetching cart info:", cartError);
         }
 
-        markOrderSuccess();             // set the mark right before navigating
+        markOrderSuccess("payment");
         router.replace(SUCCESS_ROUTE);
         return;
       }
@@ -554,25 +628,27 @@ const Page: React.FC = () => {
       const validation = validateOrderData(payload);
       if (!validation.isValid) {
         console.error("Validation errors:", validation.errors);
-        setErrorMessage(formatValidationErrors(validation.errors));
-        setShowErrorPopup(true);
+        setModalTitle("");
+        setModalMessage(formatValidationErrors(validation.errors));
+        setIsError(true);
+        setIsModalOpen(true);
         return;
       }
 
       if (shouldUseGateway) {
-        // First click: show the saved card / another card choice instead of paying
+        // First click: show the saved card / another card choice
         if (!showCardChoice) {
           setShowCardChoice(true);
-          return; // finally resets isSubmitting
+          return;
         }
 
-        // Second click, saved card selected: charge it, no redirect
+        // Saved card: charge it (payWithSavedCard redirects to the success page)
         if (cardChoice === "saved") {
           await payWithSavedCard(payload);
           return;
         }
 
-        // Second click, another card: the hosted checkout
+        // Another card: hosted checkout
         const adapter = PaymentGatewayFactory.getAdapter("payments_lk");
         const session = await adapter.initiatePayment({
           orderPayload: payload,
@@ -586,11 +662,8 @@ const Page: React.FC = () => {
         throw new Error("Could not obtain checkout URL from payment gateway.");
       }
 
-      // All other cases (cash, 100% credit, or schedule date != earliest possible date):
-      // place the order directly through submitOrderToBackend
-
-      // Capture SMS inputs BEFORE placing the order (the cart is cleared afterwards
-      // and the 6 PM cutoff can shift the earliest schedule date)
+      // Cash, 100% credit, or pay-later: place the order directly.
+      // Read SMS inputs BEFORE placing the order (the cart is cleared afterwards)
       const hasPackages = (cartItems.packages?.length ?? 0) > 0;
       const isReviewPackage = hasPackages && !isFinalizeImdt;
 
@@ -611,62 +684,55 @@ const Page: React.FC = () => {
 
       const result = await submitOrderToBackend(payload, token);
 
-      if (result.status && result.processOrderId) {
-        setOrderId(result.processOrderId);
-        setOrderSubmitted(true);
-        localStorage.removeItem("deliveryCharge");
-        sessionStorage.removeItem(PAYMENT_SESSION_KEY);
-
-        // Send the order SMS (does not block the success modal)
-        notifyOrderPlaced(result, earliestDate, isReviewPackage, smsPhone);
-
-        setIsError(false);
-        setModalMessage("Your order has been placed.");
-        setIsModalOpen(true);
-
-        try {
-          const cartInfo = await getCartInfo(token);
-          dispatch(updateCartInfo(cartInfo));
-        } catch (cartError) {
-          console.error("Error fetching cart info:", cartError);
-        }
-
-        // Everything succeeded: send the customer to their orders after a short pause
-        sessionStorage.setItem("blockBackOnOrderHistory", "1");
-        redirectTimerRef.current = setTimeout(() => {
-          router.replace("/history/order");
-        }, 2500);
-      } else {
+      if (!result.status || !result.processOrderId) {
         throw new Error("Invalid response from server");
       }
+
+      setOrderSubmitted(true); // stops the session timer
+      localStorage.removeItem("deliveryCharge");
+      sessionStorage.removeItem(PAYMENT_SESSION_KEY);
+
+      notifyOrderPlaced(result, earliestDate, isReviewPackage, smsPhone);
+
+      // Refresh the cart without delaying the redirect too long
+      try {
+        const cartInfo = await Promise.race([
+          getCartInfo(token),
+          new Promise<null>((r) => setTimeout(() => r(null), 3000)),
+        ]);
+        if (cartInfo) dispatch(updateCartInfo(cartInfo));
+      } catch (cartError) {
+        console.error("Error fetching cart info:", cartError);
+      }
+
+      markOrderSuccess("order");
+      router.replace(SUCCESS_ROUTE);
     } catch (error: any) {
       console.error("Error submitting order:", error);
       setAwaitingPayment(false);
 
       if (error.code === "ITEMS_UNAVAILABLE") {
         setShowUnavailableModal(true);
-        return; // don't fall through to the generic error modal
+        return;
       }
 
-      // Saved card can't be used: switch the screen to "Pay with Another Card"
+      // Saved card can't be used: switch to "Pay with Another Card"
       if (
         ["NO_SAVED_CARD", "CARD_EXPIRED", "CARD_NOT_USABLE", "CARD_DECLINED"].includes(error.code)
       ) {
         setCardChoice("new");
       }
 
-      // ---- NEW: coupon handling + message cleanup ----
       const rawMsg: string = error.message || "Order submission failed. Please try again.";
       const cleanMsg = rawMsg.replace(/^Order submission failed:\s*/i, "");
 
       const isCouponError =
         String(error.code || "").toUpperCase().includes("COUPON") ||
-        /coupon/i.test(cleanMsg); // fallback if the code isn't passed through
+        /coupon/i.test(cleanMsg);
 
       if (isCouponError) {
         setModalTitle("Coupon Unavailable");
         setModalMessage(cleanMsg);
-        // Remove the dead coupon so the customer can continue without it
         setIsCouponApplied(false);
         setCouponDiscount(0);
         setCouponType("");
@@ -764,7 +830,8 @@ const Page: React.FC = () => {
   const isEarliestDateOrder =
     !!scheduleDateStr && !!earliestPossibleDateStr && scheduleDateStr === earliestPossibleDateStr;
   const shouldUseGateway = !isFullyCoveredByCredit && paymentMethod === "card" && isEarliestDateOrder;
-  const showCashOption = displayValues.grandTotal <= cashPaymentLimit && !isFinalizeImdt;
+  const isCashDisabled = cashPaymentLimit <= 0;
+  const showCashOption = !isCashDisabled && displayValues.grandTotal <= cashPaymentLimit && !isFinalizeImdt;
   const isCashExpanded = paymentMethod === "cash" && showCashOption;
 
   useEffect(() => {
@@ -1048,57 +1115,67 @@ const Page: React.FC = () => {
 
                       {/* Cash */}
                       <div className="mt-4">
-                        <div
-                          onClick={() => showCashOption && setPaymentMethod("cash")}
-                          className={`flex items-center justify-between gap-3 rounded-xl border px-5 py-4 transition ${showCashOption
-                            ? `cursor-pointer ${optionCls(paymentMethod === "cash")}`
-                            : "cursor-not-allowed border-[#E6E3F5] bg-[#FAFAFC]"
-                            }`}
-                        >
-                          <div className="flex items-center gap-4">
-                            <Radio checked={paymentMethod === "cash" && showCashOption} disabled={!showCashOption} />
-                            <span
-                              className={`text-[15px] font-medium ${showCashOption ? "text-[#1B1D21]" : "text-[#B1B5C4]"}`}
-                            >
-                              Pay by Cash
-                            </span>
-                            {!showCashOption && (
-                              <span className="rounded-full border border-[#F5B5B5] bg-[#FEF2F2] px-2.5 py-0.5 text-[11px] font-medium text-red-500">
-                                Not Available
-                              </span>
-                            )}
-                          </div>
-                          {showCashOption && (
-                            <p className="text-right text-[12px] font-semibold text-[#1B1D21]">
-                              Remaining to Pay :{" "}
-                              <span className="text-[#FF6338]">Rs. {formatPrice(remainingAfterCredit)}</span>
-                            </p>
-                          )}
-                        </div>
-
-                        {isCashExpanded && (
-                          <div className="mt-3 flex gap-3 rounded-xl bg-[#F7F6FD] p-4 text-[12.5px] leading-relaxed text-[#4B5160]">
-                            <Info size={15} className="mt-0.5 shrink-0 text-[#3B6FE0]" />
-                            <div className="space-y-2">
-                              <p>You can pay in cash upon doorstep delivery or at our centre when collecting your parcel.</p>
-                              <p>
-                                Before agreeing to receive the parcel, check if your delivery status has been updated to
-                                “Out of Delivery” or “Ready to Pickup”.
-                              </p>
-                              <p>Before receiving, confirm that the airway bill shows that the parcel from Polygon Holdings.</p>
-                              <p>
-                                Before you make the payment to the courier, confirm your order number, sender information
-                                and order number on the parcel.
-                              </p>
-                            </div>
-                          </div>
-                        )}
-
-                        {!showCashOption && (
-                          <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#F7F6FD] px-4 py-3 text-[12.5px] text-[#4B5160]">
+                        {isCashDisabled ? (
+                          <div className="flex items-center gap-3 rounded-xl bg-[#F7F6FD] px-4 py-3 text-[12.5px] text-[#4B5160]">
                             <Info size={15} className="shrink-0 text-[#3B6FE0]" />
-                            <span>{cashUnavailableMessage}</span>
+                            <span>Cash on delivery payment is not available right now. Please use Online Payment.</span>
                           </div>
+                        ) : (
+                          <>
+                            <div
+                              onClick={() => showCashOption && setPaymentMethod("cash")}
+
+                              className={`flex items-center justify-between gap-3 rounded-xl border px-5 py-4 transition ${showCashOption
+                                ? `cursor-pointer ${optionCls(paymentMethod === "cash")}`
+                                : "cursor-not-allowed border-[#E6E3F5] bg-[#FAFAFC]"
+                                }`}
+                            >
+                              <div className="flex items-center gap-4">
+                                <Radio checked={paymentMethod === "cash" && showCashOption} disabled={!showCashOption} />
+                                <span
+                                  className={`text-[15px] font-medium ${showCashOption ? "text-[#1B1D21]" : "text-[#B1B5C4]"}`}
+                                >
+                                  Pay by Cash
+                                </span>
+                                {!showCashOption && (
+                                  <span className="rounded-full border border-[#F5B5B5] bg-[#FEF2F2] px-2.5 py-0.5 text-[11px] font-medium text-red-500">
+                                    Not Available
+                                  </span>
+                                )}
+                              </div>
+                              {showCashOption && (
+                                <p className="text-right text-[12px] font-semibold text-[#1B1D21]">
+                                  Remaining to Pay :{" "}
+                                  <span className="text-[#FF6338]">Rs. {formatPrice(remainingAfterCredit)}</span>
+                                </p>
+                              )}
+                            </div>
+
+                            {isCashExpanded && (
+                              <div className="mt-3 flex gap-3 rounded-xl bg-[#F7F6FD] p-4 text-[12.5px] leading-relaxed text-[#4B5160]">
+                                <Info size={15} className="mt-0.5 shrink-0 text-[#3B6FE0]" />
+                                <div className="space-y-2">
+                                  <p>You can pay in cash upon doorstep delivery or at our centre when collecting your parcel.</p>
+                                  <p>
+                                    Before agreeing to receive the parcel, check if your delivery status has been updated to
+                                    “Out of Delivery” or “Ready to Pickup”.
+                                  </p>
+                                  <p>Before receiving, confirm that the airway bill shows that the parcel from Polygon Holdings.</p>
+                                  <p>
+                                    Before you make the payment to the courier, confirm your order number, sender information
+                                    and order number on the parcel.
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+
+                            {!showCashOption && (
+                              <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#F7F6FD] px-4 py-3 text-[12.5px] text-[#4B5160]">
+                                <Info size={15} className="shrink-0 text-[#3B6FE0]" />
+                                <span>{cashUnavailableMessage}</span>
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
                     </>
@@ -1107,6 +1184,7 @@ const Page: React.FC = () => {
               )}
             </div>
           </div>
+
 
           {/* ═════════ RIGHT : ORDER SUMMARY ═════════ */}
           <aside className="w-full lg:sticky lg:top-6 lg:w-1/3">
@@ -1192,7 +1270,7 @@ const Page: React.FC = () => {
                       <span className="font-semibold text-[#1B1D21]">Available Promos</span>
                       <span className="text-[#6B7280]">Select one promo per order</span>
                     </div>
-                    <div className="flex gap-2 overflow-x-auto pb-2">
+                    <PromoScroller>
                       {availablePromos.map((p) => {
                         const applied = isCouponApplied && couponCode.trim().toUpperCase() === p.code.toUpperCase();
                         return (
@@ -1201,7 +1279,7 @@ const Page: React.FC = () => {
                             type="button"
                             disabled={isCouponApplied || couponValidationLoading}
                             onClick={() => handleApplyCoupon(p.code)}
-                            className={`flex min-w-[150px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left ${applied
+                            className={`flex min-w-[150px] items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left ${applied
                               ? "border-[#BDEFDC] bg-[#E4FBF3]"
                               : isCouponApplied
                                 ? "border-[#E6E3F5] bg-white opacity-60"
@@ -1213,7 +1291,7 @@ const Page: React.FC = () => {
                               <span className="block text-[10px] text-[#6B7280]">{p.label}</span>
                             </span>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${applied ? "bg-[#BDEFDC] text-[#12806A]" : "bg-[#FFF1EC] text-[#FF6338]"
+                              className={`shrink-0 self-start rounded-full px-2 py-0.5 text-[10px] font-semibold ${applied ? "bg-[#BDEFDC] text-[#12806A]" : "bg-[#FFF1EC] text-[#FF6338]"
                                 }`}
                             >
                               {applied ? "✓ Applied" : "+ Apply"}
@@ -1221,7 +1299,7 @@ const Page: React.FC = () => {
                           </button>
                         );
                       })}
-                    </div>
+                    </PromoScroller>
                   </div>
                 )}
               </div>

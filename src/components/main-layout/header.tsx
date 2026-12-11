@@ -384,7 +384,14 @@ useEffect(() => {
     const section =
       normalizedPath === homeUrl ? document.getElementById(sectionId) : null;
     if (section) {
-      section.scrollIntoView({ behavior: "smooth", block: "start" });
+      const headerHeight = headerWrapRef.current?.getBoundingClientRect().height ?? 0;
+      const sectionTop =
+        section.getBoundingClientRect().top + window.scrollY - headerHeight;
+
+      window.scrollTo({
+        top: Math.max(0, sectionTop),
+        behavior: "smooth",
+      });
       return;
     }
 
@@ -562,7 +569,7 @@ useEffect(() => {
             className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap hover:underline md:ml-0 md:gap-2"
           >
             <span aria-hidden="true">☎</span>
-            +94 11 431 3433
+            +94 71 2 795 795
           </a>
         </div>
       </div>
@@ -630,6 +637,18 @@ useEffect(() => {
                   {renderAuthButtons()}
                 </div>
               </div>
+            )}
+
+            {!isAuthenticated() && isMobile && (
+              <button
+                type="button"
+                onClick={() => setShowGuestPopup(true)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#171d27] transition-colors hover:bg-[#f7f7fc] focus:outline-none focus:ring-2 focus:ring-[#DBDBF8]"
+                aria-label="Add an Account"
+                title="Add an Account"
+              >
+                <FontAwesomeIcon icon={faUser} className="text-xl" aria-hidden="true" />
+              </button>
             )}
 
             <button

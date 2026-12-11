@@ -100,6 +100,7 @@ interface DetailedOrder {
   discount?: string;
   deliveryFee?: number;
   couponDiscount?: number;
+  isFreeDeliveryCoupon?: boolean;
   serviceFee?: number;
   title: string;
 }
@@ -512,6 +513,11 @@ export default function OrderHistory() {
           ),
           deliveryFee: parseFloat(apiOrder.deliveryCharge || "0") || 0,
           couponDiscount: parseFloat(apiOrder.couponDiscount || "0") || 0,
+          isFreeDeliveryCoupon:
+            !!(apiOrder.isFreeDeliveryCoupon ?? apiOrder.hasFreeDeliveryCoupon) ||
+            ["free delivery", "free delivary"].includes(
+              String(apiOrder.couponType || "").trim().toLowerCase(),
+            ),
           serviceFee:
             Number(apiOrder.isPackage) === 0 &&
               String(apiOrder.orderApp || "").trim().toLowerCase() === "dash" &&
@@ -810,10 +816,10 @@ export default function OrderHistory() {
       ) : (
         <div className="flex flex-col items-center justify-center py-10 text-center">
           <div className="relative">
-            <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#FF6232] bg-[#FFF4F0]">
-              <FaShoppingCart className="text-[30px] text-[#FF6232]" />
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#FF6232] bg-[#FFF4F0] md:h-20 md:w-20">
+              <FaShoppingCart className="text-[22px] text-[#FF6232] md:text-[30px]" />
             </span>
-            <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#FF6232] px-1.5 text-[11px] font-semibold text-white">
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FF6232] px-1 text-[10px] font-semibold text-white md:h-6 md:min-w-6 md:px-1.5 md:text-[11px]">
               0
             </span>
           </div>
@@ -918,7 +924,7 @@ function OrderDetailView({
     2,
   );
 
-  const deliveryFeeNum = order.deliveryFee || 0;
+  const deliveryFeeNum = order.isFreeDeliveryCoupon ? 0 : order.deliveryFee || 0;
   const couponDiscountNum = order.couponDiscount || 0;
   const serviceFeeNum = order.serviceFee || 0;
   const grandTotal = formatAmount(
@@ -1061,8 +1067,17 @@ function OrderDetailView({
               </div>
               {!isPickup && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[14px] font-semibold text-[#1F2937]">Delivery Fee</span>
-                  <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(deliveryFeeNum, 2)}</span>
+                  <div>
+                    <span className="text-[14px] font-semibold text-[#1F2937]">Delivery Fee</span>
+                    {order.isFreeDeliveryCoupon && (
+                      <p className="text-[13px] font-medium text-[#12806A]">
+                        Delivery Fee Free Coupon Applied!
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-[14px] font-bold text-[#161C26]">
+                    Rs. {formatAmount(order.isFreeDeliveryCoupon ? 0 : deliveryFeeNum, 2)}
+                  </span>
                 </div>
               )}
               {serviceFeeNum > 0 && (

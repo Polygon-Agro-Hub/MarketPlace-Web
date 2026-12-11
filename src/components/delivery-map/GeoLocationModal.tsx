@@ -33,6 +33,7 @@ interface GeoLocationModalProps {
     onLocationSelect: (lat: number, lng: number) => void;
     initialCenter?: [number, number];
     savedLocation?: [number, number] | null;
+    mode?: 'attach' | 'reattach';
     viewOnly?: boolean;
 }
 
@@ -42,6 +43,7 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
     onLocationSelect,
     initialCenter = DEFAULT_CENTER,
     savedLocation = null,
+    mode = 'attach',
     viewOnly = false
 }) => {
     const mapRef = useRef<HTMLDivElement>(null);
@@ -291,12 +293,18 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
                             </span>
                             <div className="min-w-0">
                                 <h2 className="text-base sm:text-xl font-bold text-[#111827]">
-                                    {viewOnly ? 'View Your Saved Location' : 'Pinpoint Drop-off Spot'}
+                                    {viewOnly
+                                        ? 'View Your Saved Location'
+                                        : mode === 'reattach'
+                                            ? 'Reattach Geo Location'
+                                            : 'Attach Geo Location'}
                                 </h2>
                                 <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
                                     {viewOnly
                                         ? 'This is the drop-off coordinate saved for this address.'
-                                        : 'Tap or drag anywhere on the map to set your exact doorstep coordinate for delivery.'}
+                                        : mode === 'reattach'
+                                            ? 'Your current location is shown. Select a new spot to replace it, or confirm to keep it.'
+                                            : 'Tap or drag anywhere on the map to set your exact doorstep coordinate for delivery.'}
                                 </p>
                             </div>
                         </div>
@@ -366,7 +374,7 @@ const GeoLocationModal: React.FC<GeoLocationModalProps> = ({
                                 disabled={!selectedLocation}
                                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF6232] px-6 h-[40px] text-white text-sm sm:text-base font-medium shadow-[0_6px_16px_rgba(255,98,50,0.28)] hover:bg-[#F0521F] transition-colors disabled:bg-gray-300 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer"
                             >
-                                Confirm Location
+                                {mode === 'reattach' ? 'Update Location' : 'Confirm Location'}
                                 <ArrowRight size={16} />
                             </button>
                         </div>

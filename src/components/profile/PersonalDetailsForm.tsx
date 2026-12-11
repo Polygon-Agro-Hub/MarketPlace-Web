@@ -22,6 +22,9 @@ import {
   getMaxPhoneLength,
 } from '@/components/registration-components/PhoneCodeDropdown';
 
+/** docType from the API: "NIC" or "PASS" */
+const isPassportDoc = (docType?: string | null): boolean =>
+  String(docType ?? '').toUpperCase().startsWith('PASS');
 
 const schema = yup.object().shape({
   title: yup.string().required('Title is required'),
@@ -129,15 +132,16 @@ const schema = yup.object().shape({
     then: (schema) => schema.notRequired(),
     otherwise: (schema) => schema
       .transform((value) => value?.trim())
-      .required('NIC Number / Passport ID is required')
       .test('valid-nic', function (value) {
-        const isPassport = this.options.context?.docType === 'PASS';
-        if (!value) return true;
-        if (isPassport) {
-          return /^[A-Z0-9]{6,12}$/.test(value)
-            ? true
-            : this.createError({ message: 'Enter a valid Passport ID (6-12 letters/numbers)' });
+        const ctx = this.options.context;
+        const isPassport = isPassportDoc(ctx?.docTypeRef?.current ?? ctx?.docType);
+        if (!value) {
+          return this.createError({
+            message: isPassport ? 'Passport ID is required' : 'NIC Number is required',
+          });
         }
+        // Passport: no length validation
+        if (isPassport) return true;
         return /^(\d{9}V|\d{12})$/.test(value)
           ? true
           : this.createError({ message: 'Enter a valid NIC (9 digits + V, or 12 digits)' });
@@ -266,8 +270,15 @@ const PersonalDetailsForm = () => {
   const passwordOnlySchema = schema.pick(['currentPassword', 'newPassword', 'confirmPassword']);
   const isWholesale = buyerType === 'Wholesale';
 
+  // The resolver can keep the context from an earlier render (docType is loaded async),
+  // so validation reads docType through a ref that always holds the latest value.
+  const docTypeRef = useRef(docType);
+  docTypeRef.current = docType;
+
   const { register, reset, resetField, watch, setValue, getValues, trigger, formState: { errors } } = useForm<FormData>({
-    resolver: yupResolver(isWholesale ? passwordOnlySchema : schema, { context: { buyerType, docType } }) as any,
+    resolver: yupResolver(isWholesale ? passwordOnlySchema : schema) as any,
+    // yupResolver ignores schemaOptions.context (RHF's own `context` overrides it), so pass it here
+    context: { buyerType, docType, docTypeRef },
     mode: 'onChange',
     reValidateMode: 'onChange',
     defaultValues: {
@@ -401,10 +412,10 @@ const PersonalDetailsForm = () => {
     return value.trimStart();
   };
 
-  // Same cleaning as the signup form: NIC = 9 digits + V or 12 digits, Passport = A-Z/0-9 (max 12)
+  // NIC = 9 digits + V or 12 digits, Passport = A-Z/0-9 with no length limit
   const handleNicInput = (value: string): string => {
-    if (docType === 'PASS') {
-      return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    if (isPassportDoc(docType)) {
+      return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     }
     const raw = value.toUpperCase().replace(/[^0-9V]/g, '');
     const digits = raw.replace(/V/g, '');
@@ -672,19 +683,12 @@ const PersonalDetailsForm = () => {
     ]);
     if (!valid) return;
 
-    if (isWholesale) {
-      await handlePasswordUpdate();
-    } else {
-      await sendPhoneOtp('password');
-    }
+    // No OTP for password changes; OTP is only used when the mobile number changes.
+    await handlePasswordUpdate();
   };
 
   const handleOTPVerified = async () => {
     setShowOTP(false);
-    if (otpTarget?.purpose === 'password') {
-      await handlePasswordUpdate();
-      return;
-    }
 
     const v = getValues();
     verifiedPhoneRef.current = `${v.countryCode}${v.phoneNumber}|${(v.email || '').trim().toLowerCase()}`;
@@ -915,6 +919,14 @@ const PersonalDetailsForm = () => {
   const passwordSaveDisabled = isLoading || !isPasswordReady;
   const uploadDisabled = isLoading || !profilePic;
 
+  // Only one group can be edited at a time: photo, details or password.
+  // The others are locked until the pending change is saved or undone.
+  const isPhotoDirty = !!profilePic;
+  const isPasswordDirty = !!(currentPassword || newPassword || confirmPassword);
+  const lockPhoto = isProfileChanged || isPasswordDirty;
+  const lockDetails = isPhotoDirty || isPasswordDirty;
+  const lockPassword = isPhotoDirty || isProfileChanged;
+
   // Props for the new Personal Details UI (src/components/profile/personal-details)
   const viewProps: PersonalDetailsViewProps = {
     register,
@@ -951,7 +963,10 @@ const PersonalDetailsForm = () => {
     setShowNewPassword,
     showConfirmPassword,
     setShowConfirmPassword,
-    isAvalabaleChange
+    isAvalabaleChange,
+    lockPhoto,
+    lockDetails,
+    lockPassword,
   };
 
   return (

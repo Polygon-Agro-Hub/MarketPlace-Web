@@ -9,8 +9,10 @@ import {
   ArrowRight,
   Award,
   BadgeCheck,
+  PlusCircle,
 } from "lucide-react";
 import CartStepper from "@/components/top-navigation/CartStepper";
+import Loader from "@/components/loader-spinner/Loader";
 import {
   getUserCart,
   updateCartProductQuantity,
@@ -19,8 +21,8 @@ import {
   bulkRemoveCartProducts,
 
 } from "@/services/cart-service";
-import { addPackageQty, decrementPackageQty } from "@/services/product-service";
-import { useSelector } from "react-redux";
+import { addPackageQty, decrementPackageQty, validateCartItems } from "@/services/product-service";
+import { useSelector, useStore } from "react-redux";
 import { RootState } from "@/store";
 import { useDispatch } from "react-redux";
 import {
@@ -28,6 +30,7 @@ import {
   updateProductQuantity,
   removeProduct,
   removePackage,
+  adjustPackageQuantity,
   selectCartSummary,
 } from "@/store/slices/cartItemsSlice";
 import { useRouter } from "next/navigation";
@@ -40,7 +43,7 @@ import { updateCartInfo } from "@/store/slices/authSlice";
 import { getCartInfo } from "@/services/auth-service";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import invalidPackageIcon from "../../../public/invalid-package.png";
-import socketService from "@/services/socketService";
+// import socketService from "@/services/socketService";
 import { FaInfoCircle, FaClock } from "react-icons/fa";
 
 interface MarketplaceItem {
@@ -64,7 +67,7 @@ interface SeasonalNotice {
 
 interface CartPackage {
   id: number;
-  packageId?: number; 
+  packageId?: number;
   cartItemId: number;
   packageName: string;
   totalItems: number;
@@ -228,12 +231,12 @@ const PackageItemInfo = ({
           style={
             isMobile && mobileTooltipPosition
               ? {
-                  left: mobileTooltipPosition.left,
-                  top: mobileTooltipPosition.top,
-                  width: mobileTooltipPosition.width,
-                  maxHeight: "calc(100dvh - 24px)",
-                  overflowY: "auto",
-                }
+                left: mobileTooltipPosition.left,
+                top: mobileTooltipPosition.top,
+                width: mobileTooltipPosition.width,
+                maxHeight: "calc(100dvh - 24px)",
+                overflowY: "auto",
+              }
               : undefined
           }
         >
@@ -285,6 +288,33 @@ const PackageItemInfo = ({
   );
 };
 
+// Unsaved quantity edits survive a browser refresh via sessionStorage (no API calls)
+type StoredPending = { productId: number; newQuantity: number; unit?: "kg" | "g" };
+
+const readStoredPending = (key: string): StoredPending[] => {
+  if (!key || typeof window === "undefined") return [];
+  try {
+    const parsed = JSON.parse(window.sessionStorage.getItem(key) || "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter(
+        (u) => Number.isFinite(u?.productId) && Number.isFinite(u?.newQuantity),
+      )
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeStoredPending = (key: string, updates: StoredPending[]) => {
+  if (!key || typeof window === "undefined") return;
+  try {
+    if (updates.length === 0) window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, JSON.stringify(updates));
+  } catch {
+    /* storage unavailable - edits just won't survive a refresh */
+  }
+};
+
 const Page: React.FC = () => {
   const NavArray = [
     { name: "Cart", path: "/cart", status: true },
@@ -295,6 +325,9 @@ const Page: React.FC = () => {
   const token = useSelector((state: RootState) => state.auth.token) as
     | string
     | null;
+  const rehydrated = useSelector(
+    (state: any) => state._persist?.rehydrated === true,
+  ) as boolean;
   const cartData = useSelector((state: RootState) => state.cartItems);
   const calculatedSummary = useSelector(selectCartSummary);
 
@@ -333,7 +366,17 @@ const Page: React.FC = () => {
     (state: RootState) => state.auth.user?.buyerType,
   );
 
-  const [updatingPkgId, setUpdatingPkgId] = useState<number | null>(null);
+  const store = useStore<RootState>();
+
+  const pkgQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const pkgPendingRef = useRef(0);
+  const pkgErrorRef = useRef<string | null>(null);
+  const pkgFailuresRef = useRef(0);
+
+  const pendingUpdatesRef = useRef(pendingUpdates);
+  const unitSelectionRef = useRef(unitSelection);
+  pendingUpdatesRef.current = pendingUpdates;
+  unitSelectionRef.current = unitSelection;
 
   const getPkgKey = (p: any) => p.packageId ?? p.id;
 
@@ -359,17 +402,18 @@ const Page: React.FC = () => {
   const dispatch = useDispatch();
   const router = useRouter();
   const authCart = useSelector((state: RootState) => state.auth.cart);
+  const pendingStorageKey = token ? `cart-pending-qty:${token.slice(-16)}` : "";
   const [catalogNotice, setCatalogNotice] = useState<string | null>(null);
 
-  // Refs so the socket listener always sees the latest values
-  const pendingUpdatesRef = useRef(pendingUpdates);
-  const unitSelectionRef = useRef(unitSelection);
-  const busyRef = useRef(false);
-  const refreshRef = useRef<() => Promise<void>>(async () => { });
+  // // Refs so the socket listener always sees the latest values
+  // const pendingUpdatesRef = useRef(pendingUpdates);
+  // const unitSelectionRef = useRef(unitSelection);
+  // const busyRef = useRef(false);
+  // const refreshRef = useRef<() => Promise<void>>(async () => { });
 
-  pendingUpdatesRef.current = pendingUpdates;
-  unitSelectionRef.current = unitSelection;
-  busyRef.current = checkoutLoading || removingItems.size > 0 || bulkDeleteLoading;
+  // pendingUpdatesRef.current = pendingUpdates;
+  // unitSelectionRef.current = unitSelection;
+  // busyRef.current = checkoutLoading || removingItems.size > 0 || bulkDeleteLoading;
 
 
   useEffect(() => {
@@ -553,36 +597,55 @@ const Page: React.FC = () => {
           })
           .filter((itemGroup) => itemGroup.Items.length > 0);
 
+        // Quantity edits are only saved on checkout, so restore the ones made before this
+        // refresh (kept in sessionStorage - no extra API calls) on top of the server data.
+        const existingIds = new Set<number>(
+          filteredAdditionalItems.flatMap((g: AdditionalItems) =>
+            g.Items.map((i: CartItem) => i.id),
+          ),
+        );
+        const restoredPending = readStoredPending(pendingStorageKey).filter((u) =>
+          existingIds.has(u.productId),
+        );
+        const mergedAdditionalItems = mergeAdditionalItemsWithPending(
+          filteredAdditionalItems,
+          restoredPending,
+        );
+
         const initialUnitSelection: Record<number, "kg" | "g"> = {};
-        filteredAdditionalItems.forEach((itemGroup: AdditionalItems) => {
+        mergedAdditionalItems.forEach((itemGroup: AdditionalItems) => {
           itemGroup.Items.forEach((item: CartItem) => {
             const normalizedUnit = item.unit.toLowerCase() === "kg" ? "kg" : "g";
             initialUnitSelection[item.id] = normalizedUnit;
           });
+        });
+        restoredPending.forEach((u) => {
+          if (u.unit === "kg" || u.unit === "g") initialUnitSelection[u.productId] = u.unit;
         });
 
         dispatch(
           setCartData({
             cart: response.cart,
             packages: response.packages,
-            additionalItems: filteredAdditionalItems,
+            additionalItems: mergedAdditionalItems,
             summary: response.summary,
           }),
         );
+        setPendingUpdates(restoredPending);
 
         const hasValidPackages =
           response.packages &&
           response.packages.some((pkg: CartPackage) => pkg.status !== "Disabled");
         const hasAdditionalItems =
-          filteredAdditionalItems.length > 0 &&
-          filteredAdditionalItems.some(
+          mergedAdditionalItems.length > 0 &&
+          mergedAdditionalItems.some(
             (group: AdditionalItems) => group.Items && group.Items.length > 0,
           );
         const cartHasOnlyInvalidItems = !hasValidPackages && !hasAdditionalItems;
 
         const freshSummary = computeSummaryFrom(
           response.packages,
-          filteredAdditionalItems,
+          mergedAdditionalItems,
           initialUnitSelection,
         );
 
@@ -611,106 +674,130 @@ const Page: React.FC = () => {
       }
     };
 
+    if (!rehydrated) return;
     if (token) fetchCartData();
-  }, [token, dispatch]);
+    else setLoading(false);
+  }, [token, dispatch, rehydrated]);
 
-  // Silent refresh: no spinner, keeps pending quantity edits and unit choices
-  const refreshCartRealtime = async () => {
-    if (!token) return;
-    try {
-      const response = await getUserCart(token);
+  // Mirror unsaved quantity edits to sessionStorage so a browser refresh keeps them
+  // (nothing is sent to the server until checkout, so there are no per-click API calls).
+  useEffect(() => {
+    if (loading) return; // don't overwrite the stored edits before they are restored
+    writeStoredPending(
+      pendingStorageKey,
+      pendingUpdates.map((u) => ({
+        productId: u.productId,
+        newQuantity: u.newQuantity,
+        unit: unitSelection[u.productId] ?? u.unit,
+      })),
+    );
+  }, [pendingUpdates, unitSelection, loading, pendingStorageKey]);
 
-      const disabledProductIds: number[] = [];
-      const filteredAdditionalItems = (response.additionalItems || [])
-        .map((group: AdditionalItems) => ({
-          ...group,
-          Items: group.Items.filter((item: CartItem) => {
-            if (item.isEnable === 0) {
-              disabledProductIds.push(item.id);
-              return false;
-            }
-            return true;
-          }),
-        }))
-        .filter((group: AdditionalItems) => group.Items.length > 0);
+  // // Silent refresh: no spinner, keeps pending quantity edits and unit choices
+  // const refreshCartRealtime = async () => {
+  //   if (!token) return;
+  //   try {
+  //     const response = await getUserCart(token);
 
-      // Keep the user's unsaved quantity edits on top of fresh server data
-      const merged = mergeAdditionalItemsWithPending(
-        filteredAdditionalItems,
-        pendingUpdatesRef.current,
-      );
-      const unitSel = buildUnitSelection(merged, unitSelectionRef.current);
+  //     const disabledProductIds: number[] = [];
+  //     const filteredAdditionalItems = (response.additionalItems || [])
+  //       .map((group: AdditionalItems) => ({
+  //         ...group,
+  //         Items: group.Items.filter((item) => {
+  //           if (item.isEnable === 0) {
+  //             disabledProductIds.push(item.id);
+  //             return false;
+  //           }
+  //           return true;
+  //         }),
+  //       }))
+  //       .filter((group: AdditionalItems) => group.Items.length > 0);
 
-      dispatch(
-        setCartData({
-          cart: response.cart,
-          packages: response.packages, // disabled ones render as <InvalidPackageCard/>
-          additionalItems: merged,
-          summary: response.summary,
-        }),
-      );
-      setUnitSelection(unitSel);
+  //     // Keep the user's unsaved quantity edits on top of fresh server data
+  //     const merged = mergeAdditionalItemsWithPending(
+  //       filteredAdditionalItems,
+  //       pendingUpdatesRef.current,
+  //     );
+  //     const unitSel = buildUnitSelection(merged, unitSelectionRef.current);
 
-      // Drop selections / pending edits for items that no longer exist
-      const validIds = new Set<number>(
-        merged.flatMap((g: AdditionalItems) => g.Items.map((i) => i.id)),
-      );
-      setSelectedProducts((prev) => {
-        const next = new Set(Array.from(prev).filter((id) => validIds.has(id)));
-        setSelectAll(validIds.size > 0 && Array.from(validIds).every((id) => next.has(id)));
-        return next;
-      });
-      setPendingUpdates((prev) => prev.filter((u) => validIds.has(u.productId)));
+  //     dispatch(
+  //       setCartData({
+  //         cart: response.cart,
+  //         packages: response.packages, // disabled ones render as <InvalidPackageCard/>
+  //         additionalItems: merged,
+  //         summary: response.summary,
+  //       }),
+  //     );
+  //     setUnitSelection(unitSel);
 
-      // Header bag count/price (computeSummaryFrom already skips disabled packages)
-      const summary = computeSummaryFrom(response.packages, merged, unitSel);
-      dispatch(
-        updateCartInfo({
-          price: parseFloat(summary.finalTotal.toFixed(2)),
-          count: summary.totalItems,
-        }),
-      );
+  //     // Drop selections / pending edits for items that no longer exist
+  //     const validIds = new Set<number>(
+  //       merged.flatMap((g: AdditionalItems) => g.Items.map((i) => i.id)),
+  //     );
+  //     setSelectedProducts((prev) => {
+  //       const next = new Set(Array.from(prev).filter((id) => validIds.has(id)));
+  //       setSelectAll(validIds.size > 0 && Array.from(validIds).every((id) => next.has(id)));
+  //       return next;
+  //     });
+  //     setPendingUpdates((prev) => prev.filter((u) => validIds.has(u.productId)));
 
-      if (disabledProductIds.length > 0) {
-        setCatalogNotice(
-          "Some items in your cart are no longer available and were removed.",
-        );
-        bulkRemoveCartProducts(disabledProductIds, token).catch((err) =>
-          console.error("Silent cleanup of disabled products failed:", err),
-        );
-      }
-    } catch (err) {
-      console.error("Realtime cart refresh failed:", err); // don't replace the page with an error
-    }
-  };
-  refreshRef.current = refreshCartRealtime;
+  //     // Header bag count/price (computeSummaryFrom already skips disabled packages)
+  //     const summary = computeSummaryFrom(response.packages, merged, unitSel);
+  //     dispatch(
+  //       updateCartInfo({
+  //         price: parseFloat(summary.finalTotal.toFixed(2)),
+  //         count: summary.totalItems,
+  //       }),
+  //     );
+
+  //     if (disabledProductIds.length > 0) {
+  //       setCatalogNotice(
+  //         "Some items in your cart are no longer available and were removed.",
+  //       );
+  //       bulkRemoveCartProducts(disabledProductIds, token).catch((err) =>
+  //         console.error("Silent cleanup of disabled products failed:", err),
+  //       );
+  //     }
+  //   } catch (err) {
+  //     console.error("Realtime cart refresh failed:", err); // don't replace the page with an error
+  //   }
+  // };
+  // refreshRef.current = refreshCartRealtime;
 
   useEffect(() => {
     if (!token) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const run = async () => {
+      try {
+        const response = await getUserCart(token);
+        const additionalItems = applyCartRefresh(response, pendingUpdates);
+        const unitSel = buildUnitSelection(additionalItems, unitSelection);
+        await syncCartInfoSummary(
+          response.packages || [],
+          additionalItems,
+          unitSel,
+          response.cart?.creditBalance,
+        );
+      } catch (err) {
+        console.error("Realtime cart refresh failed:", err);
+      }
+    };
 
     const schedule = (delay: number) => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(run, delay);
     };
 
-    const run = () => {
-      if (busyRef.current) {
-        schedule(1000); // user is mid-action, try again shortly
-        return;
-      }
-      refreshRef.current();
-    };
+    // const unsubscribe = socketService.onCatalogUpdate(() => {
+    //   schedule(300 + Math.random() * 700);
+    // });
 
-    const unsubscribe = socketService.onCatalogUpdate(() => {
-      schedule(300 + Math.random() * 700); // debounce + jitter
-    });
-
-    return () => {
-      unsubscribe();
-      if (timer) clearTimeout(timer);
-    };
-  }, [token]);
+    // return () => {
+    //   unsubscribe();
+    //   if (timer) clearTimeout(timer);
+    // };
+  }, [token, pendingUpdates, unitSelection]);
 
   const hasInvalidPackage = (): boolean => {
     return Boolean(
@@ -723,7 +810,7 @@ const Page: React.FC = () => {
 
     if (cartData.additionalItems) {
       cartData.additionalItems.forEach((itemGroup) => {
-        itemGroup.Items.forEach((item) => {
+        itemGroup.Items.filter(isActiveItem).forEach((item) => {
           const comPrice = ((item as any).comPrice as number) || 0;
           const discountedPrice = item.discountedPrice ?? item.normalPrice;
           const selectedUnit = unitSelection[item.id] || item.unit;
@@ -739,8 +826,9 @@ const Page: React.FC = () => {
     return parseFloat(totalSaved.toFixed(2));
   };
 
-  const formatPrice = (price: number): string => {
-    const fixedPrice = parseFloat(price.toFixed(2));
+  const formatPrice = (price: number | null | undefined): string => {
+    const safe = Number(price);
+    const fixedPrice = Number.isFinite(safe) ? safe : 0;
     const [integerPart, decimalPart] = fixedPrice.toFixed(2).split(".");
     const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     return `${formattedInteger}.${decimalPart}`;
@@ -748,6 +836,7 @@ const Page: React.FC = () => {
 
 
   const pad2 = (n: number) => String(n).padStart(2, "0");
+  const isActiveItem = (item: CartItem) => item.isEnable !== 0;
 
   // min / max in the CURRENTLY SELECTED unit (same math your handler uses)
   const getLimits = (item: CartItem) => {
@@ -762,16 +851,16 @@ const Page: React.FC = () => {
   };
 
   const sectionHeader = (title: string, count: number, label: string, amount: number) => (
-    <div className="flex items-end justify-between mb-4">
-      <div className="flex items-center gap-3">
-        <h2 className="text-[22px] font-semibold text-[#1B1D21]">{title}</h2>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F4F2FA] text-[13px] font-semibold text-[#1B1D21]">
+    <div className="mb-3 flex items-end justify-between gap-3 md:mb-4">
+      <div className="flex min-w-0 items-center gap-2 md:gap-3">
+        <h2 className="text-[15px] font-semibold leading-tight text-[#1B1D21] md:text-[22px]">{title}</h2>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F4F2FA] text-[11px] font-semibold text-[#1B1D21] md:h-8 md:w-8 md:text-[13px]">
           {pad2(count)}
         </span>
       </div>
-      <div className="text-right">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-[#8A91A0]">{label}</p>
-        <p className="text-[18px] font-bold text-[#1B1D21]">Rs. {formatPrice(amount)}</p>
+      <div className="shrink-0 text-right">
+        <p className="text-[9px] font-medium uppercase tracking-wider text-[#8A91A0] md:text-[11px]">{label}</p>
+        <p className="text-[13px] font-bold text-[#1B1D21] md:text-[18px]">Rs. {formatPrice(amount)}</p>
       </div>
     </div>
   );
@@ -828,6 +917,44 @@ const Page: React.FC = () => {
       const filtered = prev.filter((update) => update.productId !== itemId);
       return [...filtered, { productId: itemId, newQuantity }];
     });
+  };
+
+
+  // Checks the cart on the server before the delivery modal is shown.
+  // If anything is disabled, the modal stays closed and the cart is refreshed
+  // so the invalid package / product cards appear.
+  // Server-side check right before the delivery modal. Returns true if the modal was opened.
+  const openDeliveryModalIfValid = async (): Promise<boolean> => {
+    if (!token) return false;
+
+    try {
+      const result = await validateCartItems(token);
+
+      if (result.hasUnavailableItems) {
+        setCatalogNotice(
+          "Some items in your cart are no longer available. Please remove them to continue.",
+        );
+
+        // Refresh so disabled items show as unavailable, keeping unsaved quantity edits
+        try {
+          const response = await getUserCart(token);
+          applyCartRefresh(response, pendingUpdates);
+        } catch (refreshErr) {
+          console.error("Cart refresh after availability check failed:", refreshErr);
+        }
+        return false; // do NOT open the modal
+      }
+
+      setCatalogNotice(null);
+      setShowDeliveryModal(true);   // <-- the line that was replaced by mistake
+      return true;
+    } catch (err: any) {
+      console.error("Cart availability check failed:", err);
+      setCatalogNotice(
+        err?.message || "Could not verify your cart. Please try again.",
+      );
+      return false;
+    }
   };
 
   const handleProductQuantityChange = (productId: number, delta: number) => {
@@ -906,7 +1033,7 @@ const Page: React.FC = () => {
     );
     const updatedPackageTotal =
       cartData.packages?.reduce((sum, pkg) => sum + pkg.price * pkg.quantity, 0) ?? 0;
-    const updatedProductTotal = updatedItems.reduce((item_acc, item) => {
+    const updatedProductTotal = updatedItems.filter(isActiveItem).reduce((item_acc, item) => {
       const unit = unitSelection[item.id] || item.unit;
       const price = calculatePrice(item.normalPrice, unit, item.quantity);
       const discount = calculateDiscount(item.discount, unit, item.quantity);
@@ -933,8 +1060,21 @@ const Page: React.FC = () => {
     const itemKey = `product-${productId}`;
     if (removingItems.has(itemKey)) return;
 
+    // Drop it from the selection right away, so "Delete Selected Items"
+    // doesn't count an item that is already being removed.
+    const wasSelected = selectedProducts.has(productId);
+    if (wasSelected) {
+      setSelectedProducts((prev) => {
+        const next = new Set(prev);
+        next.delete(productId);
+        return next;
+      });
+      setSelectAll(false);
+    }
+
     try {
       setRemovingItems((prev) => new Set(prev).add(itemKey));
+      await pkgQueueRef.current;
       await removeCartProduct(productId, token);
       dispatch(removeProduct(productId));
 
@@ -952,6 +1092,17 @@ const Page: React.FC = () => {
       setShowSuccessPopup(true);
     } catch (error: any) {
       console.error("Error removing product:", error);
+      // Removal failed: the item is still in the cart, so restore its selection
+      if (wasSelected) {
+        setSelectedProducts((prev) => {
+          const next = new Set(prev).add(productId);
+          const allProductIds = getAllProductIds();
+          setSelectAll(
+            allProductIds.length > 0 && allProductIds.every((id) => next.has(id)),
+          );
+          return next;
+        });
+      }
       alert("Failed to remove item. Please try again.");
     } finally {
       setRemovingItems((prev) => {
@@ -966,13 +1117,31 @@ const Page: React.FC = () => {
     setShowConfirmModal({ type: "package", id: packageId });
   };
 
+  const removeAllPackageRows = async (packageKey: number) => {
+    await pkgQueueRef.current; // let queued package changes finish first
+    const rowCount =
+      (store.getState().cartItems.packages || []).filter((p) => getPkgKey(p) === packageKey).length || 1;
+
+    await removeCartPackage(packageKey, token); // first call must succeed
+
+    for (let i = 1; i < rowCount; i++) {
+      try {
+        await removeCartPackage(packageKey, token);
+      } catch {
+        break; // backend already removed everything
+      }
+    }
+    dispatch(removePackage(packageKey));
+  };
+
   const confirmRemovePackage = async (packageId: number) => {
     const itemKey = `package-${packageId}`;
     if (removingItems.has(itemKey)) return;
 
     try {
+      // confirmRemovePackage
       setRemovingItems((prev) => new Set(prev).add(itemKey));
-      await removeCartPackage(packageId, token);
+      await removeAllPackageRows(packageId);          // was: removeCartPackage + dispatch
       dispatch(removePackage(packageId));
 
       const updatedCartData = await getUserCart(token);
@@ -1000,43 +1169,69 @@ const Page: React.FC = () => {
     }
   };
 
-  const reloadAfterPackageQtyChange = async () => {
-    const updatedCartData = await getUserCart(token);
-    const merged = applyCartRefresh(updatedCartData, pendingUpdates);
-    await syncCartInfoSummary(
-      updatedCartData.packages,
-      merged,
-      unitSelection,
-      updatedCartData.cart?.creditBalance ?? authCart.creditBalance,
+  const syncHeaderFromStore = () => {
+    const { packages, additionalItems } = store.getState().cartItems;
+    const { finalTotal, totalItems } = computeSummaryFrom(
+      packages,
+      additionalItems,
+      unitSelectionRef.current,
+    );
+    dispatch(
+      updateCartInfo({
+        price: parseFloat(finalTotal.toFixed(2)),
+        count: totalItems,
+      }),
     );
   };
 
-  const handleIncreasePackage = async (pkg: CartPackage) => {
-    if (!token || updatingPkgId !== null) return;
+  const syncAfterPackageQueue = async () => {
     try {
-      setUpdatingPkgId(getPkgKey(pkg));
-      await addPackageQty(getPkgKey(pkg), token, 1);
-      await reloadAfterPackageQtyChange();
-    } catch (error: any) {
-      console.error("Error increasing package quantity:", error);
-      alert(error.message || "Failed to update quantity. Please try again.");
-    } finally {
-      setUpdatingPkgId(null);
+      const response = await getUserCart(token);
+      if (pkgPendingRef.current > 0) return;
+      applyCartRefresh(response, pendingUpdatesRef.current);
+      syncHeaderFromStore();
+    } catch (error) {
+      console.error("Error syncing cart:", error);
     }
   };
 
-  const handleDecreasePackage = async (pkg: CartPackage) => {
-    if (!token || updatingPkgId !== null || pkg.quantity <= 1) return;
-    try {
-      setUpdatingPkgId(getPkgKey(pkg));
-      await decrementPackageQty(getPkgKey(pkg), token);
-      await reloadAfterPackageQtyChange();
-    } catch (error: any) {
-      console.error("Error decreasing package quantity:", error);
-      alert(error.message || "Failed to update quantity. Please try again.");
-    } finally {
-      setUpdatingPkgId(null);
-    }
+  const changePackageQty = (pkg: CartPackage, delta: 1 | -1) => {
+    if (!token || checkoutLoading) return;
+    const packageKey = getPkgKey(pkg);
+
+    dispatch(adjustPackageQuantity({ packageKey, delta }));
+    syncHeaderFromStore();
+    pkgPendingRef.current += 1;
+
+    pkgQueueRef.current = pkgQueueRef.current.then(async () => {
+      try {
+        if (delta > 0) await addPackageQty(packageKey, token, 1);
+        else await decrementPackageQty(packageKey, token);
+      } catch (error: any) {
+        console.error("Error updating package quantity:", error);
+        pkgFailuresRef.current += 1;
+        pkgErrorRef.current =
+          error.message || "Failed to update quantity. Please try again.";
+        // Undo the instant update
+        dispatch(adjustPackageQuantity({ packageKey, delta: delta > 0 ? -1 : 1 }));
+        syncHeaderFromStore();
+      }
+      pkgPendingRef.current -= 1;
+      if (pkgPendingRef.current > 0) return;
+
+      await syncAfterPackageQueue();
+      if (pkgErrorRef.current) {
+        const message = pkgErrorRef.current;
+        pkgErrorRef.current = null;
+        alert(message);
+      }
+    });
+  };
+
+  const handleIncreasePackage = (pkg: CartPackage) => changePackageQty(pkg, 1);
+
+  const handleDecreasePackage = (pkg: CartPackage) => {
+    if (pkg.quantity > 1) changePackageQty(pkg, -1);
   };
 
   const getAllProductIds = (): number[] => {
@@ -1107,6 +1302,7 @@ const Page: React.FC = () => {
         throw new Error("No valid product IDs to delete");
       }
 
+      await pkgQueueRef.current; // let queued package changes finish first
       await bulkRemoveCartProducts(validProductIds, token);
       validProductIds.forEach((productId) => dispatch(removeProduct(productId)));
 
@@ -1143,8 +1339,7 @@ const Page: React.FC = () => {
 
     try {
       setRemovingItems((prev) => new Set(prev).add(itemKey));
-
-      await removeCartPackage(packageId, token);
+      await removeAllPackageRows(packageId);
 
       dispatch(removePackage(packageId));
 
@@ -1210,6 +1405,10 @@ const Page: React.FC = () => {
     try {
       setCheckoutLoading(true);
 
+      const failuresBefore = pkgFailuresRef.current;
+      await pkgQueueRef.current;
+      if (pkgFailuresRef.current !== failuresBefore) return;
+
       for (const update of pendingUpdates) {
         const unit = unitSelection[update.productId];
         await updateCartProductQuantity(update.productId, update.newQuantity, token, unit);
@@ -1266,7 +1465,7 @@ const Page: React.FC = () => {
         console.error("Error fetching cart info:", cartError);
       }
 
-      setShowDeliveryModal(true);
+      await openDeliveryModalIfValid();
     } catch (error) {
       console.error("Error during checkout:", error);
       alert("Something went wrong. Please try again.");
@@ -1283,6 +1482,14 @@ const Page: React.FC = () => {
     }
   };
 
+  const handleAddMore = () => {
+    if (buyerType === "Wholesale") {
+      router.push("/wholesale/home");
+    } else {
+      router.push("/");
+    }
+  };
+
   const handleDeliveryMethodSelect = (method: any) => {
     setSelectedDeliveryMethod(method);
     setShowDeliveryModal(false);
@@ -1290,7 +1497,7 @@ const Page: React.FC = () => {
   };
 
   const calculateItemGroupTotal = (itemGroup: AdditionalItems): number => {
-    return itemGroup.Items.reduce((total, item) => {
+    return itemGroup.Items.filter(isActiveItem).reduce((total, item) => {
       const selectedUnit = unitSelection[item.id] || item.unit;
       const itemPrice = calculatePrice(item.normalPrice, selectedUnit, item.quantity);
       const itemDiscount = calculateDiscount(item.discount, selectedUnit, item.quantity);
@@ -1316,6 +1523,8 @@ const Page: React.FC = () => {
 
     (additionalItems || []).forEach((itemGroup) => {
       itemGroup.Items.forEach((item) => {
+        if (!isActiveItem(item)) return;   // ← add this
+
         const selectedUnit = unitSel[item.id] || item.unit;
         const itemPrice = calculatePrice(item.normalPrice, selectedUnit, item.quantity);
         const itemDiscount = calculateDiscount(item.discount, selectedUnit, item.quantity);
@@ -1433,7 +1642,7 @@ const Page: React.FC = () => {
             <img
               src={item.image}
               alt={item.name}
-              className="h-14 w-14 shrink-0 object-contain opacity-40"
+              className="h-9 w-14 shrink-0 rounded-md object-cover md:h-14 md:w-14 md:rounded-xl md:object-contain"
               onError={(e) => (e.currentTarget.src = "/placeholder-image.jpg")}
             />
             <div className="min-w-0 flex-1">
@@ -1508,7 +1717,7 @@ const Page: React.FC = () => {
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-semibold text-[#1B1D21]">{item.name}</p>
             <p className="text-[12px] md:text-[13px]">
-              <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(item.normalPrice)}</span>{" "}
+              <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(item.normalPrice - item.discount)}</span>{" "}
               <span className="text-[#8A91A0]">/ per kg</span>
             </p>
           </div>
@@ -1593,10 +1802,10 @@ const Page: React.FC = () => {
     );
   };
   const renderUnavailablePackage = (pkg: CartPackage) => {
-    const isRemoving = removingItems.has(`package-${pkg.id}`);
+    const isRemoving = removingItems.has(`package-${getPkgKey(pkg)}`);
     return (
       <div
-        key={pkg.id}
+        key={getPkgKey(pkg)}
         className={`flex items-center justify-between gap-3 rounded-2xl border border-dashed border-[#F5A3AE] bg-[#FFF4F5] p-4 md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
           }`}
       >
@@ -1623,35 +1832,35 @@ const Page: React.FC = () => {
 
   const renderPackageCard = (pkg: CartPackage) => {
     if (pkg.status === "Disabled") return renderUnavailablePackage(pkg);
-    const isRemoving = removingItems.has(`package-${pkg.id}`);
+
+  const packageKey = getPkgKey(pkg);
+  const isRemoving = removingItems.has(`package-${packageKey}`);
 
     return (
       <div
-        key={pkg.id}
-        className={`rounded-2xl border border-[#E6E3F5] bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
+        key={packageKey}
+        className={`rounded-2xl border border-[#E6E3F5] bg-white p-3 shadow-[0_2px_10px_rgba(30,20,70,0.05)] md:px-6 md:py-5 ${isRemoving ? "opacity-50" : ""
           }`}
       >
-        {/* name | (qty stepper) | price | trash */}
-        <div className="flex items-center gap-3">
+        {/* name | qty stepper | price | trash */}
+        <div className="flex items-center gap-2 md:gap-3">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold text-[#1B1D21] md:text-[18px]">{pkg.packageName}</p>
-            <p className="text-[11px] md:text-[13px]">
+            <p className="truncate text-[13px] font-semibold text-[#1B1D21] md:text-[18px]">
+              {pkg.packageName}
+            </p>
+            <p className="truncate text-[9px] md:text-[13px]">
               <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(pkg.price)}</span>{" "}
               <span className="text-[#8A91A0]">/ per package</span>
             </p>
           </div>
 
-          {/* PACKAGE QTY STEPPER: the design has one here, but your page has no handler for
-            changing package quantity yet. When you add it, put the same pill used for
-            products here (bg-[#F1F2F4] rounded-full p-1, − qty +). */}
-
-          <div className="flex shrink-0 items-center gap-2 rounded-full bg-[#F1F2F4] p-1 md:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#F1F2F4] p-1 md:gap-3">
             <button
               type="button"
               onClick={() => handleDecreasePackage(pkg)}
-              disabled={pkg.quantity <= 1 || updatingPkgId !== null || isRemoving}
+              disabled={pkg.quantity <= 1 || checkoutLoading || isRemoving}
               aria-label="Decrease package quantity"
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || updatingPkgId !== null
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${pkg.quantity <= 1 || checkoutLoading
                 ? "cursor-not-allowed bg-[#D5D8DE]"
                 : "cursor-pointer bg-[#1B1D21]"
                 }`}
@@ -1659,16 +1868,18 @@ const Page: React.FC = () => {
               <Minus size={12} />
             </button>
 
-            <span className="min-w-[24px] text-center text-[12px] font-semibold text-[#1B1D21] md:text-sm">
+            <span className="min-w-[16px] text-center text-[12px] font-semibold text-[#1B1D21] md:min-w-[24px] md:text-sm">
               {pkg.quantity}
             </span>
 
             <button
               type="button"
               onClick={() => handleIncreasePackage(pkg)}
-              disabled={updatingPkgId !== null || isRemoving}
+              disabled={checkoutLoading || isRemoving}
               aria-label="Increase package quantity"
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${updatingPkgId !== null ? "cursor-not-allowed bg-[#D5D8DE]" : "cursor-pointer bg-[#1B1D21]"
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-white md:h-7 md:w-7 ${checkoutLoading
+                ? "cursor-not-allowed bg-[#D5D8DE]"
+                : "cursor-pointer bg-[#1B1D21]"
                 }`}
             >
               <Plus size={12} />
@@ -1676,16 +1887,16 @@ const Page: React.FC = () => {
           </div>
 
           <div className="shrink-0 text-right">
-            <p className="text-[10px] text-[#8A91A0] md:text-[11px]">
+            <p className="text-[9px] text-[#8A91A0] md:text-[11px]">
               Rs. {formatPrice(pkg.price)} x {pkg.quantity}
             </p>
-            <p className="text-[14px] font-bold text-[#1B1D21] md:text-[18px]">
+            <p className="text-[12px] font-bold text-[#1B1D21] md:text-[18px]">
               Rs. {formatPrice(pkg.price * pkg.quantity)}
             </p>
           </div>
 
           <TrashBtn
-            onClick={() => handleRemovePackage(getPkgKey(pkg))}
+            onClick={() => handleRemovePackage(packageKey)}
             disabled={isRemoving}
             title={isRemoving ? "Removing..." : "Remove package"}
           />
@@ -1698,20 +1909,22 @@ const Page: React.FC = () => {
         )}
 
         <div className="mt-3 border-t border-[#F0EEF7] pt-3 md:mt-4 md:pt-4">
-          <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-wide text-[#6B7280] md:mb-3 md:text-[12px] md:font-medium md:normal-case md:tracking-normal">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[#6B7280] md:mb-3 md:text-[12px] md:font-medium md:normal-case md:tracking-normal">
             Package Content
           </p>
           <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-3">
             {pkg.items.map((it, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between gap-2 rounded-xl border border-[#E6E3F5] bg-white px-3 py-2 md:px-4 md:py-2.5"
+                className="flex items-center justify-between gap-1.5 rounded-lg border border-[#E6E3F5] bg-white px-2 py-1.5 md:rounded-xl md:px-4 md:py-2.5"
               >
                 <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
-                  <span className="truncate text-[12px] font-medium text-[#1B1D21] md:text-[13px]">{it.name}</span>
+                  <span className="truncate text-[11px] font-medium text-[#1B1D21] md:text-[13px]">
+                    {it.name}
+                  </span>
                   <PackageItemInfo item={it} isMobile={isMobile} />
                 </div>
-                <span className="shrink-0 text-[12px] font-bold text-[#1B1D21] md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-full md:bg-[#F4F2FA]">
+                <span className="shrink-0 text-[11px] font-bold text-[#1B1D21] md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-full md:bg-[#F4F2FA] md:text-[12px]">
                   {pad2(it.quantity)}
                 </span>
               </div>
@@ -1722,10 +1935,20 @@ const Page: React.FC = () => {
     );
   };
 
+  // Wait for the fresh cart from the server so stale (pre-refresh) data is never shown
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] px-2 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
+        <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
+        <Loader isVisible={true} />
+      </div>
+    );
+  }
+
   if (error) {
     return (
-      <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <CartStepper activeStep={1} />
+      <div className="px-2 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
+        <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
         <div className="text-red-500 text-center py-10">{error}</div>
       </div>
     );
@@ -1741,11 +1964,10 @@ const Page: React.FC = () => {
           title="Successfully Deleted!"
           description={successDescription}
         />
-        <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-
+        <div className="pb-3 pt-1 sm:pb-5 sm:pt-2">
           {
             catalogNotice && (
-              <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-[#FFD9A0] bg-[#FFF8EB] px-4 py-3 text-sm text-[#7A4B00]">
+              <div className="mx-2 mb-4 flex items-start justify-between gap-3 rounded-lg border border-[#FFD9A0] bg-[#FFF8EB] px-4 py-3 text-sm text-[#7A4B00] sm:mx-4 md:mx-8 lg:mx-12">
                 <span>{catalogNotice}</span>
                 <button onClick={() => setCatalogNotice(null)} className="cursor-pointer">
                   <X size={16} />
@@ -1753,7 +1975,8 @@ const Page: React.FC = () => {
               </div>
             )
           }
-          <CartStepper activeStep={1} />
+          {/* Full-width stepper (border spans the page) with extra space below the header */}
+          <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
 
           <div className="flex flex-col items-center justify-center py-8 px-4">
             <div className="mb-6">
@@ -1779,7 +2002,7 @@ const Page: React.FC = () => {
 
               <button
                 onClick={handleContinueShopping}
-                className="bg-[#FF6338] text-white font-semibold px-8 py-3 rounded-lg text-lg hover:bg-[#EB5530] transition-colors shadow-[0_6px_16px_rgba(255,99,56,0.28)] cursor-pointer"
+                className="mx-auto h-11 w-full max-w-[350px] rounded-full bg-[#FF6338] text-base font-semibold text-white transition-colors hover:bg-[#EB5530] shadow-[0_6px_16px_rgba(255,99,56,0.28)] cursor-pointer"
               >
                 Continue Shopping
               </button>
@@ -1801,6 +2024,27 @@ const Page: React.FC = () => {
         title="Successfully Deleted!"
         description={successDescription}
       />
+
+        {checkoutLoading && (
+      <div
+        className="fixed inset-0 z-[10000] flex cursor-wait items-center justify-center bg-black/40"
+        role="alert"
+        aria-busy="true"
+        aria-live="assertive"
+      >
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-8 py-6 shadow-xl">
+          <svg className="h-10 w-10 animate-spin text-[#FF6338]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            />
+          </svg>
+          <p className="text-sm font-medium text-[#1B1D21]">Processing your cart...</p>
+        </div>
+      </div>
+    )}
 
       {/* ───────── Confirm modal (unchanged) ───────── */}
       {showConfirmModal && (
@@ -1900,8 +2144,8 @@ const Page: React.FC = () => {
       )}
 
       {/* ───────── PAGE ───────── */}
-      <div className="px-3 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <CartStepper activeStep={1} />
+      <div className="px-3 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
+        <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
 
         {/* catalog notice (from the realtime refresh) */}
         {catalogNotice && (
@@ -1916,12 +2160,21 @@ const Page: React.FC = () => {
         <div className="flex flex-col items-start gap-6 lg:flex-row">
           {/* ═════════ LEFT COLUMN ═════════ */}
           <div className="w-full lg:w-2/3">
+            <button
+              type="button"
+              onClick={handleAddMore}
+              className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-[#FF6338] underline underline-offset-4 transition-colors hover:text-[#EB5530]"
+            >
+              <PlusCircle size={14} />
+              Add More
+            </button>
+
             {/* À la carte products */}
             {cartData.additionalItems.map((itemGroup: AdditionalItems) => (
               <section key={itemGroup.id} className="mb-8 md:mb-10">
                 {sectionHeader(
                   "À la carte products",
-                  itemGroup.Items.length,
+                  itemGroup.Items.filter(isActiveItem).length,
                   "À la carte subtotal",
                   calculateItemGroupTotal(itemGroup),
                 )}
@@ -1935,7 +2188,7 @@ const Page: React.FC = () => {
                       checked={selectAll}
                       onChange={handleSelectAll}
                     />
-                    Select all
+                    Select All to Delete
                   </label>
 
                   {selectedProducts.size > 0 && (
