@@ -2106,7 +2106,7 @@ const renderPackageCard = (pkg: CartPackage) => {
                       checked={selectAll}
                       onChange={handleSelectAll}
                     />
-                    Select all
+                    Select All to Delete
                   </label>
 
                   {selectedProducts.size > 0 && (
