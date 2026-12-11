@@ -39,7 +39,6 @@ import summary from "../../../public/summary.png";
 import Image from "next/image";
 import { updateCartInfo } from "@/store/slices/authSlice";
 import { getCartInfo } from "@/services/auth-service";
-import Loader from "@/components/loader-spinner/Loader";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import invalidPackageIcon from "../../../public/invalid-package.png";
 // import socketService from "@/services/socketService";
@@ -287,32 +286,6 @@ const PackageItemInfo = ({
   );
 };
 
-type StoredPending = { productId: number; newQuantity: number; unit?: "kg" | "g" };
-
-const readStoredPending = (key: string): StoredPending[] => {
-  if (!key || typeof window === "undefined") return [];
-  try {
-    const parsed = JSON.parse(window.sessionStorage.getItem(key) || "[]");
-    return Array.isArray(parsed)
-      ? parsed.filter(
-          (u) => Number.isFinite(u?.productId) && Number.isFinite(u?.newQuantity),
-        )
-      : [];
-  } catch {
-    return [];
-  }
-};
-
-const writeStoredPending = (key: string, updates: StoredPending[]) => {
-  if (!key || typeof window === "undefined") return;
-  try {
-    if (updates.length === 0) window.sessionStorage.removeItem(key);
-    else window.sessionStorage.setItem(key, JSON.stringify(updates));
-  } catch {
-    
-  }
-};
-
 const Page: React.FC = () => {
   const NavArray = [
     { name: "Cart", path: "/cart", status: true },
@@ -387,7 +360,6 @@ const Page: React.FC = () => {
   const dispatch = useDispatch();
   const router = useRouter();
   const authCart = useSelector((state: RootState) => state.auth.cart);
-  const pendingStorageKey = token ? `cart-pending-qty:${token.slice(-16)}` : "";
   const [catalogNotice, setCatalogNotice] = useState<string | null>(null);
 
   // // Refs so the socket listener always sees the latest values
@@ -582,53 +554,36 @@ const Page: React.FC = () => {
           })
           .filter((itemGroup) => itemGroup.Items.length > 0);
 
-        const existingIds = new Set<number>(
-          filteredAdditionalItems.flatMap((g: AdditionalItems) =>
-            g.Items.map((i: CartItem) => i.id),
-          ),
-        );
-        const restoredPending = readStoredPending(pendingStorageKey).filter((u) =>
-          existingIds.has(u.productId),
-        );
-        const mergedAdditionalItems = mergeAdditionalItemsWithPending(
-          filteredAdditionalItems,
-          restoredPending,
-        );
-
         const initialUnitSelection: Record<number, "kg" | "g"> = {};
-        mergedAdditionalItems.forEach((itemGroup: AdditionalItems) => {
+        filteredAdditionalItems.forEach((itemGroup: AdditionalItems) => {
           itemGroup.Items.forEach((item: CartItem) => {
             const normalizedUnit = item.unit.toLowerCase() === "kg" ? "kg" : "g";
             initialUnitSelection[item.id] = normalizedUnit;
           });
-        });
-        restoredPending.forEach((u) => {
-          if (u.unit === "kg" || u.unit === "g") initialUnitSelection[u.productId] = u.unit;
         });
 
         dispatch(
           setCartData({
             cart: response.cart,
             packages: response.packages,
-            additionalItems: mergedAdditionalItems,
+            additionalItems: filteredAdditionalItems,
             summary: response.summary,
           }),
         );
-        setPendingUpdates(restoredPending);
 
         const hasValidPackages =
           response.packages &&
           response.packages.some((pkg: CartPackage) => pkg.status !== "Disabled");
         const hasAdditionalItems =
-          mergedAdditionalItems.length > 0 &&
-          mergedAdditionalItems.some(
+          filteredAdditionalItems.length > 0 &&
+          filteredAdditionalItems.some(
             (group: AdditionalItems) => group.Items && group.Items.length > 0,
           );
         const cartHasOnlyInvalidItems = !hasValidPackages && !hasAdditionalItems;
 
         const freshSummary = computeSummaryFrom(
           response.packages,
-          mergedAdditionalItems,
+          filteredAdditionalItems,
           initialUnitSelection,
         );
 
@@ -658,20 +613,7 @@ const Page: React.FC = () => {
     };
 
     if (token) fetchCartData();
-    else setLoading(false);
   }, [token, dispatch]);
-
-  useEffect(() => {
-    if (loading) return; 
-    writeStoredPending(
-      pendingStorageKey,
-      pendingUpdates.map((u) => ({
-        productId: u.productId,
-        newQuantity: u.newQuantity,
-        unit: unitSelection[u.productId] ?? u.unit,
-      })),
-    );
-  }, [pendingUpdates, unitSelection, loading, pendingStorageKey]);
 
   // // Silent refresh: no spinner, keeps pending quantity edits and unit choices
   // const refreshCartRealtime = async () => {
@@ -1795,35 +1737,37 @@ const renderPackageCard = (pkg: CartPackage) => {
         </div>
       )}
 
-        <div className="mt-3 border-t border-[#F0EEF7] pt-3 md:mt-4 md:pt-4">
-          <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-wide text-[#6B7280] md:mb-3 md:text-[12px] md:font-medium md:normal-case md:tracking-normal">
-            Package Content
-          </p>
-          <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-3">
-            {pkg.items.map((it, idx) => (
-              <div
-                key={idx}
-                className="flex items-center justify-between gap-2 rounded-xl border border-[#E6E3F5] bg-white px-3 py-2 md:px-4 md:py-2.5"
-              >
-                <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
-                  <span className="truncate text-[12px] font-medium text-[#1B1D21] md:text-[13px]">{it.name}</span>
-                  <PackageItemInfo item={it} isMobile={isMobile} />
-                </div>
-                <span className="shrink-0 text-[12px] font-bold text-[#1B1D21] md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-full md:bg-[#F4F2FA]">
-                  {pad2(it.quantity)}
+      <div className="mt-3 border-t border-[#F0EEF7] pt-3 md:mt-4 md:pt-4">
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[#6B7280] md:mb-3 md:text-[12px] md:font-medium md:normal-case md:tracking-normal">
+          Package Content
+        </p>
+        <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-3">
+          {pkg.items.map((it, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between gap-1.5 rounded-lg border border-[#E6E3F5] bg-white px-2 py-1.5 md:rounded-xl md:px-4 md:py-2.5"
+            >
+              <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
+                <span className="truncate text-[11px] font-medium text-[#1B1D21] md:text-[13px]">
+                  {it.name}
                 </span>
+                <PackageItemInfo item={it} isMobile={isMobile} />
               </div>
-            ))}
-          </div>
+              <span className="shrink-0 text-[11px] font-bold text-[#1B1D21] md:flex md:h-8 md:w-8 md:items-center md:justify-center md:rounded-full md:bg-[#F4F2FA] md:text-[12px]">
+                {pad2(it.quantity)}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
-    );
-  };
+    </div>
+  );
+};
 
   if (error) {
     return (
       <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <CartStepper activeStep={1} topSpacingClass="-mt-5" />
+        <CartStepper activeStep={1} />
         <div className="text-red-500 text-center py-10">{error}</div>
       </div>
     );
@@ -1839,7 +1783,7 @@ const renderPackageCard = (pkg: CartPackage) => {
           title="Successfully Deleted!"
           description={successDescription}
         />
-        <div className="-mt-16 px-2 sm:px-4 md:px-8 lg:px-12 pb-3 pt-3 sm:pb-5 sm:pt-5">
+        <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
 
           {
             catalogNotice && (
@@ -1851,36 +1795,33 @@ const renderPackageCard = (pkg: CartPackage) => {
               </div>
             )
           }
-          {/* Stepper line spans the full page width (design) */}
-          <div className="-mx-2 sm:-mx-4 md:-mx-8 lg:-mx-12">
-            <CartStepper activeStep={1} />
-          </div>
+          <CartStepper activeStep={1} />
 
-          <div className="flex flex-col items-center justify-center px-4 pb-8 pt-2">
-            <div className="mb-4">
+          <div className="flex flex-col items-center justify-center py-8 px-4">
+            <div className="mb-6">
               <Image
                 src={empty}
                 alt="Empty Cart"
                 width={256}
                 height={256}
-                className="w-32 h-32 sm:w-36 sm:h-36 lg:w-44 lg:h-44 object-contain"
+                className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-64 lg:h-64 object-contain"
                 priority
               />
               <ShoppingCart size={80} className="text-gray-400 hidden" />
             </div>
 
-            <div className="flex w-full flex-col items-center text-center">
+            <div className="text-center max-w-md">
               <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-3">
                 Your Cart is Empty
               </h2>
-              <p className="mb-6 max-w-4xl text-gray-600 text-base sm:text-lg">
+              <p className="text-gray-600 text-base sm:text-lg mb-6">
                 Looks like you haven't added any items to your cart yet. Start
                 shopping to fill it up!
               </p>
 
               <button
                 onClick={handleContinueShopping}
-                className="w-full max-w-[510px] bg-[#FF6338] text-white font-semibold px-8 py-3.5 rounded-full text-lg hover:bg-[#EB5530] transition-colors shadow-[0_6px_16px_rgba(255,99,56,0.28)] cursor-pointer"
+                className="bg-[#FF6338] text-white font-semibold px-8 py-3 rounded-lg text-lg hover:bg-[#EB5530] transition-colors shadow-[0_6px_16px_rgba(255,99,56,0.28)] cursor-pointer"
               >
                 Continue Shopping
               </button>
@@ -2002,7 +1943,7 @@ const renderPackageCard = (pkg: CartPackage) => {
 
       {/* ───────── PAGE ───────── */}
       <div className="px-3 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-        <CartStepper activeStep={1} topSpacingClass="-mt-5" />
+        <CartStepper activeStep={1} />
 
         {/* catalog notice (from the realtime refresh) */}
         {catalogNotice && (
