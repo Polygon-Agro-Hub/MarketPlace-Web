@@ -91,7 +91,7 @@ function InvoiceView({
           </p>
           <div className="text-xs sm:text-sm">
             <p>Level 2, Building 2, No. 46/42, Nawam Mawatha, Colombo 02.</p>
-            <p>Contact No: 011 431 3433</p>
+            <p>Contact No: +94 71 2 795 795</p>
             <p>Email Address: info@polygon.lk</p>
           </div>
         </div>

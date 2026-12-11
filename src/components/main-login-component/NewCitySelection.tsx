@@ -447,7 +447,7 @@ export default function CitySelection({
             <span>
               Need Help? <span className="mx-0.5 text-gray-400 md:mx-1">|</span>
               <strong className="font-bold text-[#111827]">
-                Hotline: 011 431 3433
+                Hotline: +94 71 2 795 795
               </strong>
             </span>
           </div>

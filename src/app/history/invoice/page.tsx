@@ -388,7 +388,7 @@ function InvoiceView({
           </p>
           <div className="text-xs sm:text-sm">
             <p>No. 42/46, Nawam Mawatha, Colombo 02.</p>
-            <p>Contact No: 011 431 3433</p>
+            <p>Contact No: +94 71 2 795 795</p>
             <p>Email Address: info@polygon.lk</p>
           </div>
         </div>
@@ -1276,7 +1276,7 @@ function InvoicePageContent() {
                 margin: [0, 1, 0, 0],
               },
               {
-                text: "Contact No: 011 431 3433",
+                text: "Contact No: +94 71 2 795 795",
                 fontSize: 9,
                 margin: [0, 1, 0, 0],
               },

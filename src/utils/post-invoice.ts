@@ -508,7 +508,7 @@ export async function generatePostInvoicePDF(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.text("Level 2, Building 2, No. 46/42, Nawam Mawatha, Colombo 02.", 15, 30);
-  doc.text("Contact No: 011 431 3433", 15, 35);
+  doc.text("Contact No: +94 71 2 795 795", 15, 35);
   doc.text("Email Address: info@polygon.lk", 15, 40);
 
   // Bill To
