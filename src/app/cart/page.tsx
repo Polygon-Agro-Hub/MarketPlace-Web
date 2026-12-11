@@ -2044,30 +2044,6 @@ const renderPackageCard = (pkg: CartPackage) => {
               Add More
             </button>
 
-            {cartData.additionalItems.some((g) => g.Items.length > 0) && (
-              <div className="mb-3 flex items-center justify-between">
-                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-[#6B7280]">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[#1B1D21]"
-                    checked={selectAll}
-                    onChange={handleSelectAll}
-                  />
-                  Select All to Delete
-                </label>
-
-                {selectedProducts.size > 0 && (
-                  <button
-                    onClick={handleBulkDelete}
-                    disabled={bulkDeleteLoading}
-                    className="flex cursor-pointer items-center gap-1.5 text-[#FF3B5C] disabled:opacity-50"
-                  >
-                    <Trash size={14} fill="currentColor" />
-                    <span className="text-[13px] underline">Delete Selected</span>
-                  </button>
-                )}
-              </div>
-            )}
             {/* À la carte products */}
             {cartData.additionalItems.map((itemGroup: AdditionalItems) => (
               <section key={itemGroup.id} className="mb-8 md:mb-10">
