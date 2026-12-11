@@ -67,7 +67,9 @@ export default function CitySelection({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const cityListRef = useRef<HTMLUListElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [scrollIndicator, setScrollIndicator] = useState({ thumbSize: 100, thumbTop: 0 });
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -181,6 +183,28 @@ export default function CitySelection({
   const showSpinner = isSearching || isLoadingAll;
   const displayList = useMemo(() => sortCities(results), [results]);
 
+  const updateScrollIndicator = useCallback(() => {
+    const list = cityListRef.current;
+    if (!list || list.scrollHeight <= list.clientHeight) {
+      setScrollIndicator({ thumbSize: 100, thumbTop: 0 });
+      return;
+    }
+
+    const thumbSize = Math.max((list.clientHeight / list.scrollHeight) * 100, 12);
+    const scrollRange = list.scrollHeight - list.clientHeight;
+    const scrollRatio = list.scrollTop / scrollRange;
+    setScrollIndicator({
+      thumbSize,
+      thumbTop: scrollRatio * (100 - thumbSize),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    const frame = requestAnimationFrame(updateScrollIndicator);
+    return () => cancelAnimationFrame(frame);
+  }, [displayList.length, isDropdownOpen, updateScrollIndicator]);
+
   return (
     // Mobile: bordered rounded card. Desktop (md+): plain, no border.
     <div className="w-full rounded-[24px] border border-[#E4DDFB] bg-white p-4 shadow-[0_4px_20px_rgba(99,102,241,0.08)] sm:p-5 md:rounded-none md:border-0 md:p-0 md:shadow-none">
@@ -228,6 +252,18 @@ export default function CitySelection({
             gap: 0.5rem;
             padding-block: 0.625rem;
             font-size: 0.9375rem;
+          }
+
+        }
+
+        @media (max-width: 767px) {
+          .city-dropdown-scroll {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+          }
+
+          .city-dropdown-scroll::-webkit-scrollbar {
+            display: none;
           }
         }
       `}</style>
@@ -331,7 +367,12 @@ export default function CitySelection({
                   City Not Found
                 </div>
               ) : displayList.length === 0 ? null : (
-                <ul className="max-h-52 overflow-y-auto rounded-2xl border border-[#EEE9F5] bg-white p-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar]:w-2">
+                <div className="relative">
+                <ul
+                  ref={cityListRef}
+                  onScroll={updateScrollIndicator}
+                  className="city-dropdown-scroll max-h-[320px] pr-5 sm:max-h-[360px] md:max-h-52 overflow-y-scroll [scrollbar-gutter:stable] rounded-2xl border border-[#EEE9F5] bg-white p-1"
+                >
                   {displayList.map((city) => (
                     <li key={city.id}>
                       <button
@@ -362,6 +403,18 @@ export default function CitySelection({
                     </li>
                   ))}
                 </ul>
+                {scrollIndicator.thumbSize < 100 && (
+                  <div className="pointer-events-none absolute right-1.5 top-3 bottom-3 w-2 rounded-full bg-[#E5E7EB] md:hidden" aria-hidden="true">
+                    <div
+                      className="absolute left-0 w-full rounded-full bg-[#6B7280]"
+                      style={{
+                        height: `${scrollIndicator.thumbSize}%`,
+                        top: `${scrollIndicator.thumbTop}%`,
+                      }}
+                    />
+                  </div>
+                )}
+                </div>
               )}
             </div>
           )}

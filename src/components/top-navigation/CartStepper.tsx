@@ -15,7 +15,7 @@ const CartStepper: React.FC<{ activeStep?: number }> = ({ activeStep = 1 }) => {
     100;
 
   return (
-    <div className="mb-6 mt-10 w-full border-b border-[#EEEEF2] pb-5">
+    <div className="mb-4 mt-2 w-full border-b border-[#EEEEF2] pb-4 sm:mb-6 sm:mt-3 sm:pb-5">
       <div className="relative mx-auto flex w-full max-w-6xl justify-between px-2 sm:px-10">
         <div
           aria-hidden="true"
@@ -33,7 +33,7 @@ const CartStepper: React.FC<{ activeStep?: number }> = ({ activeStep = 1 }) => {
           return (
             <div
               key={label}
-              className="relative z-10 flex w-24 flex-col items-center gap-3 sm:w-32"
+              className="relative z-10 flex w-24 flex-col items-center gap-2 sm:w-32 sm:gap-3"
             >
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-full border-2 sm:h-12 sm:w-12 ${
@@ -45,7 +45,7 @@ const CartStepper: React.FC<{ activeStep?: number }> = ({ activeStep = 1 }) => {
                 <Icon size={16} className="sm:h-[18px] sm:w-[18px]" />
               </div>
               <span
-                className={`text-center text-[9px] font-semibold sm:text-sm ${
+                className={`text-center text-[11px] font-semibold leading-tight sm:text-sm ${
                   active ? "text-[#1B1D21]" : "text-[#8A91A0]"
                 }`}
               >

@@ -569,7 +569,7 @@ useEffect(() => {
             className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap hover:underline md:ml-0 md:gap-2"
           >
             <span aria-hidden="true">☎</span>
-            +94 11 431 3433
+            +94 71 2 795 795
           </a>
         </div>
       </div>

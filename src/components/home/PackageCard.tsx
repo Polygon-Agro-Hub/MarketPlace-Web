@@ -215,7 +215,7 @@ const PackageCard: React.FC<PackageProps> = ({
               alt={packageItem.displayName}
               width={400}
               height={250}
-              className="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-110"
+              className="w-full h-full object-contain bg-white transition-transform duration-500 ease-out hover:scale-105"
               style={{ objectPosition: 'center' }}
             />
           </div>

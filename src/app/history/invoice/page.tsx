@@ -7,7 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { getInvoice } from "@/services/retail-order-service";
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
-pdfMake.vfs = (pdfFonts as any).vfs;
+pdfMake.vfs =
+  (pdfFonts as any).vfs ?? (pdfFonts as any).pdfMake?.vfs ?? (pdfFonts as any);
 import { Suspense } from "react";
 import Loader from "@/components/loader-spinner/Loader";
 import NextImage from "next/image";
@@ -847,6 +848,7 @@ function InvoicePageContent() {
   const [pdfMakeLoaded, setPdfMakeLoaded] = useState(false);
   const [logoBase64, setLogoBase64] = useState<string | null>(null);
   const invoiceRef = useRef<HTMLDivElement>(null);
+  const downloadedForRef = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const user = useSelector((state: RootState) => state.auth.user);
   const buyerType = user?.buyerType || "Retail";
@@ -863,58 +865,29 @@ function InvoicePageContent() {
 
     const loadScripts = async () => {
       try {
-        // Check if pdfMake is already loaded
-        if (window.pdfMake) {
-          setPdfMakeLoaded(true);
-        } else {
-          const loadScript = (
-            src: string,
-            isCritical: boolean,
-          ): Promise<void> =>
-            new Promise((resolve, reject) => {
-              const script = document.createElement("script");
-              script.src = src;
-              script.async = true;
-              script.onload = () => {
-                resolve();
-              };
-              script.onerror = () => {
-                console.error(
-                  `Failed to load ${src} at 01:20 PM +0530, July 08, 2025`,
-                );
-                if (isCritical) reject(new Error(`Failed to load ${src}`));
-                else resolve();
-              };
-              document.body.appendChild(script);
-            });
-
-          await loadScript(
-            "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js",
-            true,
-          );
-          await loadScript(
-            "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js",
-            false,
-          );
-          setPdfMakeLoaded(true);
-        }
+        // pdfmake + fonts are bundled via npm imports above, so no CDN
+        // scripts are needed (a blocked/failed CDN used to stall the download).
+        setPdfMakeLoaded(true);
 
         // Load logo image as base64 - FIXED: Use HTMLImageElement explicitly
         const img = new (window as any).Image() as HTMLImageElement;
 
-        img.src = `${window.location.origin}/POLYGON LOGO26.png`;
         img.crossOrigin = "anonymous";
+        img.src = encodeURI(`${window.location.origin}/images/POLYGON LOGO26.png`);
         img.onload = () => {
-          const canvas = document.createElement("canvas");
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext("2d");
-          if (ctx) {
-            ctx.drawImage(img, 0, 0);
-            const base64 = canvas.toDataURL("image/png");
-            setLogoBase64(base64);
-            setImageLoaded(true);
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.drawImage(img, 0, 0);
+              setLogoBase64(canvas.toDataURL("image/png"));
+            }
+          } catch (e) {
+            console.error("Failed to convert logo to base64:", e);
           }
+          setImageLoaded(true); 
         };
         img.onerror = () => {
           console.error(
@@ -1796,13 +1769,15 @@ function InvoicePageContent() {
         setSelectedInvoice(invoiceData);
 
         // Generate PDF automatically
-        if (imageLoaded && pdfMakeLoaded) {
+        if (imageLoaded && pdfMakeLoaded && downloadedForRef.current !== orderId) {
+          downloadedForRef.current = orderId; 
           setTimeout(() => {
-            if (invoiceData) {
+            try {
               generatePDF(invoiceData, buyerType);
-            } else {
-              console.error("No invoice data available for PDF generation");
-              alert("Failed to generate PDF. Invoice data not available.");
+            } catch (pdfError) {
+              console.error("PDF generation failed:", pdfError);
+              downloadedForRef.current = null;
+              alert("Failed to generate PDF. Please try again.");
             }
           }, 500);
         }

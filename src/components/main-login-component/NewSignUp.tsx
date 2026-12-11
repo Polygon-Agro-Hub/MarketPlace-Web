@@ -68,7 +68,7 @@ interface NewSignUpProps {
 
 /* ── Shared style tokens ── */
 const PILL_INPUT =
-  "h-11 w-full rounded-full border bg-[#F7F5FF] px-4 text-sm text-[#111827] placeholder-[#6B7280] outline-none transition focus:ring-2 md:px-5 md:text-base";
+  "h-11 w-full rounded-full border bg-[#F7F5FF] px-4 text-xs text-[#111827] placeholder:text-xs placeholder-[#6B7280] outline-none transition focus:ring-2 md:px-5 md:text-sm md:placeholder:text-sm";
 
 const CustomDropdown: React.FC<CustomDropdownProps> = ({
   options,
@@ -995,7 +995,7 @@ export default function NewSignUp({
 
           {/* Phone row */}
           <div className="flex items-start gap-2 md:gap-3">
-            <div className="w-[96px] flex-shrink-0 md:w-[100px]">
+            <div className="w-[84px] flex-shrink-0 md:w-[100px]">
               <PhoneCodeDropdown
                 selectedValue={formData.phoneCode}
                 onSelect={(value) => {
@@ -1004,7 +1004,7 @@ export default function NewSignUp({
                   } as React.ChangeEvent<HTMLSelectElement>);
                   checkPhoneLive("phoneNumber", value, formData.phoneNumber);
                 }}
-                className="cursor-pointer !rounded-full"
+                className="!h-11 cursor-pointer !rounded-full !border-[#DDD6FE] !bg-[#F7F5FF] !text-[#111827]"
               />
             </div>
 
@@ -1094,7 +1094,7 @@ export default function NewSignUp({
                     ? "e.g. N1234567"
                     : "e.g. 199012345678 or 901234567V"
                 }
-                className={`${PILL_INPUT} truncate placeholder:text-xs sm:placeholder:text-sm md:placeholder:text-base ${
+                className={`${PILL_INPUT} truncate placeholder:text-xs md:placeholder:text-sm ${
                   linkedAccount && restoreConfirmed ? "pr-20" : ""
                 } ${
                   linkedAccount && restoreConfirmed

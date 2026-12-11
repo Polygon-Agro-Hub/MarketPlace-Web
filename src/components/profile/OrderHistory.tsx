@@ -816,10 +816,10 @@ export default function OrderHistory() {
       ) : (
         <div className="flex flex-col items-center justify-center py-10 text-center">
           <div className="relative">
-            <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#FF6232] bg-[#FFF4F0]">
-              <FaShoppingCart className="text-[30px] text-[#FF6232]" />
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#FF6232] bg-[#FFF4F0] md:h-20 md:w-20">
+              <FaShoppingCart className="text-[22px] text-[#FF6232] md:text-[30px]" />
             </span>
-            <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#FF6232] px-1.5 text-[11px] font-semibold text-white">
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FF6232] px-1 text-[10px] font-semibold text-white md:h-6 md:min-w-6 md:px-1.5 md:text-[11px]">
               0
             </span>
           </div>
