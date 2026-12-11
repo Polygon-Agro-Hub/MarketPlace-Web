@@ -1060,6 +1060,18 @@ const Page: React.FC = () => {
     const itemKey = `product-${productId}`;
     if (removingItems.has(itemKey)) return;
 
+    // Drop it from the selection right away, so "Delete Selected Items"
+    // doesn't count an item that is already being removed.
+    const wasSelected = selectedProducts.has(productId);
+    if (wasSelected) {
+      setSelectedProducts((prev) => {
+        const next = new Set(prev);
+        next.delete(productId);
+        return next;
+      });
+      setSelectAll(false);
+    }
+
     try {
       setRemovingItems((prev) => new Set(prev).add(itemKey));
       await pkgQueueRef.current;
@@ -1080,6 +1092,17 @@ const Page: React.FC = () => {
       setShowSuccessPopup(true);
     } catch (error: any) {
       console.error("Error removing product:", error);
+      // Removal failed: the item is still in the cart, so restore its selection
+      if (wasSelected) {
+        setSelectedProducts((prev) => {
+          const next = new Set(prev).add(productId);
+          const allProductIds = getAllProductIds();
+          setSelectAll(
+            allProductIds.length > 0 && allProductIds.every((id) => next.has(id)),
+          );
+          return next;
+        });
+      }
       alert("Failed to remove item. Please try again.");
     } finally {
       setRemovingItems((prev) => {
