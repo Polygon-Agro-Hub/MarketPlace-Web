@@ -1783,11 +1783,10 @@ const renderPackageCard = (pkg: CartPackage) => {
           title="Successfully Deleted!"
           description={successDescription}
         />
-        <div className="px-2 sm:px-4 md:px-8 lg:px-12 py-3 sm:py-5">
-
+        <div className="pb-3 pt-1 sm:pb-5 sm:pt-2">
           {
             catalogNotice && (
-              <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-[#FFD9A0] bg-[#FFF8EB] px-4 py-3 text-sm text-[#7A4B00]">
+              <div className="mx-2 mb-4 flex items-start justify-between gap-3 rounded-lg border border-[#FFD9A0] bg-[#FFF8EB] px-4 py-3 text-sm text-[#7A4B00] sm:mx-4 md:mx-8 lg:mx-12">
                 <span>{catalogNotice}</span>
                 <button onClick={() => setCatalogNotice(null)} className="cursor-pointer">
                   <X size={16} />
@@ -1795,7 +1794,8 @@ const renderPackageCard = (pkg: CartPackage) => {
               </div>
             )
           }
-          <CartStepper activeStep={1} />
+          {/* Full-width stepper (border spans the page) with extra space below the header */}
+          <CartStepper activeStep={1} className="!mt-0" />
 
           <div className="flex flex-col items-center justify-center py-8 px-4">
             <div className="mb-6">
@@ -1821,7 +1821,7 @@ const renderPackageCard = (pkg: CartPackage) => {
 
               <button
                 onClick={handleContinueShopping}
-                className="bg-[#FF6338] text-white font-semibold px-8 py-3 rounded-lg text-lg hover:bg-[#EB5530] transition-colors shadow-[0_6px_16px_rgba(255,99,56,0.28)] cursor-pointer"
+                className="mx-auto h-11 w-full max-w-[350px] rounded-full bg-[#FF6338] text-base font-semibold text-white transition-colors hover:bg-[#EB5530] shadow-[0_6px_16px_rgba(255,99,56,0.28)] cursor-pointer"
               >
                 Continue Shopping
               </button>

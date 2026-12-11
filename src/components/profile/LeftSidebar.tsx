@@ -175,12 +175,15 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
         </li>
 
         {/* Delete Account */}
-        <li onClick={() => handleMenuClick("deleteAccount")}>
-          <div className={rowClass(isActive("deleteAccount"))}>
-            <FaTrash className={iconClass(isActive("deleteAccount"))} />
-            <span className={labelClass}>Delete Account</span>
-          </div>
-        </li>
+        {/* Hidden for Wholesale users: they cannot delete their account */}
+        {buyerType !== "Wholesale" && (
+          <li onClick={() => handleMenuClick("deleteAccount")}>
+            <div className={rowClass(isActive("deleteAccount"))}>
+              <FaTrash className={iconClass(isActive("deleteAccount"))} />
+              <span className={labelClass}>Delete Account</span>
+            </div>
+          </li>
+        )}
       </ul>
 
       {/* Logout */}
