@@ -350,7 +350,7 @@ const OrderConfirmationContent = () => {
       ) : (
         <>
           {/* Status pill */}
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2">
+          <span className="hidden items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2 md:inline-flex">
             <span className="h-2 w-2 rounded-full bg-[#FF6338]" />
             {/* Order Status: {order.statusLabel} */}
             <p className="text-[#475469] font-[600] text-xs md:text-sm">Order Status: Pending Review</p>
