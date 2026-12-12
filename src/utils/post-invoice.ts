@@ -150,7 +150,8 @@ export function mapPostInvoiceResponse(
     const effectiveStatus = String(
       orderStatus || invoiceDetails.orderStatus || invoiceDetails.status || "",
     ).trim();
-    const currentDeliveryCharge = invoiceDetails.currentDeliveryCharge;
+    const currentDeliveryCharge =
+      invoiceDetails.curDlvrCharge ?? invoiceDetails.currentDeliveryCharge;
 
     if (
       String(invoiceDetails.deliveryMethod).trim().toLowerCase() ===
@@ -428,7 +429,8 @@ export function buildSummary(invoice: PostInvoiceData): InvoiceSummary {
 
 async function getLogoDataUrl(): Promise<string | null> {
   try {
-    const res = await fetch(encodeURI("/POLYGON LOGO26.png"));
+    const res = await fetch(encodeURI("/images/POLYGON LOGO26.png"));
+    if (!res.ok) throw new Error(`Logo request failed: ${res.status}`);
     const blob = await res.blob();
 
     const original: string = await new Promise((resolve, reject) => {
