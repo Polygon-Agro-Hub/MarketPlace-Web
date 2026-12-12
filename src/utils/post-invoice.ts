@@ -144,6 +144,7 @@ export function mapPostInvoiceResponse(
 
   // Delivery fee
   let deliveryFee = "0.00";
+  let grandTotal = parseNum(invoiceDetails.grandTotal);
   if (invoiceDetails.deliveryMethod === "Pickup") {
     deliveryFee = "0.00";
   } else {
@@ -162,6 +163,8 @@ export function mapPostInvoiceResponse(
       String(currentDeliveryCharge).trim() !== ""
     ) {
       deliveryFee = String(currentDeliveryCharge);
+      grandTotal =
+        grandTotal - parseNum(deliveryCharge) + parseNum(currentDeliveryCharge);
     } else {
       deliveryFee = deliveryCharge || "0.00";
     }
@@ -189,7 +192,7 @@ export function mapPostInvoiceResponse(
       invoiceDetails.orderStatus ||
       response.data?.status ||
       "",
-    grandTotal: invoiceDetails.grandTotal || "0.00",
+    grandTotal: grandTotal.toFixed(2),
     isPaid: invoiceDetails.isPaid,
     isCoupon: invoiceDetails.isCoupon,
     couponType: invoiceDetails.couponType,
