@@ -6,12 +6,12 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store";
 import { updateCartInfo } from "@/store/slices/authSlice";
 import { getCartInfo } from "@/services/auth-service";
-import { waitForSubscriptionOrder } from "@/services/subscription-service";
+import { sendSubscriptionPlacedSms, waitForSubscriptionOrder } from "@/services/subscription-service";
 import ErrorPopup from "@/components/toast-messages/error-message";
 import Loader from "@/components/loader-spinner/Loader";
 import CartStepper from "@/components/top-navigation/CartStepper";
 import Checkout from "@/components/package-subscription-components/Checkout";
-import Payment from "@/components/package-subscription-components/Payment";
+import Payment, { SubscriptionPaymentResult } from "@/components/package-subscription-components/Payment";
 import {
   clearSubscriptionCheckoutData,
   clearSubscriptionSelection,
@@ -61,6 +61,22 @@ export default function PackageSubscriptionPage() {
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const handledReturnRef = useRef(false);
+  const smsSentRef = useRef(false);
+
+  // Order-placed SMS (once per order), same rule set as the normal order flow
+  const notifyPlaced = (
+    result: { invoiceNumber?: string | null; isConfirmed?: number | boolean },
+    firstOrderDate: string | null,
+  ) => {
+    if (!token || smsSentRef.current) return;
+    smsSentRef.current = true;
+    void sendSubscriptionPlacedSms(token, {
+      firstOrderDate,
+      isConfirmed: result.isConfirmed,
+      invoiceNumber: result.invoiceNumber,
+      buyerType: user?.buyerType,
+    });
+  };
 
   const homeUrl = user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
 
@@ -94,13 +110,15 @@ export default function PackageSubscriptionPage() {
 
     setVerifyingPayment(true);
     waitForSubscriptionOrder(reference, token, params.get("checkout") || params.get("checkoutId"))
-      .then(() => {
+      .then((status) => {
+        notifyPlaced(status, savedCheckout?.orderDates?.[0] ?? null);
         clearSubscriptionCheckoutData();
         clearSubscriptionSelection();
         setStep("success");
       })
       .catch((err: Error) => setErrorMessage(err.message || "Could not confirm the card payment."))
       .finally(() => setVerifyingPayment(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRehydrated, token, router]);
 
   useEffect(() => {
@@ -112,7 +130,8 @@ export default function PackageSubscriptionPage() {
     setStep("payment");
   };
 
-  const handlePaymentSuccess = () => {
+  const handlePaymentSuccess = (result: SubscriptionPaymentResult) => {
+    notifyPlaced(result, checkoutData?.orderDates?.[0] ?? null);
     clearSubscriptionCheckoutData();
     clearSubscriptionSelection();
     setStep("success");

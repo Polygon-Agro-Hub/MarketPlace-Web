@@ -88,6 +88,23 @@ export const splitSmsPhone = (
   return { code: "+94", number: value.replace(/^0/, "") };
 };
 
+// Package subscription: the whole plan is paid up front (wallet / card), so the
+// first order is either confirmed now (delivery date = EPSD, isConfirmed = 1)
+// or the customer gets the usual confirmation request on the Processing Date.
+export interface SubscriptionSmsContext {
+  firstOrderDate: string | null;   // "YYYY-MM-DD" first delivery of the plan
+  isConfirmed: boolean;            // processorders.isConfirmed returned by the API
+  invNo?: string | number | null;
+  buyerType?: string | null;
+}
+
+export const buildSubscriptionPlacedSms = (ctx: SubscriptionSmsContext): string | null => {
+  if (ctx.isConfirmed) return ctx.invNo ? buildConfirmedSms(ctx.invNo) : null;
+  if (!ctx.firstOrderDate) return null;
+  const requestDate = shift(ctx.firstOrderDate, -getProcessingOffsetDays(ctx.buyerType));
+  return `${requestIntro(requestDate)} Please confirm your order by 6:00 PM or it will be cancelled.`;
+};
+
 // SMS to send right after the order is placed.
 // Returns null when no SMS should be sent at this moment.
 export const buildOrderPlacedSms = (ctx: OrderSmsContext): string | null => {

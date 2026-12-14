@@ -32,6 +32,8 @@ const formatTimer = (totalSeconds: number): string =>
 export type SubscriptionPaymentResult = {
   paidBy: "wallet" | "saved-card";
   orderId?: number;
+  invoiceNumber?: string | null;
+  isConfirmed?: number | boolean;
 };
 
 interface PaymentProps {
@@ -127,7 +129,12 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
       // 1. Polygon Wallet pays everything: the order is placed right away
       if (isFullyCoveredByWallet) {
         const res = await createSubscriptionOrder(payload, token);
-        onSuccess({ paidBy: "wallet", orderId: res?.data?.orderId });
+        onSuccess({
+          paidBy: "wallet",
+          orderId: res?.data?.orderId,
+          invoiceNumber: res?.data?.invoiceNumber ?? null,
+          isConfirmed: res?.data?.isConfirmed,
+        });
         return;
       }
 
@@ -135,7 +142,12 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
       if (cardChoice === "saved") {
         const session = await initiateSubscriptionPayment({ ...payload, useSavedCard: true }, token);
         const status = await waitForSubscriptionOrder(session.reference, token);
-        onSuccess({ paidBy: "saved-card", orderId: status.orderId });
+        onSuccess({
+          paidBy: "saved-card",
+          orderId: status.orderId,
+          invoiceNumber: status.invoiceNumber ?? null,
+          isConfirmed: status.isConfirmed,
+        });
         return;
       }
 

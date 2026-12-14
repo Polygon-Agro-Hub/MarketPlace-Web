@@ -1,4 +1,6 @@
 import axios from "@/lib/axios";
+import { getCheckoutScheduleInfo, sendSms } from "@/services/product-service";
+import { buildSubscriptionPlacedSms, splitSmsPhone } from "@/utils/order-sms";
 import type {
   SubscriptionCheckoutData,
   SubscriptionSelection,
@@ -38,6 +40,7 @@ export interface SubscriptionOrderStatus {
   isCompleted: boolean;
   orderId?: number;
   invoiceNumber?: string | null;
+  isConfirmed?: number | boolean;
   sessionStatus?: string;
 }
 
@@ -148,9 +151,9 @@ export const waitForSubscriptionOrder = async (
 export interface SubscriptionScheduleInfo {
   isAfterCutoff: boolean;
   gapDays: number;
-  earliestDate: string; // "YYYY-MM-DD"
-  minDeliveryDate: string; // "YYYY-MM-DD" earliest selectable date
-  minDeliveryDay: string; // "Th"
+  earliestDate: string;
+  minDeliveryDate: string;
+  minDeliveryDay: string; 
   note: string;
 }
 
@@ -161,5 +164,37 @@ export const getSubscriptionScheduleInfo = async (token: string): Promise<Subscr
     return res.data?.data;
   } catch (error) {
     throw toError(error, "Failed to load the schedule info.");
+  }
+};
+
+export const sendSubscriptionPlacedSms = async (
+  token: string,
+  ctx: {
+    firstOrderDate: string | null;
+    isConfirmed?: number | boolean | null;
+    invoiceNumber?: string | number | null;
+    buyerType?: string | null;
+  },
+): Promise<void> => {
+  try {
+    const message = buildSubscriptionPlacedSms({
+      firstOrderDate: ctx.firstOrderDate,
+      isConfirmed: Boolean(Number(ctx.isConfirmed ?? 0)),
+      invNo: ctx.invoiceNumber ?? null,
+      buyerType: ctx.buyerType,
+    });
+    if (!message) return;
+
+    const info = await getCheckoutScheduleInfo(token);
+    const phone = info?.data?.phoneNumber
+      ? splitSmsPhone(`${info.data.phoneCode || "+94"}${info.data.phoneNumber}`)
+      : null;
+    if (!phone) {
+      console.warn("No account phone number available, skipping subscription SMS");
+      return;
+    }
+    await sendSms(phone.code, phone.number, message);
+  } catch (err) {
+    console.error("Failed to send subscription SMS:", err);
   }
 };
