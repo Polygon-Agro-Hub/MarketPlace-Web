@@ -20,6 +20,7 @@ import {
 } from "@/components/complaints/OrderComplaintModals";
 import { cardTitleClass } from "@/components/profile/personal-details/shared";
 import RecurringOrderDetailsComponent, {
+  normalizeRecurringStatus,
   type RecurringOrderPreview,
 } from "@/components/profile/RecurringOrderDetails";
 
@@ -347,7 +348,7 @@ export default function OrderHistory() {
               ? "Twice a Week Recurring Order"
               : "Recurring Order"
         ),
-        status: order.recurringStatus || "Active",
+        status: normalizeRecurringStatus(order.recurringStatus),
         schedule: order.scheduleType || "Recurring Schedule",
         deliveryType: order.delivaryMethod || "Delivery",
         recentOrderId: String(order.invoiceNo || order.orderId || "N/A"),
@@ -1055,14 +1056,14 @@ export default function OrderHistory() {
 /* ───────────── Order detail drawer (delivery + pickup) ───────────── */
 
 function getRecurringStatusClass(status: string): string {
-  switch (status) {
-    case "Active":
+  switch (status.trim().toLowerCase()) {
+    case "active":
       return "bg-[#A6F542] text-[#275A08]";
-    case "Finished":
+    case "finished":
       return "bg-[#0F9879] text-white";
-    case "Paused":
+    case "paused":
       return "bg-[#CDEBFF] text-[#07549A]";
-    case "Cancelled":
+    case "cancelled":
       return "bg-[#FFD3D0] text-[#BD211B]";
     default:
       return "bg-[#E5E7EB] text-[#4B5563]";
