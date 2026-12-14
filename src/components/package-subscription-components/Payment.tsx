@@ -10,6 +10,7 @@ import type { SavedCard } from "@/services/card-service";
 import Amex from "../../../public/AMEX.png";
 import { SubscriptionSummary } from "./Checkout";
 import ErrorPopup from "@/components/toast-messages/error-message";
+import Loader from "@/components/loader-spinner/Loader";
 import {
   buildSubscriptionPayload,
   createSubscriptionOrder,
@@ -175,6 +176,7 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
 
   return (
     <div className="flex flex-col items-start gap-6 lg:flex-row">
+      <Loader isVisible={isSubmitting} portal />
       <ErrorPopup
         isVisible={!!errorMessage}
         onClose={() => setErrorMessage("")}

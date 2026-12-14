@@ -108,12 +108,8 @@ const PackageCard: React.FC<PackageProps> = ({
   // FIX: typed as object | null, not string | null — avoids silent truthy/falsy bugs
   const user = useSelector((state: RootState) => state.auth.user) as object | null;
 
-  // Only one-time packages lock once they are in the cart. A recurring package
-  // can still be subscribed to even when its Trial Pack is already in the cart.
   const isLocked = isAddedToCart && packageItem.packageType !== 'Recurring';
 
-  // "+" button: guests get the login popup; logged-in users get the package popup
-  // (add to cart / choose a subscription plan now happens inside ViewPackagePopup).
   const handlePackageActionClick = () => {
     if (!token || !user) {
       onShowLoginPopup();

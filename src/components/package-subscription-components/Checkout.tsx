@@ -1,9 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronDown, ExternalLink, Heart, MapPin } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ExternalLink, Heart, Info, MapPin } from "lucide-react";
 import { getRecentOrderAddress, getSavedAddresses, SavedAddress } from "@/services/retail-service";
 import { getCities, City } from "@/services/cart-service";
+import { fetchProfile } from "@/services/auth-service";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
 import {
   dayOptions,
   getFirstOccurrence,
@@ -21,16 +24,23 @@ import {
   SubscriptionSelection,
   toDateStr,
 } from "./subscriptionPlans";
+import Loader from "@/components/loader-spinner/Loader";
 
 type AddressMode = "saved" | "recent" | "new";
 
-// "2026-12-17" -> "17th December 2026"
 const formatLongDate = (dateStr: string) => {
   const d = parseDateStr(dateStr);
-  return `${getOrdinal(d.getDate())} ${d.toLocaleDateString("en-GB", { month: "long" })} ${d.getFullYear()}`;
+  const day = d.getDate();
+  const suffix = getOrdinal(day).slice(String(day).length); 
+  return (
+    <>
+      {day}
+      <sup className="text-[0.65em]">{suffix}</sup> {d.toLocaleDateString("en-GB", { month: "long" })}{" "}
+      {d.getFullYear()}
+    </>
+  );
 };
 
-/* ---------- mint "Please Note" box (same look as the main checkout page) ---------- */
 const ScheduleNotice: React.FC<{ info: SubscriptionScheduleInfo }> = ({ info }) => {
   const parts = info.note.split(/(\d+-day gap)/i); // bolds "2-day gap"
   return (
@@ -278,6 +288,38 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
   const [timeSlot, setTimeSlot] = useState<string>(initialData?.timeSlot ?? "");
   const [showErrors, setShowErrors] = useState(false);
   const [scheduleInfo, setScheduleInfo] = useState<SubscriptionScheduleInfo | null>(null);
+  const [loadingSchedule, setLoadingSchedule] = useState(true);
+  // Same rule as Personal Details: the nearest city stays the signup city
+  // until the customer has had an order delivered (profile.isAvalabaleChange).
+  const signupCity = useSelector((state: RootState) => state.auth.user?.nearesCity) as string | null | undefined;
+  const [canChangeCity, setCanChangeCity] = useState(false);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    fetchProfile({ token })
+      .then((profile) => {
+        if (!cancelled) setCanChangeCity(Boolean(profile.isAvalabaleChange));
+      })
+      .catch((err) => console.error("Failed to load profile:", err))
+      .finally(() => {
+        if (!cancelled) setLoadingProfile(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const isCityLocked = !canChangeCity && !!signupCity;
+
+  useEffect(() => {
+    if (loadingProfile || !signupCity) return;
+    if (!canChangeCity || !newAddress.city) {
+      setNewAddress((prev) => (prev.city === signupCity ? prev : { ...prev, city: signupCity }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadingProfile, canChangeCity, signupCity]);
 
   // Schedule window from the server. The first deliverable day (today + 3 days,
   // + 4 after 6 PM) is selected by default, unless a day was already chosen.
@@ -290,7 +332,10 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
         setScheduleInfo(info);
         if (info.minDeliveryDay) setPreferredDay((prev) => prev || info.minDeliveryDay);
       })
-      .catch((err) => console.error("Failed to load schedule info:", err));
+      .catch((err) => console.error("Failed to load schedule info:", err))
+      .finally(() => {
+        if (!cancelled) setLoadingSchedule(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -454,6 +499,7 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
 
   return (
     <div className="flex flex-col items-start gap-6 lg:flex-row">
+      <Loader isVisible={loadingAddresses || loadingSchedule || loadingProfile} portal />
       <div className="w-full space-y-5 lg:w-2/3">
         <section className={cardCls}>
           <div className="border-b border-[#EEEDF7] pb-4">
@@ -672,14 +718,30 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
                     {renderText("Street", "street", "Enter Street")}
                     <div>
                       <label className={labelCls}>Nearest City *</label>
-                      <PillSelect
-                        options={cityOptions}
-                        selectedValue={newAddress.city}
-                        onSelect={(v) => updateNew("city", v)}
-                        placeholder="Select City"
-                        searchable
-                        hasError={!!fieldErr("city")}
-                      />
+                      {isCityLocked ? (
+                        <>
+                          <input
+                            type="text"
+                            value={newAddress.city}
+                            readOnly
+                            tabIndex={-1}
+                            className={`${inputCls()} cursor-not-allowed opacity-70`}
+                          />
+                          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#4B5563] md:text-[12px]">
+                            <Info size={14} className="shrink-0" />
+                            You&apos;ll be able to change the city to another once an order is delivered.
+                          </p>
+                        </>
+                      ) : (
+                        <PillSelect
+                          options={cityOptions}
+                          selectedValue={newAddress.city}
+                          onSelect={(v) => updateNew("city", v)}
+                          placeholder="Select City"
+                          searchable
+                          hasError={!!fieldErr("city")}
+                        />
+                      )}
                       {fieldErr("city") && <p className={errCls}>{fieldErr("city")}</p>}
                     </div>
                   </div>

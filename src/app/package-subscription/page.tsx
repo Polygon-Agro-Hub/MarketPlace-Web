@@ -8,6 +8,7 @@ import { updateCartInfo } from "@/store/slices/authSlice";
 import { getCartInfo } from "@/services/auth-service";
 import { waitForSubscriptionOrder } from "@/services/subscription-service";
 import ErrorPopup from "@/components/toast-messages/error-message";
+import Loader from "@/components/loader-spinner/Loader";
 import CartStepper from "@/components/top-navigation/CartStepper";
 import Checkout from "@/components/package-subscription-components/Checkout";
 import Payment from "@/components/package-subscription-components/Payment";
@@ -126,8 +127,8 @@ export default function PackageSubscriptionPage() {
 
   if (!ready || !selection || verifyingPayment) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-[#FF6338]" />
+      <div className="min-h-[60vh]">
+        <Loader isVisible portal />
       </div>
     );
   }
@@ -138,7 +139,7 @@ export default function PackageSubscriptionPage() {
     return (
       <main className="flex flex-col items-center bg-white px-4 pb-16 pt-8 text-center sm:pt-10">
         <SuccessIcon />
-        <h1 className="mt-6 text-2xl font-bold text-[#171C26]">
+        <h1 className="mx-auto mt-6 max-w-[260px] text-xl font-bold leading-snug text-[#171C26] sm:max-w-none sm:text-2xl">
           {selection.plan.label} Subscription Activated Successfully!
         </h1>
         <p className="mt-6 max-w-3xl text-sm text-[#4B5563] sm:text-[15px]">
@@ -166,7 +167,7 @@ export default function PackageSubscriptionPage() {
   }
 
   return (
-    <div className="px-3 pb-3 pt-0 sm:px-4 sm:pb-5 md:px-8 lg:px-12">
+    <div className="px-3 pb-3 pt-4 sm:px-4 sm:pt-0 sm:pb-5 md:px-8 lg:px-12">
       <ErrorPopup
         isVisible={!!errorMessage}
         onClose={() => setErrorMessage("")}

@@ -9,6 +9,7 @@ import { RootState } from "@/store";
 import { packageAddToCart } from "@/services/product-service";
 import { getCartInfo } from "@/services/auth-service";
 import { updateCartInfo } from "@/store/slices/authSlice";
+import Loader from "@/components/loader-spinner/Loader";
 import {
   formatPrice,
   getSubscriptionPlans,
@@ -117,6 +118,7 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
   // Default: the longest plan this package offers (12 months when it has an annual price)
   const [selectedPlanId, setSelectedPlanId] = useState<PlanId>(plans[0].id);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
 
   useEffect(() => {
     setSelectedPlanId(plans[0].id);
@@ -165,12 +167,13 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
       return;
     }
     saveSubscriptionSelection({ package: packageItem, plan: selectedPlan });
-    onClose();
+    // Keep the popup mounted so the loader stays up until the checkout page takes over
+    setIsNavigating(true);
     router.push(PACKAGE_SUBSCRIPTION_ROUTE);
   };
 
   const cartButtonDisabled = isAddedToCart || isLoadingDetails || !hasDetails || isSubmitting;
-  const subscribeDisabled = isLoadingDetails || !hasDetails;
+  const subscribeDisabled = isLoadingDetails || !hasDetails || isNavigating;
 
   return (
     <div
@@ -180,6 +183,7 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
       className="relative mx-auto flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[22px] bg-white text-[#171d27] shadow-2xl"
       data-package-popup={packageItem.id}
     >
+      <Loader isVisible={isNavigating} portal />
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#ececf0] px-5 py-4 sm:px-6">
         <h2 className="pr-4 text-lg font-bold tracking-tight sm:text-xl">{packageItem.displayName}</h2>
@@ -303,7 +307,7 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
             ) : (
               <>
                 Subscribe
-                <span className="text-xs font-medium sm:text-sm">
+                <span className="text-xs font-bold sm:text-sm">
                   · Rs. {formatPrice(selectedPlan.pricePerDelivery)} X {selectedPlan.deliveries}
                 </span>
               </>
