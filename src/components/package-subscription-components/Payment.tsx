@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { Check, CreditCard, Info } from "lucide-react";
 import { RootState } from "@/store";
+import { getCartInfo } from "@/services/auth-service";
+import { updateCartInfo } from "@/store/slices/authSlice";
 import SavedCardSelection, { PaymentChoice } from "@/components/payment/SavedCardSelection";
 import type { SavedCard } from "@/services/card-service";
 import Amex from "../../../public/AMEX.png";
@@ -80,7 +82,19 @@ const CardBrands = () => (
 );
 
 const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBack, onSuccess }) => {
+  const dispatch = useDispatch();
   const creditBalance = Number(useSelector((state: RootState) => state.auth.cart?.creditBalance)) || 0;
+
+  // Fetch the latest Polygon Wallet balance: the stored one can be stale or 0,
+  // which would hide the wallet option below.
+  useEffect(() => {
+    if (!token) return;
+    getCartInfo(token)
+      .then((cartInfo) => {
+        if (cartInfo) dispatch(updateCartInfo(cartInfo));
+      })
+      .catch((err) => console.error("Could not refresh wallet balance:", err));
+  }, [token, dispatch]);
 
   /* ---------- session timer ---------- */
   const [remainingSeconds, setRemainingSeconds] = useState(SESSION_SECONDS);
