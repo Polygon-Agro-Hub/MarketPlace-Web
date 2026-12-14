@@ -62,6 +62,10 @@ export default function PackageSubscriptionPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const handledReturnRef = useRef(false);
   const smsSentRef = useRef(false);
+  const stepRef = useRef<Step>("checkout");
+  stepRef.current = step;
+  const hasCheckoutDataRef = useRef(false);
+  hasCheckoutDataRef.current = !!checkoutData;
 
   // Order-placed SMS (once per order), same rule set as the normal order flow
   const notifyPlaced = (
@@ -97,7 +101,9 @@ export default function PackageSubscriptionPage() {
     if (!reference) return;
 
     const savedCheckout = readSubscriptionCheckoutData();
-    router.replace("/package-subscription");
+    // Native replaceState (Next keeps its router in sync) so the Back entry we add
+    // for the payment step is not overwritten by a later router.replace
+    window.history.replaceState(window.history.state, "", "/package-subscription");
     if (savedCheckout) {
       setCheckoutData(savedCheckout);
       setStep("payment");
@@ -124,6 +130,37 @@ export default function PackageSubscriptionPage() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [step]);
+
+  // Browser Back on the payment step returns to the checkout step (not the previous page).
+  // The payment step gets its own history entry; popping it shows the checkout step again.
+  useEffect(() => {
+    if (step !== "payment") return;
+    if (window.history.state?.subscriptionStep === "payment") return;
+    window.history.pushState({ ...window.history.state, subscriptionStep: "payment" }, "", window.location.href);
+  }, [step]);
+
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const current = stepRef.current;
+      if (current === "payment") {
+        setStep("checkout");
+      } else if (current === "success") {
+        router.replace(homeUrl);
+      } else if (current === "checkout" && e.state?.subscriptionStep === "payment" && hasCheckoutDataRef.current) {
+        setStep("payment"); // browser Forward
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [router, homeUrl]);
+
+  const goToCheckout = () => {
+    if (window.history.state?.subscriptionStep === "payment") {
+      window.history.back(); // the popstate handler switches to the checkout step
+    } else {
+      setStep("checkout");
+    }
+  };
 
   const handleProceedToPayment = (data: SubscriptionCheckoutData) => {
     setCheckoutData(data);
@@ -194,7 +231,13 @@ export default function PackageSubscriptionPage() {
         description={errorMessage}
         duration={5000}
       />
-      <CartStepper activeStep={step === "checkout" ? 2 : 3} labels={STEP_LABELS} className="!mt-0" />
+      <CartStepper
+        activeStep={step === "checkout" ? 2 : 3}
+        labels={STEP_LABELS}
+        className="!mt-0"
+        clickableSteps={step === "payment" ? [2] : []}
+        onStepClick={(s) => s === 2 && goToCheckout()}
+      />
 
       <div className={step === "payment" ? "mt-6" : ""}>
         {step === "checkout" && (
@@ -211,7 +254,7 @@ export default function PackageSubscriptionPage() {
             token={token}
             selection={selection}
             checkoutData={checkoutData}
-            onBack={() => setStep("checkout")}
+            onBack={goToCheckout}
             onSuccess={handlePaymentSuccess}
           />
         )}

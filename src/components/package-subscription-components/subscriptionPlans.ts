@@ -7,7 +7,6 @@ export interface SubscriptionPackage {
   image: string;
   subTotal: number | string;
   packageType?: PackageType;
-  // Per-delivery subscription prices (marketplacepackages). null = plan not offered
   quarterlyPrice?: number | string | null;
   halfYearPrice?: number | string | null;
   annualPrice?: number | string | null;
@@ -29,8 +28,6 @@ export interface SubscriptionPlan {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-// 12 months -> annualPrice, 6 months -> halfYearPrice, 3 months -> quarterlyPrice.
-// A plan whose price is not set (null / 0) is not offered. The Trial Pack uses subTotal.
 export const getSubscriptionPlans = (pkg: SubscriptionPackage): SubscriptionPlan[] => {
   const base = Number(pkg.subTotal) || 0;
   const planPrice: Record<Exclude<PlanId, "TRIAL">, number> = {
@@ -68,7 +65,7 @@ export const getSubscriptionPlans = (pkg: SubscriptionPackage): SubscriptionPlan
       label: "3 Months",
       subLabel: "Subscription",
       months: 3,
-      deliveries: 13,
+      deliveries: 12,
       pricePerDelivery: priceFor("3M"),
       freeDelivery: true,
       isTrial: false,
@@ -108,7 +105,9 @@ export const readSubscriptionSelection = (): SubscriptionSelection | null => {
     const raw = sessionStorage.getItem(SUBSCRIPTION_SELECTION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SubscriptionSelection;
-    return parsed?.package?.id && parsed?.plan?.id ? parsed : null;
+    if (!parsed?.package?.id || !parsed?.plan?.id) return null;
+    const plan = getSubscriptionPlans(parsed.package).find((p) => p.id === parsed.plan.id);
+    return plan ? { package: parsed.package, plan } : null;
   } catch {
     return null;
   }

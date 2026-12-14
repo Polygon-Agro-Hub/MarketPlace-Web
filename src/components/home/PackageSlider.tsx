@@ -34,7 +34,9 @@ interface packagesProps {
   productData: Package[];
 }
 
-const NextArrow = (props: any) => {
+type ArrowProps = { onClick?: React.MouseEventHandler<HTMLButtonElement> };
+
+const NextArrow = (props: ArrowProps) => {
   const { onClick } = props;
   return (
     <button
@@ -47,7 +49,7 @@ const NextArrow = (props: any) => {
   );
 };
 
-const PrevArrow = (props: any) => {
+const PrevArrow = (props: ArrowProps) => {
   const { onClick } = props;
   return (
     <button
@@ -66,7 +68,7 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(
     null,
   );
-  const [packageDetails, setPackageDetails] = useState<any>(null);
+  const [packageDetails, setPackageDetails] = useState<React.ComponentProps<typeof ViewPackagePopup>["packageDetails"]>(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -154,9 +156,10 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
     try {
       const res = await getPackageDetails(packageId);
       setPackageDetails(res.packageItems);
-    } catch (error: any) {
-      setErrorDetails(error.message || "Failed to load package details");
-      setErrorMessage(error.message || "Failed to load package details");
+    } catch (error) {
+      const message = (error as Error)?.message || "Failed to load package details";
+      setErrorDetails(message);
+      setErrorMessage(message);
       setShowError(true);
     } finally {
       setIsLoadingDetails(false);
