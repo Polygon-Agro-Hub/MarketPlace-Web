@@ -67,7 +67,9 @@ export default function RecurringOrderDetails({
           ...order,
           status: header.status || order.status,
           displayName: header.displayName || order.displayName,
-          schedule: selectedDays.length > 0 ? selectedDays.join(" & ") : header.scheduleType || order.schedule,
+          schedule: selectedDays.length > 0
+            ? `Every ${selectedDays.join(" & ")}`
+            : header.scheduleType || order.schedule,
           deliveryType: header.deliveryType || order.deliveryType,
           scheduleTime: header.scheduleTime || order.scheduleTime,
           plan: header.validityPeriod ? `${header.validityPeriod} Weeks` : "Recurring",
