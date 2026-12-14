@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Truck } from "lucide-react";
 import Loader from "@/components/loader-spinner/Loader";
 import { getRecurringOrderDetails } from "@/services/retail-order-service";
@@ -45,8 +45,12 @@ export default function RecurringOrderDetails({
   token: string | null;
   onBack: () => void;
 }) {
+  const recurringFallbackOrders = useMemo(
+    () => orders.filter((scheduledOrder) => isRecurringSchedule(scheduledOrder.schedule)),
+    [orders],
+  );
   const [details, setDetails] = useState(order);
-  const [scheduledOrders, setScheduledOrders] = useState(orders);
+  const [scheduledOrders, setScheduledOrders] = useState(recurringFallbackOrders);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -69,7 +73,14 @@ export default function RecurringOrderDetails({
           plan: header.validityPeriod ? `${header.validityPeriod} Weeks` : "Recurring",
           ordersUntil: header.ordersUntil ? formatRecurringDate(header.ordersUntil) : "N/A",
         });
-        setScheduledOrders((data.orders || []).map((scheduledOrder: any) => ({
+        setScheduledOrders((data.orders || [])
+          .filter((scheduledOrder: any) => {
+            const scheduleType = String(scheduledOrder.scheduleType || "")
+              .trim()
+              .toLowerCase();
+            return scheduleType !== "" && scheduleType !== "one time";
+          })
+          .map((scheduledOrder: any) => ({
           ...order,
           id: String(scheduledOrder.orderId),
           scheduleDate: formatRecurringDate(scheduledOrder.scheduleDate),
@@ -79,9 +90,9 @@ export default function RecurringOrderDetails({
           orderPlaced: formatRecurringDate(scheduledOrder.createdAt),
           scheduleTime: scheduledOrder.scheduleTime || order.scheduleTime,
           deliveryType: scheduledOrder.deliveryType || order.deliveryType,
-        })));
+          })));
       } catch {
-        // Keep the already-loaded card data visible if the details request fails.
+        setScheduledOrders(recurringFallbackOrders);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -89,7 +100,7 @@ export default function RecurringOrderDetails({
 
     fetchDetails();
     return () => { isMounted = false; };
-  }, [order, token]);
+  }, [order, token, recurringFallbackOrders]);
 
   if (loading) {
     return <div className="flex min-h-[60vh] items-center justify-center bg-white"><Loader isVisible={true} /></div>;
@@ -150,6 +161,11 @@ function parseSelectedDays(value: unknown): string[] {
   if (Array.isArray(value)) return value.map(String);
   if (typeof value !== "string") return [];
   try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.map(String) : []; } catch { return []; }
+}
+
+function isRecurringSchedule(value: string): boolean {
+  const scheduleType = value.trim().toLowerCase();
+  return scheduleType !== "" && scheduleType !== "one time";
 }
 
 function formatRecurringDate(value: unknown): string {
