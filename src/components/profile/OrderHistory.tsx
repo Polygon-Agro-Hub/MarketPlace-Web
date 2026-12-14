@@ -9,7 +9,7 @@ import Select, { ActionMeta, SingleValue } from "react-select";
 import Loader from "@/components/loader-spinner/Loader";
 import { getOrderHistory, getOrderDetails, getOrderComplaint } from "@/services/retail-order-service";
 import type { OrderComplaint } from "@/services/retail-order-service";
-import { FaAngleDown, FaInfoCircle, FaCommentDots, FaShoppingCart } from "react-icons/fa";
+import { FaAngleDown, FaCommentDots, FaShoppingCart } from "react-icons/fa";
 import { ArrowLeft, ArrowRight, Truck, Store } from "lucide-react";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import {
@@ -642,9 +642,44 @@ export default function OrderHistory() {
       <Loader isVisible={loading} />
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-3">
+      <div>
         <h2 className={cardTitleClass}>Order History</h2>
-        <div className="relative w-[140px] sm:w-[170px]">
+
+        {/* Price notice */}
+        <div className="mt-4 rounded-[22px] bg-[#FEFBE8] px-4 py-2 text-[13px] leading-[1.55] text-[#111827] sm:px-[18px] sm:py-2">
+          <p>Please Note:</p>
+          <ol className="mt-0.5 list-decimal space-y-0.5 pl-6">
+            <li>
+              The à la carte prices may vary depending on the day. Therefore, the
+              total amount confirmed on the order date may differ from the
+              applicable prices on the delivery date.
+            </li>
+            <li>
+              For delivery orders where a free delivery promotion is not applied,
+              any increase or decrease in delivery charges will be adjusted and
+              applied based on the delivery fee applicable on the delivery date.
+            </li>
+          </ol>
+        </div>
+
+        {/* Order type tabs */}
+        <div className="mt-7 inline-flex h-11 items-center rounded-full bg-[#F8F7FF] p-1">
+          <button
+            type="button"
+            className="h-9 rounded-full bg-[#FF6232] px-5 text-sm font-semibold text-white shadow-sm"
+          >
+            One-Time Orders ({orders.length})
+          </button>
+          <button
+            type="button"
+            className="h-9 rounded-full px-5 text-sm font-semibold text-[#4B5872] transition-colors hover:bg-white"
+          >
+            Recurring Orders
+          </button>
+        </div>
+
+        {/* Date filter */}
+        <div className="relative mt-5 w-[148px] sm:w-[170px]">
           <Select
             instanceId="order-history-filter"
             options={filterOptions}
@@ -655,13 +690,13 @@ export default function OrderHistory() {
             styles={{
               control: (base, { isFocused }) => ({
                 ...base,
-                border: `1px solid ${isFocused ? "#FF6232" : "#E4E1F5"}`,
+                border: `1px solid ${isFocused ? "#FF6232" : "#DCD8F5"}`,
                 borderRadius: "9999px",
-                minHeight: "36px",
-                height: "36px",
-                backgroundColor: "#F8F7FF",
+                minHeight: "52px",
+                height: "52px",
+                backgroundColor: "white",
                 cursor: "pointer",
-                paddingLeft: "6px",
+                paddingLeft: "8px",
                 paddingRight: "12px",
                 boxShadow: "none",
                 ":hover": { borderColor: "#FF6232" },
@@ -692,18 +727,6 @@ export default function OrderHistory() {
               IndicatorSeparator: () => null,
             }}
           />
-        </div>
-      </div>
-
-      {/* Price notice */}
-      <div className="mt-4 border-b border-[#E4E1F5] pb-4">
-        <div className="flex items-start gap-2.5 rounded-xl bg-[#FEFBE8] px-4 py-3 text-xs lg:text-sm text-[#31111D]">
-          <FaInfoCircle className="mt-[3px] flex-shrink-0 text-[12px] text-[#4A2A1A]" />
-          <p>
-            Please note that the total amount on the delivery date may differ from
-            the amount shown on the order date. If there is any price difference,
-            the final amount applicable on the delivery date will be charged later.
-          </p>
         </div>
       </div>
 
