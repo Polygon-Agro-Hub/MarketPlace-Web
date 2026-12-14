@@ -19,6 +19,9 @@ import {
   COMPLAINT_STATUS,
 } from "@/components/complaints/OrderComplaintModals";
 import { cardTitleClass } from "@/components/profile/personal-details/shared";
+import RecurringOrderDetailsComponent, {
+  type RecurringOrderPreview,
+} from "@/components/profile/RecurringOrderDetails";
 
 // Define interfaces based on the API responses
 interface DetailedItem {
@@ -231,16 +234,6 @@ const filterOptions = [
   // { value: "all", label: "All" },
 ];
 
-interface RecurringOrderPreview {
-  id: string;
-  title: string;
-  status: string;
-  schedule: string;
-  deliveryType: string;
-  recentOrderId: string;
-  recentOrderStatus: string;
-}
-
 /* ───────────── Shared UI classes ───────────── */
 const pillBtn =
   "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[11px] lg:text-xs font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60";
@@ -259,6 +252,8 @@ export default function OrderHistory() {
   const [activeTab, setActiveTab] = useState<"one-time" | "recurring">(
     "one-time",
   );
+  const [selectedRecurringOrder, setSelectedRecurringOrder] =
+    useState<RecurringOrderPreview | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<DetailedOrder | null>(
     null,
   );
@@ -357,6 +352,14 @@ export default function OrderHistory() {
         deliveryType: order.delivaryMethod || "Delivery",
         recentOrderId: String(order.invoiceNo || order.orderId || "N/A"),
         recentOrderStatus: order.processStatus || "Pending",
+        scheduleDate: order.scheduleDate
+          ? formatDateTime(order.scheduleDate, "date")
+          : "N/A",
+        total: formatCurrency(order.fullTotal || "0"),
+        orderPlaced: order.createdAt
+          ? formatDateTime(order.createdAt, "date")
+          : "N/A",
+        scheduleTime: order.scheduleTime || "N/A",
       };
     });
 
@@ -615,6 +618,16 @@ export default function OrderHistory() {
   } | null>(null);
   const [showComplaintSuccess, setShowComplaintSuccess] = useState(false);
 
+  if (selectedRecurringOrder) {
+    return (
+      <RecurringOrderDetailsComponent
+        order={selectedRecurringOrder}
+        orders={recurringOrders}
+        onBack={() => setSelectedRecurringOrder(null)}
+      />
+    );
+  }
+
   const openComplaint = async (order: OrderSummary, type: "view" | "reply") => {
     if (!token) return;
     setComplaintView({ type, loading: true, data: null, error: null });
@@ -802,7 +815,10 @@ export default function OrderHistory() {
           <Loader isVisible={true} />
         </div>
       ) : recurringOrders.length > 0 ? (
-        <RecurringOrdersList orders={recurringOrders} />
+        <RecurringOrdersList
+          orders={recurringOrders}
+          onViewAll={setSelectedRecurringOrder}
+        />
       ) : (
         <div className="flex flex-col items-center justify-center py-10 text-center">
           <div className="relative">
@@ -1019,7 +1035,13 @@ function getRecurringStatusClass(status: string): string {
   }
 }
 
-function RecurringOrdersList({ orders }: { orders: RecurringOrderPreview[] }) {
+function RecurringOrdersList({
+  orders,
+  onViewAll,
+}: {
+  orders: RecurringOrderPreview[];
+  onViewAll: (order: RecurringOrderPreview) => void;
+}) {
   return (
     <div className="mt-5 space-y-4 sm:space-y-[18px]">
       {orders.map((order) => (
@@ -1057,6 +1079,7 @@ function RecurringOrdersList({ orders }: { orders: RecurringOrderPreview[] }) {
             </div>
             <button
               type="button"
+              onClick={() => onViewAll(order)}
               className="inline-flex h-8 items-center justify-center gap-2 self-start rounded-full bg-[#FF6232] px-4 text-xs font-medium text-white transition-colors hover:bg-[#F0521F] sm:self-auto"
             >
               View All Orders <ArrowRight size={14} />
