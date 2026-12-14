@@ -5,10 +5,12 @@ import { ArrowLeft, Truck } from "lucide-react";
 import Loader from "@/components/loader-spinner/Loader";
 import { getRecurringOrderDetails } from "@/services/retail-order-service";
 
+export type RecurringOrderStatus = "Active" | "Finished" | "Paused" | "Cancelled";
+
 export interface RecurringOrderPreview {
   id: string;
   title: string;
-  status: string;
+  status: RecurringOrderStatus;
   schedule: string;
   deliveryType: string;
   recentOrderId: string;
@@ -73,7 +75,7 @@ export default function RecurringOrderDetails({
 
         setDetails({
           ...order,
-          status: header.status || order.status,
+          status: normalizeRecurringStatus(header.status),
           displayName: header.displayName || order.displayName,
           schedule: selectedDays.length > 0
             ? formatRecurringSchedule(selectedDays, header.scheduleType || order.schedule)
@@ -195,6 +197,21 @@ function parseSelectedDays(value: unknown): string[] {
   if (Array.isArray(value)) return value.map(String);
   if (typeof value !== "string") return [];
   try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.map(String) : []; } catch { return []; }
+}
+
+export function normalizeRecurringStatus(value: unknown): RecurringOrderStatus {
+  const status = String(value || "").trim().toLowerCase();
+  switch (status) {
+    case "finished":
+      return "Finished";
+    case "paused":
+      return "Paused";
+    case "cancelled":
+      return "Cancelled";
+    case "active":
+    default:
+      return "Active";
+  }
 }
 
 function formatRecurringSchedule(days: string[], fallback: string): string {
