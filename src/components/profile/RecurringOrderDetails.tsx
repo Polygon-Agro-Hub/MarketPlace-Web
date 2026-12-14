@@ -76,7 +76,7 @@ export default function RecurringOrderDetails({
           status: header.status || order.status,
           displayName: header.displayName || order.displayName,
           schedule: selectedDays.length > 0
-            ? `Every ${selectedDays.join(" & ")}`
+            ? formatRecurringSchedule(selectedDays, header.scheduleType || order.schedule)
             : header.scheduleType || order.schedule,
           deliveryType: header.deliveryType || order.deliveryType,
           scheduleTime: header.scheduleTime || order.scheduleTime,
@@ -190,6 +190,26 @@ function parseSelectedDays(value: unknown): string[] {
   if (Array.isArray(value)) return value.map(String);
   if (typeof value !== "string") return [];
   try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.map(String) : []; } catch { return []; }
+}
+
+function formatRecurringSchedule(days: string[], fallback: string): string {
+  const weekdayNames: Record<string, string> = {
+    mo: "Monday",
+    tu: "Tuesday",
+    we: "Wednesday",
+    th: "Thursday",
+    fr: "Friday",
+    sa: "Saturday",
+    su: "Sunday",
+  };
+
+  const fullDays = days
+    .flatMap((day) => day.split(/[,&]/))
+    .map((day) => day.trim())
+    .filter(Boolean)
+    .map((day) => weekdayNames[day.toLowerCase()] || day);
+
+  return fullDays.length > 0 ? `Every ${fullDays.join(" & ")}` : fallback;
 }
 
 function isRecurringSchedule(value: string): boolean {
