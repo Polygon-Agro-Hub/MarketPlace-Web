@@ -57,12 +57,19 @@ export const submitPayment = async (payload: PaymentPayload) => {
 export const getOrderHistory = async (
   token: string | null,
   filter: string,
+  scheduleType: "one-time" | "recurring",
   page: number = 1,
   limit: number = 10
 ): Promise<any> => {
   try {
+    const params = new URLSearchParams({
+      filter,
+      scheduleType,
+      page: String(page),
+      limit: String(limit),
+    });
     const response = await axios.get(
-      `/retail-order/order-history?filter=${filter}&page=${page}&limit=${limit}`,
+      `/retail-order/order-history?${params.toString()}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
