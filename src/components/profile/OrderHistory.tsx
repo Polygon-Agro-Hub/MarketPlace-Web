@@ -623,6 +623,7 @@ export default function OrderHistory() {
       <RecurringOrderDetailsComponent
         order={selectedRecurringOrder}
         orders={recurringOrders}
+        token={token}
         onBack={() => setSelectedRecurringOrder(null)}
       />
     );

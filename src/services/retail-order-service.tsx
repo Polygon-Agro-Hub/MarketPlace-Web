@@ -90,6 +90,37 @@ export const getOrderHistory = async (
   }
 };
 
+export const getRecurringOrderDetails = async (
+  token: string | null,
+  processOrderId: string,
+): Promise<any> => {
+  try {
+    const response = await axios.get(
+      `/retail-order/recurring-order/${encodeURIComponent(processOrderId)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      },
+    );
+
+    if (response.status >= 200 && response.status < 300) {
+      return response.data;
+    }
+
+    throw new Error(
+      response.data?.message || "Failed to fetch recurring order details",
+    );
+  } catch (error: any) {
+    throw new Error(
+      error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Failed to fetch recurring order details",
+    );
+  }
+};
+
 export const getOrderDetails = async (
   token: string | null,
   orderId: string,

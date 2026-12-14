@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { ArrowLeft, Truck } from "lucide-react";
+import Loader from "@/components/loader-spinner/Loader";
+import { getRecurringOrderDetails } from "@/services/retail-order-service";
 
 export interface RecurringOrderPreview {
   id: string;
@@ -15,42 +17,87 @@ export interface RecurringOrderPreview {
   total: string;
   orderPlaced: string;
   scheduleTime: string;
+  plan?: string;
+  ordersUntil?: string;
+  displayName?: string;
 }
 
-const outlineButtonClass =
-  "inline-flex h-9 items-center justify-center rounded-full border border-[#DCD8F5] bg-white px-5 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#FF6232] hover:text-[#FF6232]";
+const outlineButtonClass = "inline-flex h-9 items-center justify-center rounded-full border border-[#DCD8F5] bg-white px-5 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#FF6232] hover:text-[#FF6232]";
 
 const getStatusClass = (status: string): string => {
   switch (status.toLowerCase()) {
-    case "processing":
-      return "bg-[#DBE8FF] text-[#2563EB]";
-    case "out for delivery":
-      return "bg-[#F3E3FF] text-[#8B2FC9]";
-    case "delivered":
-      return "bg-[#D8F8DF] text-[#15803D]";
-    case "cancelled":
-      return "bg-[#F2F2F2] text-[#454545]";
-    default:
-      return "bg-[#F3F4F6] text-[#4B5563]";
+    case "processing": return "bg-[#DBE8FF] text-[#2563EB]";
+    case "out for delivery": return "bg-[#F3E3FF] text-[#8B2FC9]";
+    case "delivered": return "bg-[#D8F8DF] text-[#15803D]";
+    case "cancelled": return "bg-[#F2F2F2] text-[#454545]";
+    default: return "bg-[#F3F4F6] text-[#4B5563]";
   }
 };
 
 export default function RecurringOrderDetails({
   order,
   orders,
+  token,
   onBack,
 }: {
   order: RecurringOrderPreview;
   orders: RecurringOrderPreview[];
+  token: string | null;
   onBack: () => void;
 }) {
+  const [details, setDetails] = useState(order);
+  const [scheduledOrders, setScheduledOrders] = useState(orders);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchDetails = async () => {
+      try {
+        const data = await getRecurringOrderDetails(token, order.id);
+        if (!isMounted) return;
+        const header = data.recurringOrder || {};
+        const selectedDays = parseSelectedDays(header.selectedDays);
+
+        setDetails({
+          ...order,
+          status: header.status || order.status,
+          displayName: header.displayName || order.displayName,
+          schedule: selectedDays.length > 0 ? selectedDays.join(" & ") : header.scheduleType || order.schedule,
+          deliveryType: header.deliveryType || order.deliveryType,
+          scheduleTime: header.scheduleTime || order.scheduleTime,
+          plan: header.validityPeriod ? `${header.validityPeriod} Weeks` : "Recurring",
+          ordersUntil: header.ordersUntil ? formatRecurringDate(header.ordersUntil) : "N/A",
+        });
+        setScheduledOrders((data.orders || []).map((scheduledOrder: any) => ({
+          ...order,
+          id: String(scheduledOrder.orderId),
+          scheduleDate: formatRecurringDate(scheduledOrder.scheduleDate),
+          total: formatRecurringAmount(scheduledOrder.fullTotal),
+          recentOrderId: String(scheduledOrder.invoiceNo || scheduledOrder.orderId),
+          recentOrderStatus: scheduledOrder.processStatus || "Pending",
+          orderPlaced: formatRecurringDate(scheduledOrder.createdAt),
+          scheduleTime: scheduledOrder.scheduleTime || order.scheduleTime,
+          deliveryType: scheduledOrder.deliveryType || order.deliveryType,
+        })));
+      } catch {
+        // Keep the already-loaded card data visible if the details request fails.
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    fetchDetails();
+    return () => { isMounted = false; };
+  }, [order, token]);
+
+  if (loading) {
+    return <div className="flex min-h-[60vh] items-center justify-center bg-white"><Loader isVisible={true} /></div>;
+  }
+
   return (
     <div className="min-h-full bg-white p-6 sm:p-8">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-8 inline-flex items-center gap-1 text-sm font-semibold text-[#1F2937] hover:text-[#FF6232]"
-      >
+      <button type="button" onClick={onBack} className="mb-8 inline-flex items-center gap-1 text-sm font-semibold text-[#1F2937] hover:text-[#FF6232]">
         <ArrowLeft size={15} /> Back to Order History
       </button>
 
@@ -58,90 +105,63 @@ export default function RecurringOrderDetails({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-lg font-semibold text-[#1F2937] sm:text-xl">
-              {order.title}
+              {details.displayName
+                ? `${details.displayName} Recurring Order`
+                : details.title}
             </h1>
-            <span className="rounded-full border border-[#FF6232] px-4 py-1 text-xs font-semibold text-[#FF6232]">
-              {order.schedule}
-            </span>
+            <span className="rounded-full border border-[#FF6232] px-4 py-1 text-xs font-semibold text-[#FF6232]">{details.schedule}</span>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A6F542] px-4 py-1 text-xs font-semibold text-[#275A08]">
-            <span className="h-2 w-2 rounded-full bg-current" />
-            {order.status}
-          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A6F542] px-4 py-1 text-xs font-semibold text-[#275A08]"><span className="h-2 w-2 rounded-full bg-current" />{details.status}</span>
         </div>
-
         <div className="mt-6 grid grid-cols-2 gap-5 text-sm sm:grid-cols-4">
-          <div>
-            <p className="text-[#536078]">Delivery Time Slot</p>
-            <p className="font-semibold text-[#1F2937]">{order.scheduleTime}</p>
-          </div>
-          <div>
-            <p className="text-[#536078]">Method</p>
-            <p className="font-semibold text-[#1F2937]">{order.deliveryType}</p>
-          </div>
-          <div>
-            <p className="text-[#536078]">Plan</p>
-            <p className="font-semibold text-[#1F2937]">Recurring</p>
-          </div>
-          <div>
-            <p className="text-[#536078]">Orders Until</p>
-            <p className="font-semibold text-[#1F2937]">N/A</p>
-          </div>
+          <div><p className="text-[#536078]">Delivery Time Slot</p><p className="font-semibold text-[#1F2937]">{details.scheduleTime}</p></div>
+          <div><p className="text-[#536078]">Method</p><p className="font-semibold text-[#1F2937]">{details.deliveryType}</p></div>
+          <div><p className="text-[#536078]">Plan</p><p className="font-semibold text-[#1F2937]">{details.plan || "Recurring"}</p></div>
+          <div><p className="text-[#536078]">Orders Until</p><p className="font-semibold text-[#1F2937]">{details.ordersUntil || "N/A"}</p></div>
         </div>
       </section>
 
-      <h2 className="mb-4 mt-9 text-base font-semibold text-[#1F2937] sm:text-lg">
-        Scheduled Previous Orders
-      </h2>
+      <h2 className="mb-4 mt-9 text-base font-semibold text-[#1F2937] sm:text-lg">Scheduled Previous Orders</h2>
       <div className="space-y-4">
-        {orders.map((scheduledOrder) => (
-          <article
-            key={scheduledOrder.id}
-            className="rounded-[22px] border border-[#DCD8F5] p-5 sm:px-6"
-          >
+        {scheduledOrders.map((scheduledOrder) => (
+          <article key={scheduledOrder.id} className="rounded-[22px] border border-[#DCD8F5] p-5 sm:px-6">
             <div className="grid grid-cols-2 gap-5 sm:grid-cols-[120px_95px_1fr_auto] sm:items-start">
-              <div>
-                <p className="text-xs text-[#536078]">Scheduled Date</p>
-                <p className="font-semibold text-[#1F2937]">
-                  {scheduledOrder.scheduleDate}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-[#536078]">Total</p>
-                <p className="font-semibold text-[#1F2937]">{scheduledOrder.total}</p>
-              </div>
-              <div>
-                <p className="text-xs text-[#536078]">Order ID</p>
-                <p className="text-[#1F2937]">#{scheduledOrder.recentOrderId}</p>
-              </div>
-              <span
-                className={`justify-self-start rounded-full px-4 py-2 text-xs font-semibold ${getStatusClass(scheduledOrder.recentOrderStatus)}`}
-              >
-                {scheduledOrder.recentOrderStatus}
-              </span>
+              <div><p className="text-xs text-[#536078]">Scheduled Date</p><p className="font-semibold text-[#1F2937]">{scheduledOrder.scheduleDate}</p></div>
+              <div><p className="text-xs text-[#536078]">Total</p><p className="font-semibold text-[#1F2937]">{scheduledOrder.total}</p></div>
+              <div><p className="text-xs text-[#536078]">Order ID</p><p className="text-[#1F2937]">#{scheduledOrder.recentOrderId}</p></div>
+              <span className={`justify-self-start rounded-full px-4 py-2 text-xs font-semibold ${getStatusClass(scheduledOrder.recentOrderStatus)}`}>{scheduledOrder.recentOrderStatus}</span>
             </div>
-
             <div className="mt-4 flex flex-col gap-4 border-t border-[#DCD8F5] pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap gap-x-7 gap-y-2 text-[#536078]">
-                <span>
-                  Order Placed: <strong className="text-[#1F2937]">{scheduledOrder.orderPlaced}</strong>
-                </span>
-                <span>
-                  Scheduled Time: <strong className="text-[#1F2937]">{scheduledOrder.scheduleTime}</strong>
-                </span>
-                <span className="inline-flex items-center gap-1 text-[#1F2937]">
-                  <Truck size={15} className="text-[#FF6232]" />
-                  {scheduledOrder.deliveryType}
-                </span>
+                <span>Order Placed: <strong className="text-[#1F2937]">{scheduledOrder.orderPlaced}</strong></span>
+                <span>Scheduled Time: <strong className="text-[#1F2937]">{scheduledOrder.scheduleTime}</strong></span>
+                <span className="inline-flex items-center gap-1 text-[#1F2937]"><Truck size={15} className="text-[#FF6232]" />{scheduledOrder.deliveryType}</span>
               </div>
-              <div className="flex gap-2">
-                <button type="button" className={outlineButtonClass}>View Order</button>
-                <button type="button" className={outlineButtonClass}>View Invoice</button>
-              </div>
+              <div className="flex gap-2"><button type="button" className={outlineButtonClass}>View Order</button><button type="button" className={outlineButtonClass}>View Invoice</button></div>
             </div>
           </article>
         ))}
       </div>
     </div>
   );
+}
+
+function parseSelectedDays(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value !== "string") return [];
+  try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.map(String) : []; } catch { return []; }
+}
+
+function formatRecurringDate(value: unknown): string {
+  if (!value) return "N/A";
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) return "N/A";
+  return date.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function formatRecurringAmount(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "Rs. 0.00";
+  const numericValue = Number(String(value).replace(/Rs\.\s*/i, ""));
+  if (Number.isNaN(numericValue)) return String(value);
+  return `Rs. ${numericValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
