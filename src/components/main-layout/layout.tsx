@@ -19,7 +19,7 @@ export default function MainLayout({
     ? 'pt-[200px] md:pt-[160px]'
     : isClearBalancePage
       ? 'pt-[var(--header-h,180px)]'
-      : 'pt-[140px] sm:pt-[180px] md:pt-[150px]'
+      : 'pt-[var(--header-h,155px)] sm:pt-[180px] md:pt-[150px]'
 
   useEffect(() => {
     const timer = setTimeout(() => {

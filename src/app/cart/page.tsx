@@ -1060,6 +1060,18 @@ const Page: React.FC = () => {
     const itemKey = `product-${productId}`;
     if (removingItems.has(itemKey)) return;
 
+    // Drop it from the selection right away, so "Delete Selected Items"
+    // doesn't count an item that is already being removed.
+    const wasSelected = selectedProducts.has(productId);
+    if (wasSelected) {
+      setSelectedProducts((prev) => {
+        const next = new Set(prev);
+        next.delete(productId);
+        return next;
+      });
+      setSelectAll(false);
+    }
+
     try {
       setRemovingItems((prev) => new Set(prev).add(itemKey));
       await pkgQueueRef.current;
@@ -1080,6 +1092,17 @@ const Page: React.FC = () => {
       setShowSuccessPopup(true);
     } catch (error: any) {
       console.error("Error removing product:", error);
+      // Removal failed: the item is still in the cart, so restore its selection
+      if (wasSelected) {
+        setSelectedProducts((prev) => {
+          const next = new Set(prev).add(productId);
+          const allProductIds = getAllProductIds();
+          setSelectAll(
+            allProductIds.length > 0 && allProductIds.every((id) => next.has(id)),
+          );
+          return next;
+        });
+      }
       alert("Failed to remove item. Please try again.");
     } finally {
       setRemovingItems((prev) => {
@@ -1916,7 +1939,7 @@ const Page: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-[70vh] px-2 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
-        <CartStepper activeStep={1} className="!mt-0" />
+        <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
         <Loader isVisible={true} />
       </div>
     );
@@ -1925,7 +1948,7 @@ const Page: React.FC = () => {
   if (error) {
     return (
       <div className="px-2 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
-        <CartStepper activeStep={1} className="!mt-0" />
+        <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
         <div className="text-red-500 text-center py-10">{error}</div>
       </div>
     );
@@ -1953,7 +1976,7 @@ const Page: React.FC = () => {
             )
           }
           {/* Full-width stepper (border spans the page) with extra space below the header */}
-          <CartStepper activeStep={1} className="!mt-0" />
+          <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
 
           <div className="flex flex-col items-center justify-center py-8 px-4">
             <div className="mb-6">
@@ -2122,7 +2145,7 @@ const Page: React.FC = () => {
 
       {/* ───────── PAGE ───────── */}
       <div className="px-3 sm:px-4 md:px-8 lg:px-12 pt-0 pb-3 sm:pb-5">
-        <CartStepper activeStep={1} className="!mt-0" />
+        <CartStepper activeStep={1} className="!mt-3 sm:!mt-0" />
 
         {/* catalog notice (from the realtime refresh) */}
         {catalogNotice && (

@@ -9,8 +9,8 @@ import Select, { ActionMeta, SingleValue } from "react-select";
 import Loader from "@/components/loader-spinner/Loader";
 import { getOrderHistory, getOrderDetails, getOrderComplaint } from "@/services/retail-order-service";
 import type { OrderComplaint } from "@/services/retail-order-service";
-import { FaAngleDown, FaInfoCircle, FaCommentDots, FaShoppingCart } from "react-icons/fa";
-import { ArrowLeft, ArrowRight, Truck, Store } from "lucide-react";
+import { FaAngleDown, FaCommentDots, FaShoppingCart } from "react-icons/fa";
+import { ArrowLeft, ArrowRight, CheckCircle2, Truck, Store } from "lucide-react";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import {
   ReportComplaintModal,
@@ -19,6 +19,10 @@ import {
   COMPLAINT_STATUS,
 } from "@/components/complaints/OrderComplaintModals";
 import { cardTitleClass } from "@/components/profile/personal-details/shared";
+import RecurringOrderDetailsComponent, {
+  normalizeRecurringStatus,
+  type RecurringOrderPreview,
+} from "@/components/profile/RecurringOrderDetails";
 
 // Define interfaces based on the API responses
 interface DetailedItem {
@@ -242,9 +246,15 @@ export default function OrderHistory() {
   const token = useSelector((state: RootState) => state.auth.token);
 
   const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [recurringOrders, setRecurringOrders] = useState<RecurringOrderPreview[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterLoading, setFilterLoading] = useState(false);
   const [filter, setFilter] = useState("this-week");
+  const [activeTab, setActiveTab] = useState<"one-time" | "recurring">(
+    "one-time",
+  );
+  const [selectedRecurringOrder, setSelectedRecurringOrder] =
+    useState<RecurringOrderPreview | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<DetailedOrder | null>(
     null,
   );
@@ -327,6 +337,37 @@ export default function OrderHistory() {
         ALLOWED_ORDER_STATUSES.includes(order.status.toLowerCase())
       );
 
+  const normalizeRecurringOrders = (orderHistory: any[]): RecurringOrderPreview[] =>
+    orderHistory.map((order: any) => {
+      return {
+        id: String(order.orderId || order.invoiceNo || order.createdAt || "recurring-order"),
+        title: order.recurringTitle || (
+          order.scheduleType === "Once a week"
+            ? "Once a Week Recurring Order"
+            : order.scheduleType === "Twice a week"
+              ? "Twice a Week Recurring Order"
+              : "Recurring Order"
+        ),
+        status: normalizeRecurringStatus(order.recurringStatus),
+        schedule: order.scheduleType || "Recurring Schedule",
+        deliveryType: order.delivaryMethod || "Delivery",
+        recentOrderId: String(order.invoiceNo || order.orderId || "N/A"),
+        recentOrderStatus: order.processStatus || "Pending",
+        scheduleDate: order.scheduleDate
+          ? formatDateTime(order.scheduleDate, "date")
+          : "N/A",
+        total: formatCurrency(order.fullTotal || "0"),
+        orderPlaced: order.createdAt
+          ? formatDateTime(order.createdAt, "date")
+          : "N/A",
+        scheduleTime: order.scheduleTime || "N/A",
+        orderId: order.orderId ? String(order.orderId) : undefined,
+        invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
+        processStatus: order.processStatus || "Pending",
+        isFinalized: order.isFinalized === true || order.isFinalized === 1,
+      };
+    });
+
   // ── Reset + initial fetch whenever filter or limit changes ──
   useEffect(() => {
     if (!token) {
@@ -338,10 +379,17 @@ export default function OrderHistory() {
       try {
         setLoading(true);
         setOrders([]);
+        setRecurringOrders([]);
         setPage(1);
         setHasMore(false);
 
-        const data = await getOrderHistory(token, filter, 1, limit);
+        const data = await getOrderHistory(
+          token,
+          filter,
+          activeTab === "one-time" ? "one-time" : "recurring",
+          1,
+          limit,
+        );
         const orderHistory = data.orderHistory || [];
 
         if (!Array.isArray(orderHistory)) {
@@ -349,7 +397,11 @@ export default function OrderHistory() {
           return;
         }
 
-        setOrders(normalizeOrders(orderHistory));
+        if (activeTab === "one-time") {
+          setOrders(normalizeOrders(orderHistory));
+        } else {
+          setRecurringOrders(normalizeRecurringOrders(orderHistory));
+        }
         setHasMore(data.pagination?.hasMore ?? false);
         setPage(2);
       } catch {
@@ -360,18 +412,31 @@ export default function OrderHistory() {
     };
 
     fetchInitial();
-  }, [token, filter, limit]);
+  }, [token, filter, limit, activeTab]);
 
   // ── Load next page ──
   const loadMore = async () => {
     if (!token || isFetchingMore || !hasMore) return;
     try {
       setIsFetchingMore(true);
-      const data = await getOrderHistory(token, filter, page, limit);
+      const data = await getOrderHistory(
+        token,
+        filter,
+        activeTab === "one-time" ? "one-time" : "recurring",
+        page,
+        limit,
+      );
       const orderHistory = data.orderHistory || [];
 
       if (Array.isArray(orderHistory)) {
-        setOrders((prev) => [...prev, ...normalizeOrders(orderHistory)]);
+        if (activeTab === "one-time") {
+          setOrders((prev) => [...prev, ...normalizeOrders(orderHistory)]);
+        } else {
+          setRecurringOrders((prev) => [
+            ...prev,
+            ...normalizeRecurringOrders(orderHistory),
+          ]);
+        }
         setHasMore(data.pagination?.hasMore ?? false);
         setPage((p) => p + 1);
       }
@@ -398,7 +463,7 @@ export default function OrderHistory() {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasMore, isFetchingMore, page]);
+  }, [hasMore, isFetchingMore, page, activeTab]);
 
   // ── Lock page scroll while the order drawer is open ──
   useEffect(() => {
@@ -586,7 +651,9 @@ export default function OrderHistory() {
     setShowComplaintSuccess(true);
   };
 
-  const handleViewInvoice = (order: OrderSummary) => {
+  const handleViewInvoice = (
+    order: Pick<OrderSummary, "orderId" | "invoiceNo" | "status" | "isFinalized">,
+  ) => {
     if (order.isFinalized) {
       router.push(
         `/history/post-invoice?orderId=${order.orderId}` +
@@ -637,14 +704,97 @@ export default function OrderHistory() {
     );
   };
 
+  if (selectedRecurringOrder) {
+    return (
+      <>
+        <RecurringOrderDetailsComponent
+          order={selectedRecurringOrder}
+          orders={recurringOrders}
+          token={token}
+          onViewOrder={fetchDetailedOrder}
+          onViewInvoice={(scheduledOrder) =>
+            handleViewInvoice({
+              orderId: scheduledOrder.orderId || scheduledOrder.id,
+              invoiceNo: scheduledOrder.invoiceNo || scheduledOrder.recentOrderId,
+              status: scheduledOrder.processStatus || scheduledOrder.recentOrderStatus,
+              isFinalized: scheduledOrder.isFinalized || false,
+            })
+          }
+          onBack={() => setSelectedRecurringOrder(null)}
+        />
+        {(selectedOrder || isFetchingDetails) &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div className="fixed inset-0 z-[1000] flex justify-end bg-black/50">
+              <div className="relative h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl animate-slideInRight sm:rounded-l-[20px]">
+                <Loader isVisible={isFetchingDetails} />
+                {selectedOrder && !isFetchingDetails && (
+                  <OrderDetailView
+                    order={selectedOrder}
+                    onClose={() => setSelectedOrder(null)}
+                  />
+                )}
+              </div>
+            </div>,
+            document.body,
+          )}
+      </>
+    );
+  }
+
   return (
     <div className="relative bg-white p-4 sm:p-6">
       <Loader isVisible={loading} />
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-3">
+      <div>
         <h2 className={cardTitleClass}>Order History</h2>
-        <div className="relative w-[140px] sm:w-[170px]">
+
+        {/* Price notice */}
+        <div className="mt-4 rounded-[22px] bg-[#FEFBE8] px-4 py-2 text-[13px] leading-[1.55] text-[#111827] sm:px-[18px] sm:py-2">
+          <p>Please Note:</p>
+          <ol className="mt-0.5 list-decimal space-y-0.5 pl-6">
+            <li>
+              The à la carte prices may vary depending on the day. Therefore, the
+              total amount confirmed on the order date may differ from the
+              applicable prices on the delivery date.
+            </li>
+            <li>
+              For delivery orders where a free delivery promotion is not applied,
+              any increase or decrease in delivery charges will be adjusted and
+              applied based on the delivery fee applicable on the delivery date.
+            </li>
+          </ol>
+        </div>
+
+        {/* Order type tabs */}
+        <div className="mt-7 inline-flex h-11 items-center rounded-full bg-[#F8F7FF] p-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("one-time")}
+            className={`h-9 rounded-full px-5 text-sm font-semibold transition-colors ${
+              activeTab === "one-time"
+                ? "bg-[#FF6232] text-white shadow-sm"
+                : "text-[#4B5872] hover:bg-white"
+            }`}
+          >
+            One-Time Orders{activeTab === "one-time" ? ` (${orders.length})` : ""}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("recurring")}
+            className={`h-9 rounded-full px-5 text-sm font-semibold transition-colors ${
+              activeTab === "recurring"
+                ? "bg-[#FF6232] text-white shadow-sm"
+                : "text-[#4B5872] hover:bg-white"
+            }`}
+          >
+            Recurring Orders{activeTab === "recurring" ? ` (${recurringOrders.length})` : ""}
+          </button>
+        </div>
+
+        {/* Date filter */}
+        <div className="relative mt-5 w-[148px] sm:w-[170px]">
           <Select
             instanceId="order-history-filter"
             options={filterOptions}
@@ -655,13 +805,13 @@ export default function OrderHistory() {
             styles={{
               control: (base, { isFocused }) => ({
                 ...base,
-                border: `1px solid ${isFocused ? "#FF6232" : "#E4E1F5"}`,
+                border: `1px solid ${isFocused ? "#FF6232" : "#DCD8F5"}`,
                 borderRadius: "9999px",
-                minHeight: "36px",
-                height: "36px",
-                backgroundColor: "#F8F7FF",
+                minHeight: "52px",
+                height: "52px",
+                backgroundColor: "white",
                 cursor: "pointer",
-                paddingLeft: "6px",
+                paddingLeft: "8px",
                 paddingRight: "12px",
                 boxShadow: "none",
                 ":hover": { borderColor: "#FF6232" },
@@ -695,19 +845,37 @@ export default function OrderHistory() {
         </div>
       </div>
 
-      {/* Price notice */}
-      <div className="mt-4 border-b border-[#E4E1F5] pb-4">
-        <div className="flex items-start gap-2.5 rounded-xl bg-[#FEFBE8] px-4 py-3 text-xs lg:text-sm text-[#31111D]">
-          <FaInfoCircle className="mt-[3px] flex-shrink-0 text-[12px] text-[#4A2A1A]" />
-          <p>
-            Please note that the total amount on the delivery date may differ from
-            the amount shown on the order date. If there is any price difference,
-            the final amount applicable on the delivery date will be charged later.
-          </p>
+      {activeTab === "recurring" ? loading ? null : filterLoading ? (
+        <div className="flex h-[40vh] flex-col items-center justify-center text-center">
+          <Loader isVisible={true} />
         </div>
-      </div>
-
-      {loading ? null : filterLoading ? (
+      ) : recurringOrders.length > 0 ? (
+        <RecurringOrdersList
+          orders={recurringOrders}
+          onViewAll={setSelectedRecurringOrder}
+        />
+      ) : (
+        <div className="flex flex-col items-center justify-center py-10 text-center">
+          <div className="relative">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#FF6232] bg-[#FFF4F0] md:h-20 md:w-20">
+              <FaShoppingCart className="text-[22px] text-[#FF6232] md:text-[30px]" />
+            </span>
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FF6232] px-1 text-[10px] font-semibold text-white md:h-6 md:min-w-6 md:px-1.5 md:text-[11px]">
+              0
+            </span>
+          </div>
+          <p className="mt-4 text-sm font-medium text-[#111827]">
+            --No orders available here--
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push(homeUrl)}
+            className="mt-4 inline-flex h-[40px] items-center gap-2 rounded-full bg-[#FF6232] px-6 text-sm font-medium text-white shadow-[0_6px_16px_rgba(255,98,50,0.28)] transition-colors hover:bg-[#F0521F] cursor-pointer"
+          >
+            Start Shopping <ArrowRight size={16} />
+          </button>
+        </div>
+      ) : loading ? null : filterLoading ? (
         <div className="flex flex-col items-center justify-center h-[40vh] text-center">
           <Loader isVisible={true} />
         </div>
@@ -886,6 +1054,80 @@ export default function OrderHistory() {
 }
 
 /* ───────────── Order detail drawer (delivery + pickup) ───────────── */
+
+function getRecurringStatusClass(status: string): string {
+  switch (status.trim().toLowerCase()) {
+    case "active":
+      return "bg-[#A6F542] text-[#275A08]";
+    case "finished":
+      return "bg-[#0F9879] text-white";
+    case "paused":
+      return "bg-[#CDEBFF] text-[#07549A]";
+    case "cancelled":
+      return "bg-[#FFD3D0] text-[#BD211B]";
+    default:
+      return "bg-[#E5E7EB] text-[#4B5563]";
+  }
+}
+
+function RecurringOrdersList({
+  orders,
+  onViewAll,
+}: {
+  orders: RecurringOrderPreview[];
+  onViewAll: (order: RecurringOrderPreview) => void;
+}) {
+  return (
+    <div className="mt-5 space-y-4 sm:space-y-[18px]">
+      {orders.map((order) => (
+        <article
+          key={order.id}
+          className="rounded-[18px] border border-[#DCD8F5] bg-white p-4 sm:p-[18px]"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="mr-1 text-sm font-semibold text-[#1F2937] sm:text-[14px]">
+              {order.title}
+            </h3>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-medium ${getRecurringStatusClass(order.status)}`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              {order.status}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0EC] px-3 py-1 text-[10px] font-medium text-[#A83B26]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FF6232]" />
+              {order.schedule}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0EC] px-3 py-1 text-[10px] font-medium text-[#A83B26]">
+              <Truck size={11} />
+              {order.deliveryType}
+            </span>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-3 rounded-full bg-[#F9F9FE] px-4 py-2.5 text-[11px] text-[#5D6678] sm:flex-row sm:items-center sm:justify-between sm:px-4">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={15} className="shrink-0 text-[#009B83]" />
+              <span>
+                <strong className="font-semibold text-[#1F2937]">Recent Order:</strong>{" "}
+                Last Order: #{order.recentOrderId} • {order.recentOrderStatus}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onViewAll(order)}
+              className="inline-flex h-8 items-center justify-center gap-2 self-start rounded-full bg-[#FF6232] px-4 text-xs font-medium text-white transition-colors hover:bg-[#F0521F] sm:self-auto"
+            >
+              View All Orders <ArrowRight size={14} />
+            </button>
+          </div>
+        </article>
+      ))}
+      <p className="py-4 text-center text-sm italic text-[#9CA3AF]">
+        — You&apos;ve reached the end —
+      </p>
+    </div>
+  );
+}
 
 const InfoLabel = ({ children }: { children: React.ReactNode }) => (
   <p className="text-xs text-[#6B7280] mb-1">{children}</p>

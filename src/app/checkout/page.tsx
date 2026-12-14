@@ -262,7 +262,27 @@ const RadioPill: React.FC<{
   onClick: () => void;
   accentText?: boolean;
   alignLeft?: boolean;
-}> = ({ label, selected, onClick, accentText = false, alignLeft = false }) => (
+  /** Standalone pill (e.g. the only address option), sized per the design */
+  large?: boolean;
+}> = ({ label, selected, onClick, accentText = false, alignLeft = false, large = false }) =>
+  large ? (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-[52px] w-full cursor-pointer items-center gap-3 whitespace-nowrap rounded-full border-2 bg-white px-5 text-[15px] font-semibold transition-colors sm:w-[360px] sm:text-[16px] ${selected
+        ? "border-[#FF6338] text-[#FF6338]"
+        : "border-[#E6E3F5] text-[#4B5160] hover:border-[#CFCBEA]"
+        }`}
+    >
+      <span
+        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${selected ? "bg-[#FF6338]" : "border-2 border-[#B8BBCB]"
+          }`}
+      >
+        {selected && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+      </span>
+      {label}
+    </button>
+  ) : (
   <button
     type="button"
     onClick={onClick}
@@ -992,14 +1012,13 @@ const Page: React.FC = () => {
       scheduleType: value,
       selectedDays: [],
       validPeriod: "",
-      timeSlot: "",
+      // timeSlot is kept: every frequency uses the same time slot options
       deliveryDate: "",
     }));
     setErrors((prev) => ({
       ...prev,
       selectedDays: "",
       validPeriod: "",
-      timeSlot: "",
       deliveryDate: "",
     }));
     setGeneratedOrders([]);
@@ -2123,6 +2142,7 @@ const Page: React.FC = () => {
                               label={opt.label}
                               accentText
                               alignLeft
+                              large={addressModeOptions.length === 1}
                               selected={addressMode === opt.value}
                               onClick={() => handleAddressOptionChange(opt.value)}
                             />
