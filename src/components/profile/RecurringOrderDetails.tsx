@@ -138,8 +138,13 @@ export default function RecurringOrderDetails({
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A6F542] px-4 py-1 text-xs font-semibold text-[#275A08]"><span className="h-2 w-2 rounded-full bg-current" />{details.status}</span>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-5 text-sm sm:grid-cols-4">
-          <div><p className="text-[#536078]">Delivery Time Slot</p><p className="font-semibold text-[#1F2937]">{details.scheduleTime}</p></div>
+        <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-5 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-x-8">
+          <div>
+            <p className="text-[#536078]">Delivery Time Slot</p>
+            <p className="font-semibold text-[#1F2937] whitespace-nowrap">
+              {formatDeliveryTime(details.scheduleTime)}
+            </p>
+          </div>
           <div><p className="text-[#536078]">Method</p><p className="font-semibold text-[#1F2937]">{details.deliveryType}</p></div>
           <div><p className="text-[#536078]">Plan</p><p className="font-semibold text-[#1F2937]">{details.plan || "Recurring"}</p></div>
           <div><p className="text-[#536078]">Orders Until</p><p className="font-semibold text-[#1F2937]">{details.ordersUntil || "N/A"}</p></div>
@@ -229,4 +234,9 @@ function formatRecurringAmount(value: unknown): string {
   const numericValue = Number(String(value).replace(/Rs\.\s*/i, ""));
   if (Number.isNaN(numericValue)) return String(value);
   return `Rs. ${numericValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function formatDeliveryTime(value: string): string {
+  if (!value || value === "N/A") return value || "N/A";
+  return value.toLowerCase().startsWith("between ") ? value : `Between ${value}`;
 }
