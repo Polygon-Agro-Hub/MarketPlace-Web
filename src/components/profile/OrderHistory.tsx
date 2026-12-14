@@ -360,6 +360,10 @@ export default function OrderHistory() {
           ? formatDateTime(order.createdAt, "date")
           : "N/A",
         scheduleTime: order.scheduleTime || "N/A",
+        orderId: order.orderId ? String(order.orderId) : undefined,
+        invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
+        processStatus: order.processStatus || "Pending",
+        isFinalized: order.isFinalized === true || order.isFinalized === 1,
       };
     });
 
@@ -618,17 +622,6 @@ export default function OrderHistory() {
   } | null>(null);
   const [showComplaintSuccess, setShowComplaintSuccess] = useState(false);
 
-  if (selectedRecurringOrder) {
-    return (
-      <RecurringOrderDetailsComponent
-        order={selectedRecurringOrder}
-        orders={recurringOrders}
-        token={token}
-        onBack={() => setSelectedRecurringOrder(null)}
-      />
-    );
-  }
-
   const openComplaint = async (order: OrderSummary, type: "view" | "reply") => {
     if (!token) return;
     setComplaintView({ type, loading: true, data: null, error: null });
@@ -657,7 +650,9 @@ export default function OrderHistory() {
     setShowComplaintSuccess(true);
   };
 
-  const handleViewInvoice = (order: OrderSummary) => {
+  const handleViewInvoice = (
+    order: Pick<OrderSummary, "orderId" | "invoiceNo" | "status" | "isFinalized">,
+  ) => {
     if (order.isFinalized) {
       router.push(
         `/history/post-invoice?orderId=${order.orderId}` +
@@ -707,6 +702,44 @@ export default function OrderHistory() {
       </span>
     );
   };
+
+  if (selectedRecurringOrder) {
+    return (
+      <>
+        <RecurringOrderDetailsComponent
+          order={selectedRecurringOrder}
+          orders={recurringOrders}
+          token={token}
+          onViewOrder={fetchDetailedOrder}
+          onViewInvoice={(scheduledOrder) =>
+            handleViewInvoice({
+              orderId: scheduledOrder.orderId || scheduledOrder.id,
+              invoiceNo: scheduledOrder.invoiceNo || scheduledOrder.recentOrderId,
+              status: scheduledOrder.processStatus || scheduledOrder.recentOrderStatus,
+              isFinalized: scheduledOrder.isFinalized || false,
+            })
+          }
+          onBack={() => setSelectedRecurringOrder(null)}
+        />
+        {(selectedOrder || isFetchingDetails) &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div className="fixed inset-0 z-[1000] flex justify-end bg-black/50">
+              <div className="relative h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl animate-slideInRight sm:rounded-l-[20px]">
+                <Loader isVisible={isFetchingDetails} />
+                {selectedOrder && !isFetchingDetails && (
+                  <OrderDetailView
+                    order={selectedOrder}
+                    onClose={() => setSelectedOrder(null)}
+                  />
+                )}
+              </div>
+            </div>,
+            document.body,
+          )}
+      </>
+    );
+  }
 
   return (
     <div className="relative bg-white p-4 sm:p-6">

@@ -20,6 +20,10 @@ export interface RecurringOrderPreview {
   plan?: string;
   ordersUntil?: string;
   displayName?: string;
+  orderId?: string;
+  invoiceNo?: string;
+  processStatus?: string;
+  isFinalized?: boolean;
 }
 
 const outlineButtonClass = "inline-flex h-9 items-center justify-center rounded-full border border-[#DCD8F5] bg-white px-5 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#FF6232] hover:text-[#FF6232]";
@@ -38,11 +42,15 @@ export default function RecurringOrderDetails({
   order,
   orders,
   token,
+  onViewOrder,
+  onViewInvoice,
   onBack,
 }: {
   order: RecurringOrderPreview;
   orders: RecurringOrderPreview[];
   token: string | null;
+  onViewOrder: (orderId: string) => void;
+  onViewInvoice: (order: RecurringOrderPreview) => void;
   onBack: () => void;
 }) {
   const recurringFallbackOrders = useMemo(
@@ -85,6 +93,10 @@ export default function RecurringOrderDetails({
           .map((scheduledOrder: any) => ({
           ...order,
           id: String(scheduledOrder.orderId),
+          orderId: String(scheduledOrder.orderId),
+          invoiceNo: String(scheduledOrder.invoiceNo || scheduledOrder.orderId),
+          processStatus: scheduledOrder.processStatus || "Pending",
+          isFinalized: scheduledOrder.isFinalized === 1 || scheduledOrder.isFinalized === true,
           scheduleDate: formatRecurringDate(scheduledOrder.scheduleDate),
           total: formatRecurringAmount(scheduledOrder.fullTotal),
           recentOrderId: String(scheduledOrder.invoiceNo || scheduledOrder.orderId),
@@ -150,7 +162,22 @@ export default function RecurringOrderDetails({
                 <span>Scheduled Time: <strong className="text-[#1F2937]">{scheduledOrder.scheduleTime}</strong></span>
                 <span className="inline-flex items-center gap-1 text-[#1F2937]"><Truck size={15} className="text-[#FF6232]" />{scheduledOrder.deliveryType}</span>
               </div>
-              <div className="flex gap-2"><button type="button" className={outlineButtonClass}>View Order</button><button type="button" className={outlineButtonClass}>View Invoice</button></div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => onViewOrder(scheduledOrder.orderId || scheduledOrder.id)}
+                  className={outlineButtonClass}
+                >
+                  View Order
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onViewInvoice(scheduledOrder)}
+                  className={outlineButtonClass}
+                >
+                  View Invoice
+                </button>
+              </div>
             </div>
           </article>
         ))}
