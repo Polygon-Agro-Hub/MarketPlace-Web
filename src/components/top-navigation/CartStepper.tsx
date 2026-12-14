@@ -8,10 +8,13 @@ const STEPS = [
   { label: "3. Payment & Bill", Icon: CreditCard },
 ];
 
-const CartStepper: React.FC<{ activeStep?: number; className?: string }> = ({
-  activeStep = 1,
-  className = "",
-}) => {
+const CartStepper: React.FC<{
+  activeStep?: number;
+  className?: string;
+  /** Optional label overrides, one per step (e.g. "1. Your Package") */
+  labels?: string[];
+}> = ({ activeStep = 1, className = "", labels }) => {
+  const steps = STEPS.map((step, i) => ({ ...step, label: labels?.[i] ?? step.label }));
   const completedPercentage =
     ((Math.min(Math.max(activeStep, 1), STEPS.length) - 1) /
       (STEPS.length - 1)) *
@@ -33,7 +36,7 @@ const CartStepper: React.FC<{ activeStep?: number; className?: string }> = ({
             backgroundImage: `linear-gradient(to right, #FF6338 ${completedPercentage}%, transparent ${completedPercentage}%)`,
           }}
         />
-        {STEPS.map(({ label, Icon }, i) => {
+        {steps.map(({ label, Icon }, i) => {
           const active = i + 1 <= activeStep;
           return (
             <div
