@@ -242,6 +242,7 @@ function formatRecurringSchedule(days: string[], fallback: string): string {
 function formatRecurringTitle(value: string): string {
   const normalized = value.trim();
   if (!normalized) return "Recurring Order";
+   if (/subscription$/i.test(normalized)) return normalized;
   const title = normalized.toLowerCase();
   if (title.includes("once a week")) return "Once a Week Recurring Order";
   if (title.includes("twice a week")) return "Twice a Week Recurring Order";
