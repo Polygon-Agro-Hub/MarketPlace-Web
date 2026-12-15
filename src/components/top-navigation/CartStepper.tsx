@@ -1,11 +1,13 @@
-// components/cart-stepper/CartStepper.tsx
+"use client";
+
 import React from "react";
+import { useRouter } from "next/navigation";
 import { ShoppingBag, Clock, CreditCard } from "lucide-react";
 
 const STEPS = [
-  { label: "1. Your Cart", Icon: ShoppingBag },
-  { label: "2. Checkout", Icon: Clock },
-  { label: "3. Payment & Bill", Icon: CreditCard },
+  { label: "1. Your Cart", Icon: ShoppingBag, path: "/cart" },
+  { label: "2. Checkout", Icon: Clock, path: "/checkout" },
+  { label: "3. Payment & Bill", Icon: CreditCard, path: "/payment" },
 ];
 
 const CartStepper: React.FC<{
@@ -13,14 +15,28 @@ const CartStepper: React.FC<{
   className?: string;
   /** Optional label overrides, one per step (e.g. "1. Your Package") */
   labels?: string[];
+  /** Steps (1-based) that can be clicked. Defaults to every completed step before the active one. */
   clickableSteps?: number[];
+  /** Custom handler. If omitted, the stepper navigates to the step's path. */
   onStepClick?: (step: number) => void;
-}> = ({ activeStep = 1, className = "", labels, clickableSteps = [], onStepClick }) => {
+}> = ({ activeStep = 1, className = "", labels, clickableSteps, onStepClick }) => {
+  const router = useRouter();
+
   const steps = STEPS.map((step, i) => ({ ...step, label: labels?.[i] ?? step.label }));
   const completedPercentage =
-    ((Math.min(Math.max(activeStep, 1), STEPS.length) - 1) /
-      (STEPS.length - 1)) *
-    100;
+    ((Math.min(Math.max(activeStep, 1), STEPS.length) - 1) / (STEPS.length - 1)) * 100;
+
+  // Default: completed steps (before the current one) are clickable
+  const enabledSteps =
+    clickableSteps ?? steps.map((_, i) => i + 1).filter((n) => n < activeStep);
+
+  const handleStepClick = (step: number) => {
+    if (onStepClick) {
+      onStepClick(step);
+      return;
+    }
+    router.push(steps[step - 1].path);
+  };
 
   return (
     <div
@@ -39,27 +55,32 @@ const CartStepper: React.FC<{
           }}
         />
         {steps.map(({ label, Icon }, i) => {
-          const active = i + 1 <= activeStep;
-          const clickable = !!onStepClick && clickableSteps.includes(i + 1);
+          const stepNo = i + 1;
+          const active = stepNo <= activeStep;
+          const clickable = enabledSteps.includes(stepNo);
+
           return (
             <div
               key={label}
               role={clickable ? "button" : undefined}
               tabIndex={clickable ? 0 : undefined}
               aria-label={clickable ? `Go to ${label}` : undefined}
-              onClick={clickable ? () => onStepClick?.(i + 1) : undefined}
+              aria-current={stepNo === activeStep ? "step" : undefined}
+              onClick={clickable ? () => handleStepClick(stepNo) : undefined}
               onKeyDown={
                 clickable
                   ? (e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        onStepClick?.(i + 1);
+                        handleStepClick(stepNo);
                       }
                     }
                   : undefined
               }
               className={`relative z-10 flex w-24 flex-col items-center gap-2 sm:w-32 sm:gap-3 ${
-                clickable ? "cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6338]/40" : ""
+                clickable
+                  ? "cursor-pointer rounded-xl transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6338]/40"
+                  : ""
               }`}
             >
               <div

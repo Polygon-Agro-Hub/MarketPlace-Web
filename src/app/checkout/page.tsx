@@ -264,43 +264,57 @@ const RadioPill: React.FC<{
   alignLeft?: boolean;
   /** Standalone pill (e.g. the only address option), sized per the design */
   large?: boolean;
-}> = ({ label, selected, onClick, accentText = false, alignLeft = false, large = false }) =>
-  large ? (
+}> = ({
+  label,
+  selected,
+  onClick,
+  accentText = false,
+  alignLeft = false,
+  large = false,
+}) => {
+  /* ── Standalone pill: "Use a New Address" is the only option ──
+     Always rendered in the brand orange (#FF6338), per the Figma design. */
+  if (large) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex h-[52px] w-full cursor-pointer items-center gap-3 whitespace-nowrap rounded-full border-2 border-[#FF6338] bg-white px-5 text-[15px] font-semibold text-[#FF6338] transition-colors sm:w-[360px] sm:text-[16px]"
+      >
+        <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#FF6338]">
+          <span className="h-1.5 w-1.5 rounded-full bg-white" />
+        </span>
+        {label}
+      </button>
+    );
+  }
+
+  /* ── Regular pill (multiple options) ── */
+  return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex h-[52px] w-full cursor-pointer items-center gap-3 whitespace-nowrap rounded-full border-2 bg-white px-5 text-[15px] font-semibold transition-colors sm:w-[360px] sm:text-[16px] ${selected
-        ? "border-[#FF6338] text-[#FF6338]"
-        : "border-[#E6E3F5] text-[#4B5160] hover:border-[#CFCBEA]"
-        }`}
+      className={`flex h-11 w-max shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border text-[12px] font-medium transition-colors sm:w-full sm:text-[13px] ${
+        alignLeft ? "justify-start px-5" : "justify-center px-3 sm:px-4"
+      } ${
+        selected
+          ? `border-[#FF6338] bg-[#FFF8F5] ${
+              accentText ? "text-[#FF6338]" : "text-[#1B1D21]"
+            }`
+          : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
+      }`}
     >
       <span
-        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${selected ? "bg-[#FF6338]" : "border-2 border-[#B8BBCB]"
-          }`}
+        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+          selected ? "border-[#FF6338]" : "border-[#B8BBCB]"
+        }`}
       >
-        {selected && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+        {selected && <span className="h-2 w-2 rounded-full bg-[#FF6338]" />}
       </span>
       {label}
     </button>
-  ) : (
-  <button
-    type="button"
-    onClick={onClick}
-    className={`flex h-11 w-max shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border text-[12px] font-medium transition-colors sm:w-full sm:text-[13px] ${alignLeft ? "justify-start px-5" : "justify-center px-3 sm:px-4"
-      } ${selected
-        ? `border-[#FF6338] bg-[#FFF8F5] ${accentText ? "text-[#FF6338]" : "text-[#1B1D21]"}`
-        : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
-      }`}
-  >
-    <span
-      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${selected ? "border-[#FF6338]" : "border-[#B8BBCB]"
-        }`}
-    >
-      {selected && <span className="h-2 w-2 rounded-full bg-[#FF6338]" />}
-    </span>
-    {label}
-  </button>
-);
+  );
+};
 
 /* ---------- pill dropdown (replaces CustomDropdown on this page) ---------- */
 const PillSelect: React.FC<{

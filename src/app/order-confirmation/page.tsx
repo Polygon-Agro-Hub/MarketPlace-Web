@@ -402,7 +402,8 @@ const OrderConfirmationContent = () => {
   return (
     <main
       aria-busy={submitting}
-      className="-mt-6 mx-auto w-full max-w-[1200px] px-4 pb-8 pt-3 sm:px-6 lg:px-8"
+      className={`mx-auto w-full max-w-[1200px] px-4 pb-8 sm:px-6 lg:px-8 ${showCardSelection ? "pt-4 md:pt-3 md:-mt-6" : "-mt-6 pt-3"
+        }`}
     >
       <Loader
         isVisible={submitting}
@@ -418,7 +419,7 @@ const OrderConfirmationContent = () => {
               setActionError(null);
               setShowCardSelection(false);
             }}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-gray-900 underline underline-offset-2"
+            className="mt-8 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-gray-900 underline underline-offset-2 md:mt-0"
           >
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Go Back
