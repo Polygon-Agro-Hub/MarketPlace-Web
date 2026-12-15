@@ -58,6 +58,8 @@ export default function RecurringOrderDetails({
   onViewOrder,
   onViewInvoice,
   onBack,
+  onPauseSubscription,
+  onCancelSubscription,
 }: {
   order: RecurringOrderPreview;
   orders: RecurringOrderPreview[];
@@ -65,6 +67,8 @@ export default function RecurringOrderDetails({
   onViewOrder: (orderId: string) => void;
   onViewInvoice: (order: RecurringOrderPreview) => void;
   onBack: () => void;
+  onPauseSubscription?: (order: RecurringOrderPreview) => void;
+  onCancelSubscription?: (order: RecurringOrderPreview) => void;
 }) {
   const recurringFallbackOrders = useMemo(
     () =>
@@ -88,6 +92,10 @@ export default function RecurringOrderDetails({
         if (!isMounted) return;
         const header = data.recurringOrder || {};
         const selectedDays = parseSelectedDays(header.selectedDays);
+        const isSubscription =
+          String(header.ordType || order.ordType || "")
+            .trim()
+            .toLowerCase() === "subscription";
 
         setDetails({
           ...order,
@@ -104,10 +112,10 @@ export default function RecurringOrderDetails({
           deliveryType: header.deliveryType || order.deliveryType,
           scheduleTime: header.scheduleTime || order.scheduleTime,
           plan: header.validityPeriod
-            ? `${header.validityPeriod} Weeks`
+            ? `${header.validityPeriod} ${isSubscription ? "Months" : "Weeks"}`
             : "Recurring",
           ordersUntil: header.ordersUntil
-            ? formatRecurringDate(header.ordersUntil)
+            ? formatOrdinalDate(header.ordersUntil)
             : "N/A",
         });
         setScheduledOrders(
@@ -161,6 +169,12 @@ export default function RecurringOrderDetails({
     );
   }
 
+  const isSubscription =
+    String(details.ordType || "").trim().toLowerCase() === "subscription";
+  const canManageSubscription =
+    isSubscription &&
+    (details.status === "Active" || details.status === "Paused");
+
   return (
     <div className="min-h-full bg-white p-6 sm:p-8">
       <button
@@ -175,12 +189,10 @@ export default function RecurringOrderDetails({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-lg font-semibold text-[#1F2937] sm:text-xl">
-              <h1 className="text-lg font-semibold text-[#1F2937] sm:text-xl">
-                {formatRecurringTitle(
-                  details.displayName || details.title,
-                  details.ordType,
-                )}
-              </h1>
+              {formatRecurringTitle(
+                details.displayName || details.title,
+                details.ordType,
+              )}
             </h1>
             <span className="rounded-full border border-[#FF6232] px-4 py-1 text-xs font-semibold text-[#FF6232]">
               {details.schedule}
@@ -217,6 +229,27 @@ export default function RecurringOrderDetails({
             </p>
           </div>
         </div>
+
+        {canManageSubscription && (
+          <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-[#DCD8F5] pt-5">
+            <button
+              type="button"
+              onClick={() => onPauseSubscription?.(details)}
+              className="inline-flex h-11 items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
+            >
+              {details.status === "Paused"
+                ? "Resume Subscription"
+                : "Pause Subscription"}
+            </button>
+            <button
+              type="button"
+              onClick={() => onCancelSubscription?.(details)}
+              className="inline-flex h-11 items-center justify-center rounded-full border border-[#DC2626] bg-white px-7 text-sm font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEF2F2]"
+            >
+              Cancel Subscription
+            </button>
+          </div>
+        )}
       </section>
 
       <h2 className="mb-4 mt-9 text-base font-semibold text-[#1F2937] sm:text-lg">
@@ -358,11 +391,14 @@ function formatRecurringTitle(value: string, ordType?: string): string {
   if (!normalized) return "Recurring Order";
 
   // strip any suffix already on the name so it isn't doubled
-  const baseName = normalized.replace(/\s*(subscription|recurring order)$/i, "").trim();
+  const baseName = normalized
+    .replace(/\s*(subscription|recurring order)$/i, "")
+    .trim();
   const type = String(ordType || "").trim().toLowerCase();
 
   if (type === "subscription") return `${baseName} Subscription`;
-  if (type === "reguler" || type === "regular") return `${baseName} Recurring Order`;
+  if (type === "reguler" || type === "regular")
+    return `${baseName} Recurring Order`;
 
   // ordType missing or unknown: keep the old behaviour
   if (/subscription$/i.test(normalized)) return normalized;
@@ -387,6 +423,21 @@ function formatRecurringDate(value: unknown): string {
     month: "short",
     year: "numeric",
   });
+}
+
+function formatOrdinalDate(value: unknown): string {
+  if (!value) return "N/A";
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) return "N/A";
+
+  const day = date.getDate();
+  const suffix =
+    day % 100 >= 11 && day % 100 <= 13
+      ? "th"
+      : ["th", "st", "nd", "rd"][day % 10] ?? "th";
+  const month = date.toLocaleDateString("en-GB", { month: "long" });
+
+  return `${day}${suffix} ${month} ${date.getFullYear()}`;
 }
 
 function formatRecurringAmount(value: unknown): string {
