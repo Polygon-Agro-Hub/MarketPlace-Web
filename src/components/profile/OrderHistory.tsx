@@ -385,7 +385,7 @@ export default function OrderHistory() {
 
         const data = await getOrderHistory(
           token,
-          filter,
+          activeTab === "recurring" ? "all" : filter,
           activeTab === "one-time" ? "one-time" : "recurring",
           1,
           limit,
@@ -421,7 +421,7 @@ export default function OrderHistory() {
       setIsFetchingMore(true);
       const data = await getOrderHistory(
         token,
-        filter,
+        activeTab === "recurring" ? "all" : filter,
         activeTab === "one-time" ? "one-time" : "recurring",
         page,
         limit,
@@ -793,56 +793,58 @@ export default function OrderHistory() {
           </button>
         </div>
 
-        {/* Date filter */}
-        <div className="relative mt-5 w-[148px] sm:w-[170px]">
-          <Select
-            instanceId="order-history-filter"
-            options={filterOptions}
-            value={filterOptions.find((option) => option.value === filter)}
-            onChange={handleFilterChange}
-            isSearchable={false}
-            className="text-xs lg:text-sm"
-            styles={{
-              control: (base, { isFocused }) => ({
-                ...base,
-                border: `1px solid ${isFocused ? "#FF6232" : "#DCD8F5"}`,
-                borderRadius: "9999px",
-                minHeight: "52px",
-                height: "52px",
-                backgroundColor: "white",
-                cursor: "pointer",
-                paddingLeft: "8px",
-                paddingRight: "12px",
-                boxShadow: "none",
-                ":hover": { borderColor: "#FF6232" },
-              }),
-              option: (base, { isFocused, isSelected }) => ({
-                ...base,
-                cursor: "pointer",
-                backgroundColor: isFocused ? "#FFF4F0" : "white",
-                color: isSelected ? "#FF6232" : "#111827",
-                fontWeight: isSelected ? 600 : 400,
-                padding: "8px 14px",
-              }),
-              menu: (base) => ({
-                ...base,
-                marginTop: "6px",
-                borderRadius: "12px",
-                overflow: "hidden",
-                border: "1px solid #E4E1F5",
-                boxShadow: "0 8px 24px rgba(17,24,39,0.10)",
-                zIndex: 30,
-              }),
-              singleValue: (base) => ({ ...base, color: "#111827" }),
-            }}
-            components={{
-              DropdownIndicator: () => (
-                <FaAngleDown className="text-[#111827] text-xs" />
-              ),
-              IndicatorSeparator: () => null,
-            }}
-          />
-        </div>
+        {/* Date filters apply only to one-time orders. Recurring orders show the full schedule. */}
+        {activeTab === "one-time" && (
+          <div className="relative mt-5 w-[148px] sm:w-[170px]">
+            <Select
+              instanceId="order-history-filter"
+              options={filterOptions}
+              value={filterOptions.find((option) => option.value === filter)}
+              onChange={handleFilterChange}
+              isSearchable={false}
+              className="text-xs lg:text-sm"
+              styles={{
+                control: (base, { isFocused }) => ({
+                  ...base,
+                  border: `1px solid ${isFocused ? "#FF6232" : "#DCD8F5"}`,
+                  borderRadius: "9999px",
+                  minHeight: "52px",
+                  height: "52px",
+                  backgroundColor: "white",
+                  cursor: "pointer",
+                  paddingLeft: "8px",
+                  paddingRight: "12px",
+                  boxShadow: "none",
+                  ":hover": { borderColor: "#FF6232" },
+                }),
+                option: (base, { isFocused, isSelected }) => ({
+                  ...base,
+                  cursor: "pointer",
+                  backgroundColor: isFocused ? "#FFF4F0" : "white",
+                  color: isSelected ? "#FF6232" : "#111827",
+                  fontWeight: isSelected ? 600 : 400,
+                  padding: "8px 14px",
+                }),
+                menu: (base) => ({
+                  ...base,
+                  marginTop: "6px",
+                  borderRadius: "12px",
+                  overflow: "hidden",
+                  border: "1px solid #E4E1F5",
+                  boxShadow: "0 8px 24px rgba(17,24,39,0.10)",
+                  zIndex: 30,
+                }),
+                singleValue: (base) => ({ ...base, color: "#111827" }),
+              }}
+              components={{
+                DropdownIndicator: () => (
+                  <FaAngleDown className="text-[#111827] text-xs" />
+                ),
+                IndicatorSeparator: () => null,
+              }}
+            />
+          </div>
+        )}
       </div>
 
       {activeTab === "recurring" ? loading ? null : filterLoading ? (
