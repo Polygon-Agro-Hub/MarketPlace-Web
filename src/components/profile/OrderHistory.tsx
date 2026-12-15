@@ -146,6 +146,18 @@ function formatQuantity(quantity: string | number, unit: string = ""): string {
   return unit ? `${formattedQty}${unit}` : formattedQty;
 }
 
+const WEEK_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const DAY_ALIASES: Record<string, string> = {
+  mo: "Monday", mon: "Monday", monday: "Monday",
+  tu: "Tuesday", tue: "Tuesday", tues: "Tuesday", tuesday: "Tuesday",
+  we: "Wednesday", wed: "Wednesday", weds: "Wednesday", wednesday: "Wednesday",
+  th: "Thursday", thu: "Thursday", thur: "Thursday", thurs: "Thursday", thursday: "Thursday",
+  fr: "Friday", fri: "Friday", friday: "Friday",
+  sa: "Saturday", sat: "Saturday", saturday: "Saturday",
+  su: "Sunday", sun: "Sunday", sunday: "Sunday",
+};
+
 const ALLOWED_ORDER_STATUSES = [
   "ordered",
   "processing",
@@ -337,35 +349,32 @@ export default function OrderHistory() {
         ALLOWED_ORDER_STATUSES.includes(order.status.toLowerCase())
       );
 
+
+
   const normalizeRecurringOrders = (orderHistory: any[]): RecurringOrderPreview[] =>
-    orderHistory.map((order: any) => {
-      const scheduleType = String(order.scheduleType || "").trim().toLowerCase();
-      return {
-        id: String(order.orderId || order.invoiceNo || order.createdAt || "recurring-order"),
-        title: scheduleType === "once a week"
-          ? "Once a Week Recurring Order"
-          : scheduleType === "twice a week"
-            ? "Twice a Week Recurring Order"
-            : order.recurringTitle || "Recurring Order",
-        status: normalizeRecurringStatus(order.recurringStatus),
-        schedule: order.scheduleType || "Recurring Schedule",
-        deliveryType: order.delivaryMethod || "Delivery",
-        recentOrderId: String(order.invoiceNo || order.orderId || "N/A"),
-        recentOrderStatus: order.processStatus || "Pending",
-        scheduleDate: order.scheduleDate
-          ? formatDateTime(order.scheduleDate, "date")
-          : "N/A",
-        total: formatCurrency(order.fullTotal || "0"),
-        orderPlaced: order.createdAt
-          ? formatDateTime(order.createdAt, "date")
-          : "N/A",
-        scheduleTime: order.scheduleTime || "N/A",
-        orderId: order.orderId ? String(order.orderId) : undefined,
-        invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
-        processStatus: order.processStatus || "Pending",
-        isFinalized: order.isFinalized === true || order.isFinalized === 1,
-      };
-    });
+  orderHistory.map((order: any) => {
+    return {
+      id: String(order.orderId || order.invoiceNo || order.createdAt || "recurring-order"),
+      title: getRecurringTitle(order),
+      status: normalizeRecurringStatus(order.recurringStatus),
+      schedule: getRecurringScheduleLabel(order),
+      deliveryType: order.delivaryMethod || "Delivery",
+      recentOrderId: String(order.invoiceNo || order.orderId || "N/A"),
+      recentOrderStatus: order.processStatus || "Pending",
+      scheduleDate: order.scheduleDate
+        ? formatDateTime(order.scheduleDate, "date")
+        : "N/A",
+      total: formatCurrency(order.fullTotal || "0"),
+      orderPlaced: order.createdAt
+        ? formatDateTime(order.createdAt, "date")
+        : "N/A",
+      scheduleTime: order.scheduleTime || "N/A",
+      orderId: order.orderId ? String(order.orderId) : undefined,
+      invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
+      processStatus: order.processStatus || "Pending",
+      isFinalized: order.isFinalized === true || order.isFinalized === 1,
+    };
+  });
 
   // ── Reset + initial fetch whenever filter or limit changes ──
   useEffect(() => {
@@ -1069,6 +1078,47 @@ function getRecurringStatusClass(status: string): string {
     default:
       return "bg-[#E5E7EB] text-[#4B5563]";
   }
+}
+
+// Reads the selected days from whichever field the API sends (array, JSON string, or "Mon, Thu")
+function parseScheduleDays(order: any): string[] {
+  let raw =
+    order.scheduleDays ?? order.selectedDays ?? order.weekDays ??
+    order.recurringDays ?? order.days ?? order.scheduleDay;
+  if (raw == null || raw === "") return [];
+
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      raw = Array.isArray(parsed) ? parsed : raw;
+    } catch { /* plain string */ }
+  }
+  const list: string[] = Array.isArray(raw)
+    ? raw.map(String)
+    : String(raw).split(/[,&/|]+|\band\b/i);
+
+  const days = list
+    .map((d) => DAY_ALIASES[d.trim().toLowerCase()])
+    .filter(Boolean);
+
+  return WEEK_DAYS.filter((d) => days.includes(d)); // dedupe + Mon→Sun order
+}
+
+function getRecurringTitle(order: any): string {
+  const days = parseScheduleDays(order);
+  if (days.length === 2) return "Twice a Week Recurring Order";
+  if (days.length === 1) return "Once a Week Recurring Order";
+
+  const type = String(order.scheduleType || "").toLowerCase();
+  if (/twice/.test(type)) return "Twice a Week Recurring Order";
+  if (/once/.test(type)) return "Once a Week Recurring Order";
+  return order.recurringTitle || "Recurring Order";
+}
+
+function getRecurringScheduleLabel(order: any): string {
+  const days = parseScheduleDays(order);
+  if (days.length > 0) return `Every ${days.join(" & ")}`;
+  return order.scheduleType || "Recurring Schedule";
 }
 
 function RecurringOrdersList({
