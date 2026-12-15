@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { useDispatch, useSelector } from "react-redux";
-import { Check, CreditCard, Info } from "lucide-react";
+import { Check, CircleAlert, CreditCard, Info } from "lucide-react";
 import { RootState } from "@/store";
 import { getCartInfo } from "@/services/auth-service";
 import { updateCartInfo } from "@/store/slices/authSlice";
@@ -112,8 +112,11 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
 
   /* ---------- wallet ---------- */
   const total = checkoutData.grandTotal;
+  // The wallet pays the whole subscription or nothing: it can only be used when the
+  // balance covers the full total (no part wallet / part card split).
+  const canUseWallet = creditBalance > 0 && creditBalance + 0.001 >= total;
   const [useWallet, setUseWallet] = useState(false);
-  const walletApplied = useWallet ? Math.min(creditBalance, total) : 0;
+  const walletApplied = useWallet && canUseWallet ? total : 0;
   const remainingToPay = Math.max(total - walletApplied, 0);
   const isFullyCoveredByWallet = useWallet && remainingToPay === 0;
 
@@ -124,6 +127,10 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
   const [savedCard, setSavedCard] = useState<SavedCard | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    if (!canUseWallet) setUseWallet(false);
+  }, [canUseWallet]);
 
   // Wallet now covers everything -> the card step no longer applies
   useEffect(() => {
@@ -273,24 +280,35 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
             <div className="rounded-2xl border border-[#E6E3F5] bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] sm:p-6 md:p-8">
               <h1 className="mb-5 text-[17px] font-semibold text-[#1B1D21]">Select Payment Method</h1>
 
-              {/* Polygon Wallet (only when there is a balance) */}
+              {/* Polygon Wallet (only when there is a balance; disabled unless it covers the full total) */}
               {creditBalance > 0 && (
                 <div className={isFullyCoveredByWallet ? "" : "mb-5"}>
                   <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1B1D21] text-white">
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${
+                        canUseWallet ? "bg-[#1B1D21]" : "bg-[#C4C7D0]"
+                      }`}
+                    >
                       <CreditCard size={18} />
                     </span>
                     <div>
                       <div className="flex items-center gap-2">
-                        <p className="text-[15px] font-semibold text-[#1B1D21]">Polygon Wallet</p>
+                        <p className={`text-[15px] font-semibold ${canUseWallet ? "text-[#1B1D21]" : "text-[#B1B5C4]"}`}>
+                          Polygon Wallet
+                        </p>
                         <button
                           type="button"
                           role="switch"
                           aria-checked={useWallet}
                           aria-label="Use Polygon Wallet"
-                          onClick={() => setUseWallet((prev) => !prev)}
-                          className={`relative inline-flex h-5 w-9 cursor-pointer items-center rounded-full transition ${
-                            useWallet ? "bg-[#FF6338]" : "bg-[#D5D8E2]"
+                          disabled={!canUseWallet}
+                          onClick={() => canUseWallet && setUseWallet((prev) => !prev)}
+                          className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${
+                            !canUseWallet
+                              ? "cursor-not-allowed bg-[#E5E7EB]"
+                              : useWallet
+                                ? "cursor-pointer bg-[#FF6338]"
+                                : "cursor-pointer bg-[#D5D8E2]"
                           }`}
                         >
                           <span
@@ -300,14 +318,24 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
                           />
                         </button>
                       </div>
-                      <p className="text-[12px] text-[#6B7280]">
+                      <p className={`text-[12px] ${canUseWallet ? "text-[#6B7280]" : "text-[#B1B5C4]"}`}>
                         Available balance:{" "}
-                        <span className="font-semibold text-[#1B1D21]">
+                        <span className={`font-semibold ${canUseWallet ? "text-[#1B1D21]" : "text-[#9A9DB5]"}`}>
                           Rs. {formatPrice(creditBalance - walletApplied)}
                         </span>
                       </p>
                     </div>
                   </div>
+
+                  {!canUseWallet && (
+                    <p className="mt-2 flex items-start gap-1.5 text-[12.5px] text-[#F04438]">
+                      <CircleAlert size={15} className="mt-[1px] shrink-0 fill-[#F04438] text-white" />
+                      <span>
+                        You only have <span className="font-semibold">Rs. {formatPrice(creditBalance)}.</span> Please
+                        recharge your polygon wallet to pay using polygon wallet.
+                      </span>
+                    </p>
+                  )}
 
                   {isFullyCoveredByWallet && (
                     <div className="mt-5 flex items-center gap-3 rounded-xl border border-[#BDEFDC] bg-[#E4FBF3] p-4">
