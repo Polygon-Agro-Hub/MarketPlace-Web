@@ -202,7 +202,6 @@ const Page: React.FC = () => {
   const [couponPercentage, setCouponPercentage] = useState<number | null>(null);
   const [availablePromos, setAvailablePromos] = useState<AvailableCoupon[]>([]);
 
-
   useEffect(() => {
     sessionStorage.removeItem("cameFromGateway"); // a new payment attempt starts fresh
   }, []);
@@ -815,6 +814,11 @@ const Page: React.FC = () => {
 
   // Toggle state for "Use My Polygon Wallet"
   const [useCredit, setUseCredit] = useState(false);
+
+  // Wallet can only be used when it covers the whole total
+  const isCreditInsufficient =
+    Math.round(creditBalance * 100) < Math.round(displayValues.grandTotal * 100);
+
   const creditApplied = useCredit ? Math.min(creditBalance, displayValues.grandTotal) : 0;
   const remainingAfterCredit = displayValues.grandTotal - creditApplied;
   const isFullyCoveredByCredit = useCredit && remainingAfterCredit === 0;
@@ -833,6 +837,12 @@ const Page: React.FC = () => {
   const isCashDisabled = cashPaymentLimit <= 0;
   const showCashOption = !isCashDisabled && displayValues.grandTotal <= cashPaymentLimit && !isFinalizeImdt;
   const isCashExpanded = paymentMethod === "cash" && showCashOption;
+
+  useEffect(() => {
+    if (isCreditInsufficient && useCredit) {
+      setUseCredit(false);
+    }
+  }, [isCreditInsufficient, useCredit]);
 
   useEffect(() => {
     if (!shouldUseGateway) setShowCardChoice(false);
@@ -1007,11 +1017,13 @@ const Page: React.FC = () => {
                 <div className="rounded-2xl border border-[#E6E3F5] bg-white p-4 shadow-[0_2px_10px_rgba(30,20,70,0.05)] sm:p-6 md:p-8">
                   <h1 className="mb-5 text-[17px] font-semibold text-[#1B1D21]">Select Payment Method</h1>
 
-                  {/* ── Polygon Wallet ── */}
                   {creditBalance > 0 && (
                     <div className={isFullyCoveredByCredit ? "" : "mb-5"}>
-                      <div className="flex items-center gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1B1D21] text-white">
+                      <div className={`flex items-center gap-3 ${isCreditInsufficient ? "opacity-50" : ""}`}>
+                        <span
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${isCreditInsufficient ? "bg-[#9CA3AF]" : "bg-[#1B1D21]"
+                            }`}
+                        >
                           <CreditCard size={18} />
                         </span>
                         <div>
@@ -1021,9 +1033,11 @@ const Page: React.FC = () => {
                               type="button"
                               role="switch"
                               aria-checked={useCredit}
+                              aria-disabled={isCreditInsufficient}
+                              disabled={isCreditInsufficient}
                               onClick={() => setUseCredit((prev) => !prev)}
-                              className={`relative inline-flex h-5 w-9 cursor-pointer items-center rounded-full transition ${useCredit ? "bg-[#FF6338]" : "bg-[#D5D8E2]"
-                                }`}
+                              className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${isCreditInsufficient ? "cursor-not-allowed" : "cursor-pointer"
+                                } ${useCredit ? "bg-[#FF6338]" : "bg-[#D5D8E2]"}`}
                             >
                               <span
                                 className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${useCredit ? "translate-x-[18px]" : "translate-x-0.5"
@@ -1038,7 +1052,17 @@ const Page: React.FC = () => {
                         </div>
                       </div>
 
-                      {useCredit && (
+                      {isCreditInsufficient && (
+                        <p className="mt-2 flex items-start gap-1.5 text-[12px] font-medium text-red-500">
+                          <Info size={14} className="mt-0.5 shrink-0" />
+                          <span>
+                            You only have <strong>Rs. {formatPrice(creditBalance)}</strong>. Please recharge your
+                            polygon wallet to pay using polygon wallet.
+                          </span>
+                        </p>
+                      )}
+
+                      {useCredit && !isCreditInsufficient && (
                         <div className="mt-5 flex items-center gap-3 rounded-xl border border-[#BDEFDC] bg-[#E4FBF3] p-4">
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#12A77F] text-white">
                             <Check size={15} />
@@ -1047,11 +1071,7 @@ const Page: React.FC = () => {
                             <p className="text-[14px] font-semibold text-[#1B1D21]">
                               Rs. {formatPrice(creditApplied)} applied from your Polygon Wallet.
                             </p>
-                            <p className="text-[12px] text-[#4B5F57]">
-                              {isFullyCoveredByCredit
-                                ? "No additional payment is required."
-                                : "Choose a payment method for the remaining amount."}
-                            </p>
+                            <p className="text-[12px] text-[#4B5F57]">No additional payment is required.</p>
                           </div>
                         </div>
                       )}

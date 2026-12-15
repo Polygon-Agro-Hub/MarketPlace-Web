@@ -146,6 +146,18 @@ function formatQuantity(quantity: string | number, unit: string = ""): string {
   return unit ? `${formattedQty}${unit}` : formattedQty;
 }
 
+const WEEK_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const DAY_ALIASES: Record<string, string> = {
+  mo: "Monday", mon: "Monday", monday: "Monday",
+  tu: "Tuesday", tue: "Tuesday", tues: "Tuesday", tuesday: "Tuesday",
+  we: "Wednesday", wed: "Wednesday", weds: "Wednesday", wednesday: "Wednesday",
+  th: "Thursday", thu: "Thursday", thur: "Thursday", thurs: "Thursday", thursday: "Thursday",
+  fr: "Friday", fri: "Friday", friday: "Friday",
+  sa: "Saturday", sat: "Saturday", saturday: "Saturday",
+  su: "Sunday", sun: "Sunday", sunday: "Sunday",
+};
+
 const ALLOWED_ORDER_STATUSES = [
   "ordered",
   "processing",
@@ -337,36 +349,32 @@ export default function OrderHistory() {
         ALLOWED_ORDER_STATUSES.includes(order.status.toLowerCase())
       );
 
+
+
   const normalizeRecurringOrders = (orderHistory: any[]): RecurringOrderPreview[] =>
-    orderHistory.map((order: any) => {
-      return {
-        id: String(order.orderId || order.invoiceNo || order.createdAt || "recurring-order"),
-        title: order.recurringTitle || (
-          order.scheduleType === "Once a week"
-            ? "Once a Week Recurring Order"
-            : order.scheduleType === "Twice a week"
-              ? "Twice a Week Recurring Order"
-              : "Recurring Order"
-        ),
-        status: normalizeRecurringStatus(order.recurringStatus),
-        schedule: order.scheduleType || "Recurring Schedule",
-        deliveryType: order.delivaryMethod || "Delivery",
-        recentOrderId: String(order.invoiceNo || order.orderId || "N/A"),
-        recentOrderStatus: order.processStatus || "Pending",
-        scheduleDate: order.scheduleDate
-          ? formatDateTime(order.scheduleDate, "date")
-          : "N/A",
-        total: formatCurrency(order.fullTotal || "0"),
-        orderPlaced: order.createdAt
-          ? formatDateTime(order.createdAt, "date")
-          : "N/A",
-        scheduleTime: order.scheduleTime || "N/A",
-        orderId: order.orderId ? String(order.orderId) : undefined,
-        invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
-        processStatus: order.processStatus || "Pending",
-        isFinalized: order.isFinalized === true || order.isFinalized === 1,
-      };
-    });
+  orderHistory.map((order: any) => {
+    return {
+      id: String(order.orderId || order.invoiceNo || order.createdAt || "recurring-order"),
+      title: getRecurringTitle(order),
+      status: normalizeRecurringStatus(order.recurringStatus),
+      schedule: getRecurringScheduleLabel(order),
+      deliveryType: order.delivaryMethod || "Delivery",
+      recentOrderId: String(order.invoiceNo || order.orderId || "N/A"),
+      recentOrderStatus: order.processStatus || "Pending",
+      scheduleDate: order.scheduleDate
+        ? formatDateTime(order.scheduleDate, "date")
+        : "N/A",
+      total: formatCurrency(order.fullTotal || "0"),
+      orderPlaced: order.createdAt
+        ? formatDateTime(order.createdAt, "date")
+        : "N/A",
+      scheduleTime: order.scheduleTime || "N/A",
+      orderId: order.orderId ? String(order.orderId) : undefined,
+      invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
+      processStatus: order.processStatus || "Pending",
+      isFinalized: order.isFinalized === true || order.isFinalized === 1,
+    };
+  });
 
   // ── Reset + initial fetch whenever filter or limit changes ──
   useEffect(() => {
@@ -385,7 +393,7 @@ export default function OrderHistory() {
 
         const data = await getOrderHistory(
           token,
-          filter,
+          activeTab === "recurring" ? "all" : filter,
           activeTab === "one-time" ? "one-time" : "recurring",
           1,
           limit,
@@ -421,7 +429,7 @@ export default function OrderHistory() {
       setIsFetchingMore(true);
       const data = await getOrderHistory(
         token,
-        filter,
+        activeTab === "recurring" ? "all" : filter,
         activeTab === "one-time" ? "one-time" : "recurring",
         page,
         limit,
@@ -793,56 +801,58 @@ export default function OrderHistory() {
           </button>
         </div>
 
-        {/* Date filter */}
-        <div className="relative mt-5 w-[148px] sm:w-[170px]">
-          <Select
-            instanceId="order-history-filter"
-            options={filterOptions}
-            value={filterOptions.find((option) => option.value === filter)}
-            onChange={handleFilterChange}
-            isSearchable={false}
-            className="text-xs lg:text-sm"
-            styles={{
-              control: (base, { isFocused }) => ({
-                ...base,
-                border: `1px solid ${isFocused ? "#FF6232" : "#DCD8F5"}`,
-                borderRadius: "9999px",
-                minHeight: "52px",
-                height: "52px",
-                backgroundColor: "white",
-                cursor: "pointer",
-                paddingLeft: "8px",
-                paddingRight: "12px",
-                boxShadow: "none",
-                ":hover": { borderColor: "#FF6232" },
-              }),
-              option: (base, { isFocused, isSelected }) => ({
-                ...base,
-                cursor: "pointer",
-                backgroundColor: isFocused ? "#FFF4F0" : "white",
-                color: isSelected ? "#FF6232" : "#111827",
-                fontWeight: isSelected ? 600 : 400,
-                padding: "8px 14px",
-              }),
-              menu: (base) => ({
-                ...base,
-                marginTop: "6px",
-                borderRadius: "12px",
-                overflow: "hidden",
-                border: "1px solid #E4E1F5",
-                boxShadow: "0 8px 24px rgba(17,24,39,0.10)",
-                zIndex: 30,
-              }),
-              singleValue: (base) => ({ ...base, color: "#111827" }),
-            }}
-            components={{
-              DropdownIndicator: () => (
-                <FaAngleDown className="text-[#111827] text-xs" />
-              ),
-              IndicatorSeparator: () => null,
-            }}
-          />
-        </div>
+        {/* Date filters apply only to one-time orders. Recurring orders show the full schedule. */}
+        {activeTab === "one-time" && (
+          <div className="relative mt-5 w-[148px] sm:w-[170px]">
+            <Select
+              instanceId="order-history-filter"
+              options={filterOptions}
+              value={filterOptions.find((option) => option.value === filter)}
+              onChange={handleFilterChange}
+              isSearchable={false}
+              className="text-xs lg:text-sm"
+              styles={{
+                control: (base, { isFocused }) => ({
+                  ...base,
+                  border: `1px solid ${isFocused ? "#FF6232" : "#DCD8F5"}`,
+                  borderRadius: "9999px",
+                  minHeight: "52px",
+                  height: "52px",
+                  backgroundColor: "white",
+                  cursor: "pointer",
+                  paddingLeft: "8px",
+                  paddingRight: "12px",
+                  boxShadow: "none",
+                  ":hover": { borderColor: "#FF6232" },
+                }),
+                option: (base, { isFocused, isSelected }) => ({
+                  ...base,
+                  cursor: "pointer",
+                  backgroundColor: isFocused ? "#FFF4F0" : "white",
+                  color: isSelected ? "#FF6232" : "#111827",
+                  fontWeight: isSelected ? 600 : 400,
+                  padding: "8px 14px",
+                }),
+                menu: (base) => ({
+                  ...base,
+                  marginTop: "6px",
+                  borderRadius: "12px",
+                  overflow: "hidden",
+                  border: "1px solid #E4E1F5",
+                  boxShadow: "0 8px 24px rgba(17,24,39,0.10)",
+                  zIndex: 30,
+                }),
+                singleValue: (base) => ({ ...base, color: "#111827" }),
+              }}
+              components={{
+                DropdownIndicator: () => (
+                  <FaAngleDown className="text-[#111827] text-xs" />
+                ),
+                IndicatorSeparator: () => null,
+              }}
+            />
+          </div>
+        )}
       </div>
 
       {activeTab === "recurring" ? loading ? null : filterLoading ? (
@@ -1070,6 +1080,75 @@ function getRecurringStatusClass(status: string): string {
   }
 }
 
+// Reads the selected days from whichever field the API sends (array, JSON string, or "Mon, Thu")
+function parseScheduleDays(order: any): string[] {
+  let raw =
+    order.scheduleDays ?? order.selectedDays ?? order.weekDays ??
+    order.recurringDays ?? order.days ?? order.scheduleDay;
+  if (raw == null || raw === "") return [];
+
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      raw = Array.isArray(parsed) ? parsed : raw;
+    } catch { /* plain string */ }
+  }
+  const list: string[] = Array.isArray(raw)
+    ? raw.map(String)
+    : String(raw).split(/[,&/|]+|\band\b/i);
+
+  const days = list
+    .map((d) => DAY_ALIASES[d.trim().toLowerCase()])
+    .filter(Boolean);
+
+  return WEEK_DAYS.filter((d) => days.includes(d)); // dedupe + Mon→Sun order
+}
+
+function getPackageNames(order: any): string {
+  return String(order.recurringPackageNames || "").trim();
+}
+
+function getWeekdayFromDate(value: any): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("en-US", {
+    timeZone: "Asia/Colombo",
+    weekday: "long",
+  });
+}
+
+function getRecurringTitle(order: any): string {
+  // ordType: "Subscription" → "... Subscription", "Regular" → "... Recurring Order"
+  const isSubscription =
+    String(order.ordType || "").trim().toLowerCase() === "subscription";
+  const suffix = isSubscription ? "Subscription" : "Recurring Order";
+
+  const packageNames = getPackageNames(order);
+  if (packageNames) return `${packageNames} ${suffix}`;
+
+  const days = parseScheduleDays(order);
+  if (days.length === 2) return `Twice a Week ${suffix}`;
+  if (days.length === 1) return `Once a Week ${suffix}`;
+
+  const type = String(order.scheduleType || "").toLowerCase();
+  if (/twice/.test(type)) return `Twice a Week ${suffix}`;
+  if (/once/.test(type)) return `Once a Week ${suffix}`;
+  return suffix;
+}
+
+function getRecurringScheduleLabel(order: any): string {
+  const days = parseScheduleDays(order);
+  if (days.length > 0) return `Every ${days.join(" & ")}`;
+
+  // Package subscription without selectedDays → weekday of the schedule date
+  if (getPackageNames(order)) {
+    const weekday = getWeekdayFromDate(order.scheduleDate);
+    if (weekday) return `Every ${weekday}`;
+  }
+  return order.scheduleType || "Recurring Schedule";
+}
+
 function RecurringOrdersList({
   orders,
   onViewAll,
@@ -1117,7 +1196,7 @@ function RecurringOrdersList({
               onClick={() => onViewAll(order)}
               className="inline-flex h-8 items-center justify-center gap-2 self-start rounded-full bg-[#FF6232] px-4 text-xs font-medium text-white transition-colors hover:bg-[#F0521F] sm:self-auto"
             >
-              View All Orders <ArrowRight size={14} />
+              View Orders <ArrowRight size={14} />
             </button>
           </div>
         </article>

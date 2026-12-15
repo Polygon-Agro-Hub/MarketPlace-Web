@@ -3,6 +3,9 @@ import React, { useEffect, useState } from "react";
 interface CancelOrderPopupProps {
   open: boolean;
   creditAmount?: number;
+  // Package Subscription: the delivery's prepaid amount is refunded to the
+  // Polygon Wallet after the subscription ends (YYYY-MM-DD).
+  subscriptionRefund?: { amount: number; endDate?: string | null };
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
   logo?: React.ReactNode;
@@ -10,9 +13,36 @@ interface CancelOrderPopupProps {
 
 const CONFIRM_WORD = "CANCEL";
 
+const formatRs = (n: number) =>
+  `Rs. ${n.toLocaleString("en-LK", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+// "2027-12-12" -> "12th December 2027"
+const formatEndDate = (ymd?: string | null) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || "");
+  if (!m) return null;
+  const day = Number(m[3]);
+  const month = new Date(Date.UTC(2000, Number(m[2]) - 1, 1)).toLocaleString(
+    "en-US",
+    { month: "long", timeZone: "UTC" }
+  );
+  const suffix =
+    day % 10 === 1 && day !== 11
+      ? "st"
+      : day % 10 === 2 && day !== 12
+        ? "nd"
+        : day % 10 === 3 && day !== 13
+          ? "rd"
+          : "th";
+  return `${day}${suffix} ${month} ${m[1]}`;
+};
+
 export const CancelOrderPopup = ({
   open,
   creditAmount,
+  subscriptionRefund,
   onClose,
   onConfirm,
   logo,
@@ -50,6 +80,7 @@ export const CancelOrderPopup = ({
     maximumFractionDigits: 2,
   })}`;
   const hasCredit = (creditAmount ?? 0) > 0;
+  const subscriptionEnd = formatEndDate(subscriptionRefund?.endDate);
 
   return (
     <div
@@ -124,7 +155,26 @@ export const CancelOrderPopup = ({
           Cancel This Order?
         </h2>
         <p className="mx-auto mt-2 max-w-[340px] text-center text-sm leading-relaxed text-[#576879]">
-          {hasCredit ? (
+          {subscriptionRefund ? (
+            <>
+              This action cannot be undone. The amount you have already paid,{" "}
+              <span className="font-bold text-slate-900">
+                {formatRs(subscriptionRefund.amount ?? 0)}
+              </span>{" "}
+              will be refunded to your Polygon Wallet
+              {subscriptionEnd ? (
+                <>
+                  {" "}after your subscription ends on{" "}
+                  <span className="font-bold text-slate-900">
+                    {subscriptionEnd} at 7:00 AM
+                  </span>
+                </>
+              ) : (
+                " after your subscription ends"
+              )}
+              .
+            </>
+          ) : hasCredit ? (
             <>
               This action cannot be undone and your applied credit balance of{" "}
               <span className="font-bold text-slate-900">
@@ -184,7 +234,7 @@ export const CancelOrderPopup = ({
             type="button"
             onClick={handleConfirm}
             disabled={!isValid || loading}
-            className="flex h-11 items-center cursor-pointer justify-center gap-2 rounded-[100px] bg-[#475469] text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300"
+            className={`flex h-11 items-center cursor-pointer justify-center gap-2 rounded-[100px] ${subscriptionRefund ? "bg-[#FF0000]" : "bg-[#475469]"} text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300`}
           >
             {/* <svg
               width="15"

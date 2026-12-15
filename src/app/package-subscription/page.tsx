@@ -235,8 +235,11 @@ export default function PackageSubscriptionPage() {
         activeStep={step === "checkout" ? 2 : 3}
         labels={STEP_LABELS}
         className="!mt-0"
-        clickableSteps={step === "payment" ? [2] : []}
-        onStepClick={(s) => s === 2 && goToCheckout()}
+        clickableSteps={step === "payment" ? [1, 2] : [1]}
+        onStepClick={(s) => {
+          if (s === 1) router.push(homeUrl); // "Your Package": back to the home page to pick a package
+          else if (s === 2) goToCheckout();
+        }}
       />
 
       <div className={step === "payment" ? "mt-6" : ""}>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
@@ -52,7 +52,7 @@ const PlanCard: React.FC<{
     role="radio"
     aria-checked={selected}
     onClick={onSelect}
-    className={`relative flex min-w-0 cursor-pointer flex-col rounded-2xl border-2 px-3 pb-3 pt-4 text-left transition-colors ${
+    className={`relative flex min-w-0 cursor-pointer flex-col rounded-2xl border-2 px-2.5 pb-3 pt-4 text-left transition-colors ${
       selected
         ? "border-[#FF6338] bg-[#FFF8F5]"
         : "border-[#DCD8F2] bg-white hover:border-[#CFCBEA]"
@@ -68,25 +68,27 @@ const PlanCard: React.FC<{
       </span>
     )}
 
-    <div className="flex items-start justify-between gap-2">
+    <div className="flex items-start justify-between gap-1">
       <div className="min-w-0">
-        <p className="truncate text-[14px] font-semibold text-[#1B1D21]">{plan.label}</p>
-        <p className="text-[11px] text-[#6B7280]">{plan.subLabel}</p>
+        <p className="whitespace-nowrap text-[12px] font-semibold leading-tight text-[#1B1D21] sm:text-[13px]">
+          {plan.label}
+        </p>
+        <p className="whitespace-nowrap text-[10px] text-[#6B7280] sm:text-[11px]">{plan.subLabel}</p>
       </div>
       <span
-        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+        className={`mt-px flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border-2 ${
           selected ? "border-[#FF6338]" : "border-[#E5B9A9]"
         }`}
       >
-        {selected && <span className="h-2 w-2 rounded-full bg-[#FF6338]" />}
+        {selected && <span className="h-1.5 w-1.5 rounded-full bg-[#FF6338]" />}
       </span>
     </div>
 
-    <p className="mt-4 text-[15px] font-bold text-[#1B1D21] sm:text-[16px]">
+    <p className="mt-4 whitespace-nowrap text-[14px] font-bold text-[#1B1D21] sm:text-[15px]">
       Rs. {formatPrice(plan.pricePerDelivery)}
     </p>
     <p
-      className={`text-[11px] font-medium ${
+      className={`whitespace-nowrap text-[10px] font-medium sm:text-[11px] ${
         plan.freeDelivery ? "text-[#FF6338]" : "text-[#1B1D21]"
       }`}
     >
@@ -172,6 +174,32 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
     router.push(PACKAGE_SUBSCRIPTION_ROUTE);
   };
 
+  /* Mobile scrollbar: phones hide native scrollbars, so draw a visible one (same idea as CityDropdown) */
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollIndicator, setScrollIndicator] = useState({ thumbSize: 100, thumbTop: 0 });
+
+  const updateScrollIndicator = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || el.scrollHeight <= el.clientHeight + 1) {
+      setScrollIndicator({ thumbSize: 100, thumbTop: 0 });
+      return;
+    }
+    const thumbSize = Math.max((el.clientHeight / el.scrollHeight) * 100, 12);
+    const scrollRatio = el.scrollTop / (el.scrollHeight - el.clientHeight);
+    setScrollIndicator({ thumbSize, thumbTop: scrollRatio * (100 - thumbSize) });
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    updateScrollIndicator();
+    // Content height changes when the image loads or the plan list renders
+    const observer = new ResizeObserver(updateScrollIndicator);
+    observer.observe(el);
+    Array.from(el.children).forEach((child) => observer.observe(child));
+    return () => observer.disconnect();
+  }, [updateScrollIndicator, packageDetails, plans]);
+
   const cartButtonDisabled = isAddedToCart || isLoadingDetails || !hasDetails || isSubmitting;
   const subscribeDisabled = isLoadingDetails || !hasDetails || isNavigating;
 
@@ -197,13 +225,19 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
         </button>
       </div>
 
-      <div className="overflow-y-auto px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={scrollRef}
+        onScroll={updateScrollIndicator}
+        className="min-h-0 flex-1 overflow-y-auto pb-5 pl-5 pr-7 pt-4 sm:px-6 sm:pb-6 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:pr-6"
+      >
         <div className="mb-4 aspect-[2.1/1] w-full overflow-hidden rounded-xl">
           <Image
             src={packageItem.image}
             alt={packageItem.displayName}
             width={800}
             height={380}
+            priority
             className="h-full w-full object-contain"
             style={{ objectPosition: "center" }}
           />
@@ -314,6 +348,19 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
             )}
           </button>
         )}
+      </div>
+
+      {scrollIndicator.thumbSize < 100 && (
+        <div
+          className="pointer-events-none absolute bottom-3 right-2 top-3 w-1.5 rounded-full bg-[#E5E7EB] md:hidden"
+          aria-hidden="true"
+        >
+          <div
+            className="absolute left-0 w-full rounded-full bg-[#9CA3AF]"
+            style={{ height: `${scrollIndicator.thumbSize}%`, top: `${scrollIndicator.thumbTop}%` }}
+          />
+        </div>
+      )}
       </div>
     </div>
   );

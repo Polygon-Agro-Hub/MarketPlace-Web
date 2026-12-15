@@ -210,7 +210,9 @@ const TopBanner: React.FC = () => {
                     Ready To Confirm
                   </p>
                   <p className="truncate text-[9px] font-semibold text-white sm:text-xs md:text-sm">
-                    Order : #{orderNotification.invoiceNumber}
+                    {orderNotification.invoiceNumber
+                      ? `Order : #${orderNotification.invoiceNumber}`
+                      : `${orderNotification.ordType === "Subscription" ? "Subscription" : "Recurring"} Order : ${orderNotification.sheduleDate ?? ""}`}
                   </p>
                 </div>
               </div>
@@ -273,7 +275,10 @@ const TopBanner: React.FC = () => {
             <button
               onClick={() =>
                 router.push(
-                  `/order-confirmation?processedOrderId=${orderNotification.processOrderId}`,
+                  orderNotification.processOrderId
+                    ? `/order-confirmation?processedOrderId=${orderNotification.processOrderId}`
+                    : // Package Subscription delivery (no processorders row yet)
+                      `/order-confirmation?subscriptionOrderId=${orderNotification.subscriptionOrderId}&sheduleDate=${orderNotification.sheduleDate}`,
                 )
               }
               className="mt-1.5 flex w-full cursor-pointer items-center justify-between gap-2 rounded-[100px]

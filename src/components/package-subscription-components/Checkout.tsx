@@ -25,6 +25,7 @@ import {
   toDateStr,
 } from "./subscriptionPlans";
 import Loader from "@/components/loader-spinner/Loader";
+import MobileScrollArea from "./MobileScrollArea";
 
 type AddressMode = "saved" | "recent" | "new";
 
@@ -817,7 +818,10 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
                 </span>
               </div>
 
-              <div className="grid max-h-[340px] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">
+              <MobileScrollArea
+                className="grid max-h-[340px] grid-cols-1 gap-3 sm:grid-cols-2"
+                contentKey={orderDates.length}
+              >
                 {orderDates.map((date, idx) => (
                   <div key={idx} className="rounded-xl bg-white px-4 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -837,7 +841,7 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
                     </p>
                   </div>
                 ))}
-              </div>
+              </MobileScrollArea>
             </div>
           )}
         </section>
