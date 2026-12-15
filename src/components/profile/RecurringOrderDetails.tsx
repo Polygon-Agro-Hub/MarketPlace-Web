@@ -6,10 +6,11 @@ import Loader from "@/components/loader-spinner/Loader";
 import {
   getRecurringOrderDetails,
   getPausableDates,
-} from "@/services/retail-order-service"; // NEW
+  pauseOrderDates,
+} from "@/services/retail-order-service";
 import PauseOrdersModal, {
   PausableData,
-} from "@/components/profile/PauseOrdersModal"; // NEW (adjust path)
+} from "@/components/profile/PauseOrdersModal"; // adjust path
 
 export type RecurringOrderStatus =
   | "Active"
@@ -89,11 +90,13 @@ export default function RecurringOrderDetails({
     recurringFallbackOrders,
   );
   const [loading, setLoading] = useState(true);
-  const [showPauseModal, setShowPauseModal] = useState(false); // NEW
-  const [reloadKey, setReloadKey] = useState(0); // NEW
-  const [pauseData, setPauseData] = useState<PausableData | null>(null); // NEW
-  const [pauseLoading, setPauseLoading] = useState(false); // NEW
-  const [pauseError, setPauseError] = useState(""); // NEW
+  const [showPauseModal, setShowPauseModal] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [pauseData, setPauseData] = useState<PausableData | null>(null);
+  const [pauseLoading, setPauseLoading] = useState(false);
+  const [pauseError, setPauseError] = useState("");
+  const [pauseSaved, setPauseSaved] = useState(false); // hides Pause button after save
+  const [hasPausedDates, setHasPausedDates] = useState(false); // from backend, survives refresh
 
   useEffect(() => {
     let isMounted = true;
@@ -103,6 +106,7 @@ export default function RecurringOrderDetails({
         const data = await getRecurringOrderDetails(token, order.id);
         if (!isMounted) return;
         const header = data.recurringOrder || {};
+        setHasPausedDates(Boolean(header.hasPausedDates));
         const selectedDays = parseSelectedDays(header.selectedDays);
         const isSubscription =
           String(header.ordType || order.ordType || "")
@@ -111,10 +115,10 @@ export default function RecurringOrderDetails({
 
         setDetails({
           ...order,
-          orderId: header.orderId ? String(header.orderId) : order.orderId, // NEW
+          orderId: header.orderId ? String(header.orderId) : order.orderId,
           subscriptionId: header.subscriptionId
             ? String(header.subscriptionId)
-            : order.subscriptionId, // NEW
+            : order.subscriptionId,
           ordType: header.ordType || order.ordType,
           status: normalizeRecurringStatus(header.status),
           displayName: header.displayName || order.displayName,
@@ -175,9 +179,8 @@ export default function RecurringOrderDetails({
     return () => {
       isMounted = false;
     };
-  }, [order, token, recurringFallbackOrders, reloadKey]); // NEW: reloadKey
+  }, [order, token, recurringFallbackOrders, reloadKey]);
 
-  // NEW: fetch pausable dates each time the Pause button is clicked
   // Fetch pausable dates each time the Pause button is clicked
   const openPauseModal = async () => {
     setShowPauseModal(true);
@@ -199,6 +202,23 @@ export default function RecurringOrderDetails({
     } finally {
       setPauseLoading(false);
     }
+  };
+
+  // Save the selected pause dates, then refresh the details
+  const handleConfirmPause = async (
+    selectedDates: string[],
+    subscriptionId: number | string,
+  ) => {
+    const orderId = pauseData?.orderId ?? details.orderId;
+    if (!orderId) {
+      throw new Error("Order ID not found");
+    }
+
+    // throws on failure, so the modal shows the error and stays open
+    await pauseOrderDates(token, orderId, selectedDates);
+
+    setPauseSaved(true); // hide the Pause button
+    setReloadKey((k) => k + 1); // refetch details
   };
 
   if (loading) {
@@ -274,19 +294,23 @@ export default function RecurringOrderDetails({
 
         {canManageSubscription && (
           <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-[#DCD8F5] pt-5">
-            <button
-              type="button"
-              onClick={() =>
-                details.status === "Paused"
-                  ? onPauseSubscription?.(details)
-                  : openPauseModal()
-              } // NEW
-              className="inline-flex h-11 items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
-            >
-              {details.status === "Paused"
-                ? "Resume Subscription"
-                : "Pause Subscription"}
-            </button>
+            {(details.status === "Paused" ||
+              (!pauseSaved && !hasPausedDates)) && (
+              <button
+                type="button"
+                onClick={() =>
+                  details.status === "Paused"
+                    ? onPauseSubscription?.(details)
+                    : openPauseModal()
+                }
+                className="inline-flex h-11 items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
+              >
+                {details.status === "Paused"
+                  ? "Resume Subscription"
+                  : "Pause Subscription"}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => onCancelSubscription?.(details)}
@@ -374,18 +398,13 @@ export default function RecurringOrderDetails({
         ))}
       </div>
 
-      {/* NEW: pause popup */}
       <PauseOrdersModal
         open={showPauseModal}
         data={pauseData}
         loading={pauseLoading}
         error={pauseError}
         onClose={() => setShowPauseModal(false)}
-        onConfirm={async () => {
-          // TODO: call the pause API here once it exists
-          // await pauseOrders(token, subscriptionId, selectedDates);
-          setReloadKey((k) => k + 1);
-        }}
+        onConfirm={handleConfirmPause}
       />
     </div>
   );

@@ -301,3 +301,27 @@ export const getPausableDates = async (
     );
   }
 };
+
+export const pauseOrderDates = async (
+  token: string | null,
+  orderId: number | string,
+  pauseDates: string[],
+) => {
+  try {
+    const response = await axios.post(
+      "/retail-order/pause-order-dates",
+      { orderId, pauseDates },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "Failed to save pause dates";
+    throw new Error(message);
+  }
+};
