@@ -20,6 +20,7 @@ import { useViewport } from "./hooks/useViewport";
 import SuccessPopup from "../../components/toast-messages/success-message";
 import ErrorPopup from "../../components/toast-messages/error-message";
 import GuestLoginPopup from "@/components/toast-messages/guest-login-popup";
+import Loader from "@/components/loader-spinner/Loader";
 
 interface Package {
   id: number;
@@ -70,6 +71,8 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
   );
   const [packageDetails, setPackageDetails] = useState<React.ComponentProps<typeof ViewPackagePopup>["packageDetails"]>(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+  // Package whose details are being fetched; the popup opens only once they are ready
+  const [openingPackageId, setOpeningPackageId] = useState<number | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
@@ -146,23 +149,25 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
     );
   };
 
+  // Show a loader, fetch everything the popup needs, then open it fully loaded
   const handlePackageClick = async (packageId: number) => {
-    if (selectedPackageId === packageId) return;
+    if (selectedPackageId === packageId || openingPackageId !== null) return;
 
-    setSelectedPackageId(packageId);
-    setIsLoadingDetails(true);
+    setOpeningPackageId(packageId);
+    setIsLoadingDetails(false);
     setErrorDetails(null);
 
     try {
       const res = await getPackageDetails(packageId);
       setPackageDetails(res.packageItems);
+      setSelectedPackageId(packageId);
     } catch (error) {
       const message = (error as Error)?.message || "Failed to load package details";
       setErrorDetails(message);
       setErrorMessage(message);
       setShowError(true);
     } finally {
-      setIsLoadingDetails(false);
+      setOpeningPackageId(null);
     }
   };
 
@@ -385,10 +390,13 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
     </div>
   );
   const guestLoginPopup = (
-    <GuestLoginPopup
-      isOpen={showLoginPopup}
-      onClose={() => setShowLoginPopup(false)}
-    />
+    <>
+      <GuestLoginPopup
+        isOpen={showLoginPopup}
+        onClose={() => setShowLoginPopup(false)}
+      />
+      <Loader isVisible={openingPackageId !== null} portal />
+    </>
   );
 
   // If we have very few items, render them without slider
