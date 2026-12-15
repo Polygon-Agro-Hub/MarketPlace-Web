@@ -1119,18 +1119,22 @@ function getWeekdayFromDate(value: any): string | null {
 }
 
 function getRecurringTitle(order: any): string {
-  // Package subscription → "<Package Name> Subscription"
+  // ordType: "Subscription" → "... Subscription", "Regular" → "... Recurring Order"
+  const isSubscription =
+    String(order.ordType || "").trim().toLowerCase() === "subscription";
+  const suffix = isSubscription ? "Subscription" : "Recurring Order";
+
   const packageNames = getPackageNames(order);
-  if (packageNames) return `${packageNames} Subscription`;
+  if (packageNames) return `${packageNames} ${suffix}`;
 
   const days = parseScheduleDays(order);
-  if (days.length === 2) return "Twice a Week Recurring Order";
-  if (days.length === 1) return "Once a Week Recurring Order";
+  if (days.length === 2) return `Twice a Week ${suffix}`;
+  if (days.length === 1) return `Once a Week ${suffix}`;
 
   const type = String(order.scheduleType || "").toLowerCase();
-  if (/twice/.test(type)) return "Twice a Week Recurring Order";
-  if (/once/.test(type)) return "Once a Week Recurring Order";
-  return order.recurringTitle || "Recurring Order";
+  if (/twice/.test(type)) return `Twice a Week ${suffix}`;
+  if (/once/.test(type)) return `Once a Week ${suffix}`;
+  return suffix;
 }
 
 function getRecurringScheduleLabel(order: any): string {
