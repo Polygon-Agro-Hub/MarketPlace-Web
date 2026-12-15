@@ -146,6 +146,10 @@ const ComplaintsHistory = () => {
     return `${formattedDate} at ${formattedTime}`;
   };
 
+  // Turns <br>, <br/>, <br /> into real newlines
+  const normalizeDescription = (text: string): string =>
+    (text || '').replace(/<br\s*\/?>/gi, '\n');
+
   const handleFilterChange = (
     newValue: SingleValue<{ value: string; label: string }>,
     _actionMeta: ActionMeta<{ value: string; label: string }>
@@ -350,7 +354,7 @@ const ComplaintsHistory = () => {
                   </div>
 
                   <p className="text-[14px] text-[#4B5563] whitespace-pre-wrap leading-relaxed mb-4">
-                    {complaint.description}
+                    {normalizeDescription(complaint.description)}
                   </p>
 
                   <div className="flex gap-3 flex-wrap">
