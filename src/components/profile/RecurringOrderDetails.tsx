@@ -7,10 +7,12 @@ import {
   getRecurringOrderDetails,
   getPausableDates,
   pauseOrderDates,
+  cancelSubscription,
 } from "@/services/retail-order-service";
 import PauseOrdersModal, {
   PausableData,
-} from "@/components/profile/PauseOrdersModal"; // adjust path
+} from "@/components/profile/PauseOrdersModal";
+import CancelSubscriptionModal from "@/components/profile/CancelSubscriptionModal";
 
 export type RecurringOrderStatus =
   | "Active"
@@ -59,6 +61,20 @@ const getStatusClass = (status: string): string => {
   }
 };
 
+const getRecurringStatusClass = (status: string): string => {
+  switch (status.toLowerCase()) {
+    case "cancelled":
+      return "bg-[#FCE3E3] text-[#B91C1C]";
+    case "paused":
+      return "bg-[#FEF3C7] text-[#B45309]";
+    case "finished":
+      return "bg-[#F2F2F2] text-[#454545]";
+    case "active":
+    default:
+      return "bg-[#A6F542] text-[#275A08]";
+  }
+};
+
 export default function RecurringOrderDetails({
   order,
   orders,
@@ -95,8 +111,14 @@ export default function RecurringOrderDetails({
   const [pauseData, setPauseData] = useState<PausableData | null>(null);
   const [pauseLoading, setPauseLoading] = useState(false);
   const [pauseError, setPauseError] = useState("");
-  const [pauseSaved, setPauseSaved] = useState(false); // hides Pause button after save
-  const [hasPausedDates, setHasPausedDates] = useState(false); // from backend, survives refresh
+  const [pauseSaved, setPauseSaved] = useState(false);
+  const [hasPausedDates, setHasPausedDates] = useState(false);
+
+  // Cancel subscription states
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+  const [cancelSaved, setCancelSaved] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -214,11 +236,38 @@ export default function RecurringOrderDetails({
       throw new Error("Order ID not found");
     }
 
-    // throws on failure, so the modal shows the error and stays open
     await pauseOrderDates(token, orderId, selectedDates);
 
-    setPauseSaved(true); // hide the Pause button
-    setReloadKey((k) => k + 1); // refetch details
+    setPauseSaved(true);
+    setReloadKey((k) => k + 1);
+  };
+
+  // Cancel subscription handlers
+  const openCancelModal = () => {
+    setCancelError("");
+    setShowCancelModal(true);
+  };
+
+  const handleConfirmCancel = async () => {
+    const orderId = details.orderId;
+    if (!orderId) {
+      setCancelError("Order ID not found");
+      return;
+    }
+
+    setCancelLoading(true);
+    setCancelError("");
+    try {
+      await cancelSubscription(token, orderId, 2000);
+      setCancelSaved(true);
+      setShowCancelModal(false);
+      setReloadKey((k) => k + 1);
+      onCancelSubscription?.(details);
+    } catch (e: any) {
+      setCancelError(e.message || "Failed to cancel subscription");
+    } finally {
+      setCancelLoading(false);
+    }
   };
 
   if (loading) {
@@ -235,6 +284,8 @@ export default function RecurringOrderDetails({
       .toLowerCase() === "subscription";
   const canManageSubscription =
     isSubscription &&
+    !cancelSaved &&
+    details.status !== "Cancelled" &&
     (details.status === "Active" || details.status === "Paused");
 
   return (
@@ -260,10 +311,12 @@ export default function RecurringOrderDetails({
               {details.schedule}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A6F542] px-4 py-1 text-xs font-semibold text-[#275A08]">
-            <span className="h-2 w-2 rounded-full bg-current" />
-            {details.status}
-          </span>
+          <span
+  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-xs font-semibold ${getRecurringStatusClass(details.status)}`}
+>
+  <span className="h-2 w-2 rounded-full bg-current" />
+  {details.status}
+</span>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-5 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-x-8">
           <div>
@@ -313,7 +366,7 @@ export default function RecurringOrderDetails({
 
             <button
               type="button"
-              onClick={() => onCancelSubscription?.(details)}
+              onClick={openCancelModal}
               className="inline-flex h-11 items-center justify-center rounded-full border border-[#DC2626] bg-white px-7 text-sm font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEF2F2]"
             >
               Cancel Subscription
@@ -406,6 +459,21 @@ export default function RecurringOrderDetails({
         onClose={() => setShowPauseModal(false)}
         onConfirm={handleConfirmPause}
       />
+
+      <CancelSubscriptionModal
+        open={showCancelModal}
+        subscriptionName={formatRecurringTitle(
+          details.displayName || details.title,
+          details.ordType,
+        )}
+        scheduleLabel={details.schedule}
+        loading={cancelLoading}
+        error={cancelError}
+        onClose={() => {
+          if (!cancelLoading) setShowCancelModal(false);
+        }}
+        onConfirm={handleConfirmCancel}
+      />
     </div>
   );
 }
@@ -469,7 +537,6 @@ function formatRecurringTitle(value: string, ordType?: string): string {
   const normalized = value.trim();
   if (!normalized) return "Recurring Order";
 
-  // strip any suffix already on the name so it isn't doubled
   const baseName = normalized
     .replace(/\s*(subscription|recurring order)$/i, "")
     .trim();
@@ -481,7 +548,6 @@ function formatRecurringTitle(value: string, ordType?: string): string {
   if (type === "reguler" || type === "regular")
     return `${baseName} Recurring Order`;
 
-  // ordType missing or unknown: keep the old behaviour
   if (/subscription$/i.test(normalized)) return normalized;
   const title = normalized.toLowerCase();
   if (title.includes("once a week")) return "Once a Week Recurring Order";

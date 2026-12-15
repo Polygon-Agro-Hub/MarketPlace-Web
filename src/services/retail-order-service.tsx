@@ -325,3 +325,27 @@ export const pauseOrderDates = async (
     throw new Error(message);
   }
 };
+
+export const cancelSubscription = async (
+  token: string | null,
+  orderId: number | string,
+  cancelFee?: number,
+) => {
+  try {
+    const response = await axios.put(
+      "/retail-order/cancel-subscription",
+      { orderId, cancelFee },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "Failed to cancel subscription";
+    throw new Error(message);
+  }
+};
