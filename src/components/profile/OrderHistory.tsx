@@ -1104,7 +1104,25 @@ function parseScheduleDays(order: any): string[] {
   return WEEK_DAYS.filter((d) => days.includes(d)); // dedupe + Mon→Sun order
 }
 
+function getPackageNames(order: any): string {
+  return String(order.recurringPackageNames || "").trim();
+}
+
+function getWeekdayFromDate(value: any): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("en-US", {
+    timeZone: "Asia/Colombo",
+    weekday: "long",
+  });
+}
+
 function getRecurringTitle(order: any): string {
+  // Package subscription → "<Package Name> Subscription"
+  const packageNames = getPackageNames(order);
+  if (packageNames) return `${packageNames} Subscription`;
+
   const days = parseScheduleDays(order);
   if (days.length === 2) return "Twice a Week Recurring Order";
   if (days.length === 1) return "Once a Week Recurring Order";
@@ -1118,6 +1136,12 @@ function getRecurringTitle(order: any): string {
 function getRecurringScheduleLabel(order: any): string {
   const days = parseScheduleDays(order);
   if (days.length > 0) return `Every ${days.join(" & ")}`;
+
+  // Package subscription without selectedDays → weekday of the schedule date
+  if (getPackageNames(order)) {
+    const weekday = getWeekdayFromDate(order.scheduleDate);
+    if (weekday) return `Every ${weekday}`;
+  }
   return order.scheduleType || "Recurring Schedule";
 }
 
