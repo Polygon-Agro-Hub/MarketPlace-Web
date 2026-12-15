@@ -132,9 +132,7 @@ export default function RecurringOrderDetails({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-lg font-semibold text-[#1F2937] sm:text-xl">
-              {details.displayName
-                ? `${details.displayName} Recurring Order`
-                : details.title}
+              {formatRecurringTitle(details.displayName || details.title)}
             </h1>
             <span className="rounded-full border border-[#FF6232] px-4 py-1 text-xs font-semibold text-[#FF6232]">{details.schedule}</span>
           </div>
@@ -217,12 +215,19 @@ export function normalizeRecurringStatus(value: unknown): RecurringOrderStatus {
 function formatRecurringSchedule(days: string[], fallback: string): string {
   const weekdayNames: Record<string, string> = {
     mo: "Monday",
+    monday: "Monday",
     tu: "Tuesday",
+    tuesday: "Tuesday",
     we: "Wednesday",
+    wednesday: "Wednesday",
     th: "Thursday",
+    thursday: "Thursday",
     fr: "Friday",
+    friday: "Friday",
     sa: "Saturday",
+    saturday: "Saturday",
     su: "Sunday",
+    sunday: "Sunday",
   };
 
   const fullDays = days
@@ -232,6 +237,16 @@ function formatRecurringSchedule(days: string[], fallback: string): string {
     .map((day) => weekdayNames[day.toLowerCase()] || day);
 
   return fullDays.length > 0 ? `Every ${fullDays.join(" & ")}` : fallback;
+}
+
+function formatRecurringTitle(value: string): string {
+  const normalized = value.trim();
+  if (!normalized) return "Recurring Order";
+  const title = normalized.toLowerCase();
+  if (title.includes("once a week")) return "Once a Week Recurring Order";
+  if (title.includes("twice a week")) return "Twice a Week Recurring Order";
+  if (/recurring order$/i.test(normalized)) return normalized;
+  return `${normalized} Recurring Order`;
 }
 
 function isRecurringSchedule(value: string): boolean {

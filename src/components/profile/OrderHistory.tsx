@@ -339,15 +339,14 @@ export default function OrderHistory() {
 
   const normalizeRecurringOrders = (orderHistory: any[]): RecurringOrderPreview[] =>
     orderHistory.map((order: any) => {
+      const scheduleType = String(order.scheduleType || "").trim().toLowerCase();
       return {
         id: String(order.orderId || order.invoiceNo || order.createdAt || "recurring-order"),
-        title: order.recurringTitle || (
-          order.scheduleType === "Once a week"
-            ? "Once a Week Recurring Order"
-            : order.scheduleType === "Twice a week"
-              ? "Twice a Week Recurring Order"
-              : "Recurring Order"
-        ),
+        title: scheduleType === "once a week"
+          ? "Once a Week Recurring Order"
+          : scheduleType === "twice a week"
+            ? "Twice a Week Recurring Order"
+            : order.recurringTitle || "Recurring Order",
         status: normalizeRecurringStatus(order.recurringStatus),
         schedule: order.scheduleType || "Recurring Schedule",
         deliveryType: order.delivaryMethod || "Delivery",
@@ -1119,7 +1118,7 @@ function RecurringOrdersList({
               onClick={() => onViewAll(order)}
               className="inline-flex h-8 items-center justify-center gap-2 self-start rounded-full bg-[#FF6232] px-4 text-xs font-medium text-white transition-colors hover:bg-[#F0521F] sm:self-auto"
             >
-              View All Orders <ArrowRight size={14} />
+              View Orders <ArrowRight size={14} />
             </button>
           </div>
         </article>
