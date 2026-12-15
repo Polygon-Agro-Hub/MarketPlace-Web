@@ -56,7 +56,10 @@ export interface SavedAddress {
 // }
 
 export interface OrderConfirmationData {
-  invoiceNumber: string;
+  // null for a Package Subscription delivery that is not confirmed yet (no processorders row)
+  invoiceNumber: string | null;
+  processOrderId?: number | null;
+  subscriptionDelivery?: { orderId: number; sheduleDate: string };
   placedAt: string;
   statusLabel: string;
   confirmBefore: string;
@@ -67,8 +70,12 @@ export interface OrderConfirmationData {
 }
 
 export interface PendingConfirmationOrder {
-  processOrderId: number;
-  invoiceNumber: string;
+  // Package Subscription delivery without a processorders row: processOrderId and
+  // invoiceNumber are null, subscriptionOrderId + sheduleDate identify the delivery
+  processOrderId: number | null;
+  invoiceNumber: string | null;
+  subscriptionOrderId?: number;
+  sheduleDate?: string;
   visibleSince: string;
   status: string;
   updatedAt: string;
@@ -173,6 +180,66 @@ export const confirmOrder = async (
   }
 };
 
+
+// ---------------------------------------------------------------------------
+// Package Subscription delivery (orderId + sheduleDate). Its processorders row is
+// created by the backend only when the user confirms or cancels.
+// ---------------------------------------------------------------------------
+
+const subscriptionDeliveryPath = (orderId: string | number, sheduleDate: string) =>
+  `/retail-order/order-confirmation/subscription/${orderId}/${encodeURIComponent(sheduleDate)}`;
+
+export const getSubscriptionDeliveryConfirmation = async (
+  token: string,
+  orderId: string | number,
+  sheduleDate: string,
+): Promise<OrderConfirmationData> => {
+  const res = await axios.get(subscriptionDeliveryPath(orderId, sheduleDate), {
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return res.data.data;
+};
+
+export const confirmSubscriptionDelivery = async (
+  token: string,
+  orderId: string | number,
+  sheduleDate: string,
+): Promise<{ confirmed: boolean; processOrderId: number; invoiceNumber: string }> => {
+  try {
+    const res = await axios.post(
+      `${subscriptionDeliveryPath(orderId, sheduleDate)}/confirm`,
+      {},
+      { headers: { Authorization: `Bearer ${token}` }, timeout: 60000 },
+    );
+    return res.data.data;
+  } catch (error: any) {
+    const body = error?.response?.data;
+    const err: any = new Error(body?.message || error?.message || "Failed to confirm order.");
+    err.code = body?.code;
+    err.status = error?.response?.status;
+    throw err;
+  }
+};
+
+export const cancelSubscriptionDelivery = async (
+  token: string,
+  orderId: string | number,
+  sheduleDate: string,
+) => {
+  try {
+    const res = await axios.post(
+      `${subscriptionDeliveryPath(orderId, sheduleDate)}/cancel`,
+      {},
+      { headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } },
+    );
+    return res.data.data;
+  } catch (error: any) {
+    throw error.response?.data || { message: "Failed to cancel order." };
+  }
+};
 
 export const cancelOrder = async (token: string, processedOrderId: string) => {
   try {

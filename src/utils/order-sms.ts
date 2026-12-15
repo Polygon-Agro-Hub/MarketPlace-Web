@@ -24,7 +24,8 @@ export type ConfirmationPaymentType =
   | "CASH_CREDIT"
   | "CARD"
   | "CARD_CREDIT"
-  | "FULLY_CREDIT";
+  | "FULLY_CREDIT"
+  | "PREPAID";
 
 export interface OrderSmsContext {
   scheduleType: string;            // only "One Time" is covered by the flowchart
