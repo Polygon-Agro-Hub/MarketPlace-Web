@@ -76,6 +76,7 @@ export interface PendingConfirmationOrder {
   invoiceNumber: string | null;
   subscriptionOrderId?: number;
   sheduleDate?: string;
+  ordType?: string; // 'Subscription' | 'Regular' (recurring)
   visibleSince: string;
   status: string;
   updatedAt: string;
@@ -207,7 +208,13 @@ export const confirmSubscriptionDelivery = async (
   token: string,
   orderId: string | number,
   sheduleDate: string,
-): Promise<{ confirmed: boolean; processOrderId: number; invoiceNumber: string }> => {
+): Promise<{
+  confirmed?: boolean;
+  // Regular recurring order: the row is only created; run confirmOrder(processOrderId) next
+  requiresConfirmation?: boolean;
+  processOrderId: number;
+  invoiceNumber: string;
+}> => {
   try {
     const res = await axios.post(
       `${subscriptionDeliveryPath(orderId, sheduleDate)}/confirm`,

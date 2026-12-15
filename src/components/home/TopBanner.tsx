@@ -212,7 +212,7 @@ const TopBanner: React.FC = () => {
                   <p className="truncate text-[9px] font-semibold text-white sm:text-xs md:text-sm">
                     {orderNotification.invoiceNumber
                       ? `Order : #${orderNotification.invoiceNumber}`
-                      : `Subscription Delivery : ${orderNotification.sheduleDate ?? ""}`}
+                      : `${orderNotification.ordType === "Subscription" ? "Subscription" : "Recurring"} Delivery : ${orderNotification.sheduleDate ?? ""}`}
                   </p>
                 </div>
               </div>

@@ -119,6 +119,8 @@ const OrderConfirmationContent = () => {
   const [showCardSelection, setShowCardSelection] = useState(false);
   const [cardChoice, setCardChoice] = useState<PaymentChoice>("new");
   const [saveCard, setSaveCard] = useState(false);
+  // Regular recurring delivery: processorders row created on the first confirm attempt
+  const [createdProcessOrderId, setCreatedProcessOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -240,8 +242,11 @@ const OrderConfirmationContent = () => {
 
   // processorders row to act on (a subscription delivery may not have one yet)
   const targetProcessOrderId =
-    processedOrderId ?? (order.processOrderId ? String(order.processOrderId) : null);
+    processedOrderId ??
+    createdProcessOrderId ??
+    (order.processOrderId ? String(order.processOrderId) : null);
   const isNewSubscriptionDelivery = isSubscriptionDelivery && !targetProcessOrderId;
+  const isPrepaid = order.summary.paymentType === "PREPAID";
 
   const handleConfirm = async () => {
     if (!token || submitting) return;
@@ -251,7 +256,7 @@ const OrderConfirmationContent = () => {
     // }
 
     // Package Subscription delivery: the backend creates the processorders row (with QR) now
-    if (isNewSubscriptionDelivery) {
+    if (isNewSubscriptionDelivery && isPrepaid) {
       try {
         setSubmitting(true);
         setActionError(null);
@@ -275,8 +280,7 @@ const OrderConfirmationContent = () => {
       return;
     }
 
-    if (!targetProcessOrderId) return;
-    const processedOrderId = targetProcessOrderId;
+    if (!targetProcessOrderId && !isNewSubscriptionDelivery) return;
 
     const isCardPayment =
       order?.summary.paymentType === "CARD" ||
@@ -291,6 +295,26 @@ const OrderConfirmationContent = () => {
     try {
       setSubmitting(true);
       setActionError(null);
+
+      let processedOrderId = targetProcessOrderId;
+      let invoiceNumber = order.invoiceNumber;
+
+      // Regular recurring delivery: create its processorders row first, then the normal flow
+      if (!processedOrderId) {
+        const created = await confirmSubscriptionDelivery(
+          token,
+          subscriptionOrderId!,
+          sheduleDate!,
+        );
+        processedOrderId = String(created.processOrderId);
+        invoiceNumber = created.invoiceNumber;
+        setCreatedProcessOrderId(processedOrderId);
+        setOrder((prev) =>
+          prev
+            ? { ...prev, invoiceNumber, processOrderId: created.processOrderId }
+            : prev,
+        );
+      }
 
       const result = await confirmOrder(
         token,
@@ -311,7 +335,7 @@ const OrderConfirmationContent = () => {
           if (fresh.isConfirmed) {
             setOrder(fresh);
             setSubmitting(false);
-            notifyOrderConfirmed(true);
+            notifyOrderConfirmed(true, invoiceNumber);
             setSuccessVisible(true);
             return;
           }
@@ -322,7 +346,7 @@ const OrderConfirmationContent = () => {
       }
 
       setSubmitting(false);
-      notifyOrderConfirmed(true);
+      notifyOrderConfirmed(true, invoiceNumber);
       setSuccessVisible(true);
     } catch (err: any) {
       if (
@@ -349,7 +373,7 @@ const OrderConfirmationContent = () => {
       setSubmitting(true);
       setActionError(null);
       if (isNewSubscriptionDelivery) {
-        // Package Subscription delivery: saved as a 'Cancelled' processorders row
+        // Recurring delivery with no row yet: saved as a 'Cancelled' processorders row
         await cancelSubscriptionDelivery(token, subscriptionOrderId!, sheduleDate!);
       } else {
         await cancelOrder(token, targetProcessOrderId!);
