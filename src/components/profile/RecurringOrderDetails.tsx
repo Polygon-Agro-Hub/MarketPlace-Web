@@ -5,7 +5,11 @@ import { ArrowLeft, Truck } from "lucide-react";
 import Loader from "@/components/loader-spinner/Loader";
 import { getRecurringOrderDetails } from "@/services/retail-order-service";
 
-export type RecurringOrderStatus = "Active" | "Finished" | "Paused" | "Cancelled";
+export type RecurringOrderStatus =
+  | "Active"
+  | "Finished"
+  | "Paused"
+  | "Cancelled";
 
 export interface RecurringOrderPreview {
   id: string;
@@ -26,17 +30,24 @@ export interface RecurringOrderPreview {
   invoiceNo?: string;
   processStatus?: string;
   isFinalized?: boolean;
+  ordType?: string;
 }
 
-const outlineButtonClass = "inline-flex h-9 items-center justify-center rounded-full border border-[#DCD8F5] bg-white px-5 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#FF6232] hover:text-[#FF6232]";
+const outlineButtonClass =
+  "inline-flex h-9 items-center justify-center rounded-full border border-[#DCD8F5] bg-white px-5 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#FF6232] hover:text-[#FF6232]";
 
 const getStatusClass = (status: string): string => {
   switch (status.toLowerCase()) {
-    case "processing": return "bg-[#DBE8FF] text-[#2563EB]";
-    case "out for delivery": return "bg-[#F3E3FF] text-[#8B2FC9]";
-    case "delivered": return "bg-[#D8F8DF] text-[#15803D]";
-    case "cancelled": return "bg-[#F2F2F2] text-[#454545]";
-    default: return "bg-[#F3F4F6] text-[#4B5563]";
+    case "processing":
+      return "bg-[#DBE8FF] text-[#2563EB]";
+    case "out for delivery":
+      return "bg-[#F3E3FF] text-[#8B2FC9]";
+    case "delivered":
+      return "bg-[#D8F8DF] text-[#15803D]";
+    case "cancelled":
+      return "bg-[#F2F2F2] text-[#454545]";
+    default:
+      return "bg-[#F3F4F6] text-[#4B5563]";
   }
 };
 
@@ -56,11 +67,16 @@ export default function RecurringOrderDetails({
   onBack: () => void;
 }) {
   const recurringFallbackOrders = useMemo(
-    () => orders.filter((scheduledOrder) => isRecurringSchedule(scheduledOrder.schedule)),
+    () =>
+      orders.filter((scheduledOrder) =>
+        isRecurringSchedule(scheduledOrder.schedule),
+      ),
     [orders],
   );
   const [details, setDetails] = useState(order);
-  const [scheduledOrders, setScheduledOrders] = useState(recurringFallbackOrders);
+  const [scheduledOrders, setScheduledOrders] = useState(
+    recurringFallbackOrders,
+  );
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -75,38 +91,55 @@ export default function RecurringOrderDetails({
 
         setDetails({
           ...order,
+          ordType: header.ordType || order.ordType,
           status: normalizeRecurringStatus(header.status),
           displayName: header.displayName || order.displayName,
-          schedule: selectedDays.length > 0
-            ? formatRecurringSchedule(selectedDays, header.scheduleType || order.schedule)
-            : header.scheduleType || order.schedule,
+          schedule:
+            selectedDays.length > 0
+              ? formatRecurringSchedule(
+                  selectedDays,
+                  header.scheduleType || order.schedule,
+                )
+              : header.scheduleType || order.schedule,
           deliveryType: header.deliveryType || order.deliveryType,
           scheduleTime: header.scheduleTime || order.scheduleTime,
-          plan: header.validityPeriod ? `${header.validityPeriod} Weeks` : "Recurring",
-          ordersUntil: header.ordersUntil ? formatRecurringDate(header.ordersUntil) : "N/A",
+          plan: header.validityPeriod
+            ? `${header.validityPeriod} Weeks`
+            : "Recurring",
+          ordersUntil: header.ordersUntil
+            ? formatRecurringDate(header.ordersUntil)
+            : "N/A",
         });
-        setScheduledOrders((data.orders || [])
-          .filter((scheduledOrder: any) => {
-            const scheduleType = String(scheduledOrder.scheduleType || "")
-              .trim()
-              .toLowerCase();
-            return scheduleType !== "" && scheduleType !== "one time";
-          })
-          .map((scheduledOrder: any) => ({
-          ...order,
-          id: String(scheduledOrder.orderId),
-          orderId: String(scheduledOrder.orderId),
-          invoiceNo: String(scheduledOrder.invoiceNo || scheduledOrder.orderId),
-          processStatus: scheduledOrder.processStatus || "Pending",
-          isFinalized: scheduledOrder.isFinalized === 1 || scheduledOrder.isFinalized === true,
-          scheduleDate: formatRecurringDate(scheduledOrder.scheduleDate),
-          total: formatRecurringAmount(scheduledOrder.fullTotal),
-          recentOrderId: String(scheduledOrder.invoiceNo || scheduledOrder.orderId),
-          recentOrderStatus: scheduledOrder.processStatus || "Pending",
-          orderPlaced: formatRecurringDate(scheduledOrder.createdAt),
-          scheduleTime: scheduledOrder.scheduleTime || order.scheduleTime,
-          deliveryType: scheduledOrder.deliveryType || order.deliveryType,
-          })));
+        setScheduledOrders(
+          (data.orders || [])
+            .filter((scheduledOrder: any) => {
+              const scheduleType = String(scheduledOrder.scheduleType || "")
+                .trim()
+                .toLowerCase();
+              return scheduleType !== "" && scheduleType !== "one time";
+            })
+            .map((scheduledOrder: any) => ({
+              ...order,
+              id: String(scheduledOrder.orderId),
+              orderId: String(scheduledOrder.orderId),
+              invoiceNo: String(
+                scheduledOrder.invoiceNo || scheduledOrder.orderId,
+              ),
+              processStatus: scheduledOrder.processStatus || "Pending",
+              isFinalized:
+                scheduledOrder.isFinalized === 1 ||
+                scheduledOrder.isFinalized === true,
+              scheduleDate: formatRecurringDate(scheduledOrder.scheduleDate),
+              total: formatRecurringAmount(scheduledOrder.fullTotal),
+              recentOrderId: String(
+                scheduledOrder.invoiceNo || scheduledOrder.orderId,
+              ),
+              recentOrderStatus: scheduledOrder.processStatus || "Pending",
+              orderPlaced: formatRecurringDate(scheduledOrder.createdAt),
+              scheduleTime: scheduledOrder.scheduleTime || order.scheduleTime,
+              deliveryType: scheduledOrder.deliveryType || order.deliveryType,
+            })),
+        );
       } catch {
         setScheduledOrders(recurringFallbackOrders);
       } finally {
@@ -115,16 +148,26 @@ export default function RecurringOrderDetails({
     };
 
     fetchDetails();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [order, token, recurringFallbackOrders]);
 
   if (loading) {
-    return <div className="flex min-h-[60vh] items-center justify-center bg-white"><Loader isVisible={true} /></div>;
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center bg-white">
+        <Loader isVisible={true} />
+      </div>
+    );
   }
 
   return (
     <div className="min-h-full bg-white p-6 sm:p-8">
-      <button type="button" onClick={onBack} className="mb-8 inline-flex items-center gap-1 text-sm font-semibold text-[#1F2937] hover:text-[#FF6232]">
+      <button
+        type="button"
+        onClick={onBack}
+        className="mb-8 inline-flex items-center gap-1 text-sm font-semibold text-[#1F2937] hover:text-[#FF6232]"
+      >
         <ArrowLeft size={15} /> Back to Order History
       </button>
 
@@ -132,11 +175,21 @@ export default function RecurringOrderDetails({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-lg font-semibold text-[#1F2937] sm:text-xl">
-              {formatRecurringTitle(details.displayName || details.title)}
+              <h1 className="text-lg font-semibold text-[#1F2937] sm:text-xl">
+                {formatRecurringTitle(
+                  details.displayName || details.title,
+                  details.ordType,
+                )}
+              </h1>
             </h1>
-            <span className="rounded-full border border-[#FF6232] px-4 py-1 text-xs font-semibold text-[#FF6232]">{details.schedule}</span>
+            <span className="rounded-full border border-[#FF6232] px-4 py-1 text-xs font-semibold text-[#FF6232]">
+              {details.schedule}
+            </span>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A6F542] px-4 py-1 text-xs font-semibold text-[#275A08]"><span className="h-2 w-2 rounded-full bg-current" />{details.status}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A6F542] px-4 py-1 text-xs font-semibold text-[#275A08]">
+            <span className="h-2 w-2 rounded-full bg-current" />
+            {details.status}
+          </span>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-5 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-x-8">
           <div>
@@ -145,32 +198,86 @@ export default function RecurringOrderDetails({
               {formatDeliveryTime(details.scheduleTime)}
             </p>
           </div>
-          <div><p className="text-[#536078]">Method</p><p className="font-semibold text-[#1F2937]">{details.deliveryType}</p></div>
-          <div><p className="text-[#536078]">Plan</p><p className="font-semibold text-[#1F2937]">{details.plan || "Recurring"}</p></div>
-          <div><p className="text-[#536078]">Orders Until</p><p className="font-semibold text-[#1F2937]">{details.ordersUntil || "N/A"}</p></div>
+          <div>
+            <p className="text-[#536078]">Method</p>
+            <p className="font-semibold text-[#1F2937]">
+              {details.deliveryType}
+            </p>
+          </div>
+          <div>
+            <p className="text-[#536078]">Plan</p>
+            <p className="font-semibold text-[#1F2937]">
+              {details.plan || "Recurring"}
+            </p>
+          </div>
+          <div>
+            <p className="text-[#536078]">Orders Until</p>
+            <p className="font-semibold text-[#1F2937]">
+              {details.ordersUntil || "N/A"}
+            </p>
+          </div>
         </div>
       </section>
 
-      <h2 className="mb-4 mt-9 text-base font-semibold text-[#1F2937] sm:text-lg">Scheduled Previous Orders</h2>
+      <h2 className="mb-4 mt-9 text-base font-semibold text-[#1F2937] sm:text-lg">
+        Scheduled Previous Orders
+      </h2>
       <div className="space-y-4">
         {scheduledOrders.map((scheduledOrder) => (
-          <article key={scheduledOrder.id} className="rounded-[22px] border border-[#DCD8F5] p-5 sm:px-6">
+          <article
+            key={scheduledOrder.id}
+            className="rounded-[22px] border border-[#DCD8F5] p-5 sm:px-6"
+          >
             <div className="grid grid-cols-2 gap-5 sm:grid-cols-[120px_95px_1fr_auto] sm:items-start">
-              <div><p className="text-xs text-[#536078]">Scheduled Date</p><p className="font-semibold text-[#1F2937]">{scheduledOrder.scheduleDate}</p></div>
-              <div><p className="text-xs text-[#536078]">Total</p><p className="font-semibold text-[#1F2937]">{scheduledOrder.total}</p></div>
-              <div><p className="text-xs text-[#536078]">Order ID</p><p className="text-[#1F2937]">#{scheduledOrder.recentOrderId}</p></div>
-              <span className={`justify-self-start rounded-full px-4 py-2 text-xs font-semibold ${getStatusClass(scheduledOrder.recentOrderStatus)}`}>{scheduledOrder.recentOrderStatus}</span>
+              <div>
+                <p className="text-xs text-[#536078]">Scheduled Date</p>
+                <p className="font-semibold text-[#1F2937]">
+                  {scheduledOrder.scheduleDate}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#536078]">Total</p>
+                <p className="font-semibold text-[#1F2937]">
+                  {scheduledOrder.total}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#536078]">Order ID</p>
+                <p className="text-[#1F2937]">
+                  #{scheduledOrder.recentOrderId}
+                </p>
+              </div>
+              <span
+                className={`justify-self-start rounded-full px-4 py-2 text-xs font-semibold ${getStatusClass(scheduledOrder.recentOrderStatus)}`}
+              >
+                {scheduledOrder.recentOrderStatus}
+              </span>
             </div>
             <div className="mt-4 flex flex-col gap-4 border-t border-[#DCD8F5] pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap gap-x-7 gap-y-2 text-[#536078]">
-                <span>Order Placed: <strong className="text-[#1F2937]">{scheduledOrder.orderPlaced}</strong></span>
-                <span>Scheduled Time: <strong className="text-[#1F2937]">{scheduledOrder.scheduleTime}</strong></span>
-                <span className="inline-flex items-center gap-1 text-[#1F2937]"><Truck size={15} className="text-[#FF6232]" />{scheduledOrder.deliveryType}</span>
+                <span>
+                  Order Placed:{" "}
+                  <strong className="text-[#1F2937]">
+                    {scheduledOrder.orderPlaced}
+                  </strong>
+                </span>
+                <span>
+                  Scheduled Time:{" "}
+                  <strong className="text-[#1F2937]">
+                    {scheduledOrder.scheduleTime}
+                  </strong>
+                </span>
+                <span className="inline-flex items-center gap-1 text-[#1F2937]">
+                  <Truck size={15} className="text-[#FF6232]" />
+                  {scheduledOrder.deliveryType}
+                </span>
               </div>
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => onViewOrder(scheduledOrder.orderId || scheduledOrder.id)}
+                  onClick={() =>
+                    onViewOrder(scheduledOrder.orderId || scheduledOrder.id)
+                  }
                   className={outlineButtonClass}
                 >
                   View Order
@@ -194,11 +301,18 @@ export default function RecurringOrderDetails({
 function parseSelectedDays(value: unknown): string[] {
   if (Array.isArray(value)) return value.map(String);
   if (typeof value !== "string") return [];
-  try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.map(String) : []; } catch { return []; }
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
 }
 
 export function normalizeRecurringStatus(value: unknown): RecurringOrderStatus {
-  const status = String(value || "").trim().toLowerCase();
+  const status = String(value || "")
+    .trim()
+    .toLowerCase();
   switch (status) {
     case "finished":
       return "Finished";
@@ -239,10 +353,19 @@ function formatRecurringSchedule(days: string[], fallback: string): string {
   return fullDays.length > 0 ? `Every ${fullDays.join(" & ")}` : fallback;
 }
 
-function formatRecurringTitle(value: string): string {
+function formatRecurringTitle(value: string, ordType?: string): string {
   const normalized = value.trim();
   if (!normalized) return "Recurring Order";
-   if (/subscription$/i.test(normalized)) return normalized;
+
+  // strip any suffix already on the name so it isn't doubled
+  const baseName = normalized.replace(/\s*(subscription|recurring order)$/i, "").trim();
+  const type = String(ordType || "").trim().toLowerCase();
+
+  if (type === "subscription") return `${baseName} Subscription`;
+  if (type === "reguler" || type === "regular") return `${baseName} Recurring Order`;
+
+  // ordType missing or unknown: keep the old behaviour
+  if (/subscription$/i.test(normalized)) return normalized;
   const title = normalized.toLowerCase();
   if (title.includes("once a week")) return "Once a Week Recurring Order";
   if (title.includes("twice a week")) return "Twice a Week Recurring Order";
@@ -259,7 +382,11 @@ function formatRecurringDate(value: unknown): string {
   if (!value) return "N/A";
   const date = new Date(String(value));
   if (Number.isNaN(date.getTime())) return "N/A";
-  return date.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" });
+  return date.toLocaleDateString("en-US", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function formatRecurringAmount(value: unknown): string {
@@ -271,5 +398,7 @@ function formatRecurringAmount(value: unknown): string {
 
 function formatDeliveryTime(value: string): string {
   if (!value || value === "N/A") return value || "N/A";
-  return value.toLowerCase().startsWith("between ") ? value : `Between ${value}`;
+  return value.toLowerCase().startsWith("between ")
+    ? value
+    : `Between ${value}`;
 }
