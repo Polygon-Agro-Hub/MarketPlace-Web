@@ -3,7 +3,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Truck } from "lucide-react";
 import Loader from "@/components/loader-spinner/Loader";
-import { getRecurringOrderDetails } from "@/services/retail-order-service";
+import {
+  getRecurringOrderDetails,
+  getPausableDates,
+} from "@/services/retail-order-service"; // NEW
+import PauseOrdersModal, {
+  PausableData,
+} from "@/components/profile/PauseOrdersModal"; // NEW (adjust path)
 
 export type RecurringOrderStatus =
   | "Active"
@@ -27,6 +33,7 @@ export interface RecurringOrderPreview {
   ordersUntil?: string;
   displayName?: string;
   orderId?: string;
+  subscriptionId?: string;
   invoiceNo?: string;
   processStatus?: string;
   isFinalized?: boolean;
@@ -82,6 +89,11 @@ export default function RecurringOrderDetails({
     recurringFallbackOrders,
   );
   const [loading, setLoading] = useState(true);
+  const [showPauseModal, setShowPauseModal] = useState(false); // NEW
+  const [reloadKey, setReloadKey] = useState(0); // NEW
+  const [pauseData, setPauseData] = useState<PausableData | null>(null); // NEW
+  const [pauseLoading, setPauseLoading] = useState(false); // NEW
+  const [pauseError, setPauseError] = useState(""); // NEW
 
   useEffect(() => {
     let isMounted = true;
@@ -99,6 +111,10 @@ export default function RecurringOrderDetails({
 
         setDetails({
           ...order,
+          orderId: header.orderId ? String(header.orderId) : order.orderId, // NEW
+          subscriptionId: header.subscriptionId
+            ? String(header.subscriptionId)
+            : order.subscriptionId, // NEW
           ordType: header.ordType || order.ordType,
           status: normalizeRecurringStatus(header.status),
           displayName: header.displayName || order.displayName,
@@ -159,7 +175,31 @@ export default function RecurringOrderDetails({
     return () => {
       isMounted = false;
     };
-  }, [order, token, recurringFallbackOrders]);
+  }, [order, token, recurringFallbackOrders, reloadKey]); // NEW: reloadKey
+
+  // NEW: fetch pausable dates each time the Pause button is clicked
+  // Fetch pausable dates each time the Pause button is clicked
+  const openPauseModal = async () => {
+    setShowPauseModal(true);
+    setPauseData(null);
+    setPauseError("");
+
+    const subscriptionId = details.subscriptionId;
+    if (!subscriptionId) {
+      setPauseError("Subscription ID not found");
+      return;
+    }
+
+    setPauseLoading(true);
+    try {
+      const res = await getPausableDates(token, subscriptionId);
+      setPauseData(res.data);
+    } catch (e: any) {
+      setPauseError(e.message || "Something went wrong");
+    } finally {
+      setPauseLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -170,7 +210,9 @@ export default function RecurringOrderDetails({
   }
 
   const isSubscription =
-    String(details.ordType || "").trim().toLowerCase() === "subscription";
+    String(details.ordType || "")
+      .trim()
+      .toLowerCase() === "subscription";
   const canManageSubscription =
     isSubscription &&
     (details.status === "Active" || details.status === "Paused");
@@ -234,7 +276,11 @@ export default function RecurringOrderDetails({
           <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-[#DCD8F5] pt-5">
             <button
               type="button"
-              onClick={() => onPauseSubscription?.(details)}
+              onClick={() =>
+                details.status === "Paused"
+                  ? onPauseSubscription?.(details)
+                  : openPauseModal()
+              } // NEW
               className="inline-flex h-11 items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
             >
               {details.status === "Paused"
@@ -327,6 +373,20 @@ export default function RecurringOrderDetails({
           </article>
         ))}
       </div>
+
+      {/* NEW: pause popup */}
+      <PauseOrdersModal
+        open={showPauseModal}
+        data={pauseData}
+        loading={pauseLoading}
+        error={pauseError}
+        onClose={() => setShowPauseModal(false)}
+        onConfirm={async () => {
+          // TODO: call the pause API here once it exists
+          // await pauseOrders(token, subscriptionId, selectedDates);
+          setReloadKey((k) => k + 1);
+        }}
+      />
     </div>
   );
 }
@@ -394,7 +454,9 @@ function formatRecurringTitle(value: string, ordType?: string): string {
   const baseName = normalized
     .replace(/\s*(subscription|recurring order)$/i, "")
     .trim();
-  const type = String(ordType || "").trim().toLowerCase();
+  const type = String(ordType || "")
+    .trim()
+    .toLowerCase();
 
   if (type === "subscription") return `${baseName} Subscription`;
   if (type === "reguler" || type === "regular")
@@ -434,7 +496,7 @@ function formatOrdinalDate(value: unknown): string {
   const suffix =
     day % 100 >= 11 && day % 100 <= 13
       ? "th"
-      : ["th", "st", "nd", "rd"][day % 10] ?? "th";
+      : (["th", "st", "nd", "rd"][day % 10] ?? "th");
   const month = date.toLocaleDateString("en-GB", { month: "long" });
 
   return `${day}${suffix} ${month} ${date.getFullYear()}`;

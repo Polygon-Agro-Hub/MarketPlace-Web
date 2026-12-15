@@ -270,3 +270,34 @@ export const getPostInvoice = async (
     );
   }
 };
+
+export const getPausableDates = async (
+  token: string | null,
+  subscriptionId: string,
+): Promise<any> => {
+  try {
+    const response = await axios.get(
+      `/retail-order/pausable-dates/${encodeURIComponent(subscriptionId)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      },
+    );
+
+    if (response.status >= 200 && response.status < 300) {
+      return response.data;
+    }
+
+    throw new Error(
+      response.data?.message || "Failed to fetch pausable dates",
+    );
+  } catch (error: any) {
+    throw new Error(
+      error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Failed to fetch pausable dates",
+    );
+  }
+};
