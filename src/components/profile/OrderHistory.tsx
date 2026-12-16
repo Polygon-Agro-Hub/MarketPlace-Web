@@ -1378,12 +1378,12 @@ function RecurringOrdersList({
               <span className="h-1.5 w-1.5 rounded-full bg-current" />
               {order.status}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0EC] px-3 py-1 text-[10px] font-medium text-[#A83B26]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFEAE4] px-3 py-1 text-[10px] font-semibold text-[#7A2210]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#FF6232]" />
               {order.schedule}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0EC] px-3 py-1 text-[10px] font-medium text-[#A83B26]">
-              <Truck size={11} />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFEAE4] px-3 py-1 text-[10px] font-semibold text-[#4E423F]">
+              <Truck size={11} className="text-[#FF6232]" />
               {order.deliveryType}
             </span>
           </div>
