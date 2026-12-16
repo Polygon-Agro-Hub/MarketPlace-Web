@@ -921,11 +921,11 @@ export default function OrderHistory() {
         </div>
 
         {/* Order type tabs */}
-        <div className="mt-7 inline-flex h-10 max-w-full items-center rounded-full bg-[#F8F7FF] p-1 sm:h-11">
+        <div className="mt-7 grid w-full grid-cols-2 items-stretch rounded-full bg-[#F8F7FF] p-1 sm:inline-flex sm:h-11 sm:w-auto sm:items-center">
           <button
             type="button"
             onClick={() => setActiveTab("one-time")}
-            className={`inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors sm:h-9 sm:px-5 sm:text-sm ${
+            className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-[1.15] transition-colors sm:h-9 sm:min-h-0 sm:whitespace-nowrap sm:px-5 sm:py-2 sm:text-sm sm:leading-none ${
               activeTab === "one-time"
                 ? "bg-[#FF6232] text-white shadow-sm"
                 : "text-[#4B5872] hover:bg-white"
@@ -942,7 +942,7 @@ export default function OrderHistory() {
           <button
             type="button"
             onClick={() => setActiveTab("recurring")}
-            className={`inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors sm:h-9 sm:px-5 sm:text-sm ${
+            className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-[1.15] transition-colors sm:h-9 sm:min-h-0 sm:whitespace-nowrap sm:px-5 sm:py-2 sm:text-sm sm:leading-none ${
               activeTab === "recurring"
                 ? "bg-[#FF6232] text-white shadow-sm"
                 : "text-[#4B5872] hover:bg-white"
