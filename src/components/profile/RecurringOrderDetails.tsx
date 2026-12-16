@@ -151,9 +151,9 @@ export default function RecurringOrderDetails({
           schedule:
             selectedDays.length > 0
               ? formatRecurringSchedule(
-                  selectedDays,
-                  header.scheduleType || order.schedule,
-                )
+                selectedDays,
+                header.scheduleType || order.schedule,
+              )
               : header.scheduleType || order.schedule,
           deliveryType: header.deliveryType || order.deliveryType,
           scheduleTime: header.scheduleTime || order.scheduleTime,
@@ -316,11 +316,11 @@ export default function RecurringOrderDetails({
             </span>
           </div>
           <span
-  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-xs font-semibold ${getRecurringStatusClass(details.status)}`}
->
-  <span className="h-2 w-2 rounded-full bg-current" />
-  {details.status}
-</span>
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-xs font-semibold ${getRecurringStatusClass(details.status)}`}
+          >
+            <span className="h-2 w-2 rounded-full bg-current" />
+            {details.status}
+          </span>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-5 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-x-8">
           <div>
@@ -353,20 +353,20 @@ export default function RecurringOrderDetails({
           <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-[#DCD8F5] pt-5">
             {(details.status === "Paused" ||
               (!pauseSaved && !hasPausedDates)) && (
-              <button
-                type="button"
-                onClick={() =>
-                  details.status === "Paused"
-                    ? onPauseSubscription?.(details)
-                    : openPauseModal()
-                }
-                className="inline-flex h-11 items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
-              >
-                {details.status === "Paused"
-                  ? "Resume Subscription"
-                  : "Pause Subscription"}
-              </button>
-            )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    details.status === "Paused"
+                      ? onPauseSubscription?.(details)
+                      : openPauseModal()
+                  }
+                  className="inline-flex h-11 items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
+                >
+                  {details.status === "Paused"
+                    ? "Resume Subscription"
+                    : "Pause Subscription"}
+                </button>
+              )}
 
             <button
               type="button"
