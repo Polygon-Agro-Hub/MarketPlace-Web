@@ -1120,21 +1120,31 @@ function getWeekdayFromDate(value: any): string | null {
 
 function getRecurringTitle(order: any): string {
   // ordType: "Subscription" → "... Subscription", "Regular" → "... Recurring Order"
-  const isSubscription =
-    String(order.ordType || "").trim().toLowerCase() === "subscription";
+  const ordType = String(order.ordType || "").trim().toLowerCase();
+  const isSubscription = ordType === "subscription";
+  const isRegular = ordType === "regular";
   const suffix = isSubscription ? "Subscription" : "Recurring Order";
+
+  const type = String(order.scheduleType || "").toLowerCase();
+  const days = parseScheduleDays(order);
+  const frequencyPrefix = /twice/.test(type)
+    ? "Twice a Week"
+    : /once/.test(type)
+      ? "Once a Week"
+      : days.length === 2
+        ? "Twice a Week"
+        : days.length === 1
+          ? "Once a Week"
+          : "";
+
+  if (isRegular) {
+    return frequencyPrefix ? `${frequencyPrefix} ${suffix}` : suffix;
+  }
 
   const packageNames = getPackageNames(order);
   if (packageNames) return `${packageNames} ${suffix}`;
 
-  const days = parseScheduleDays(order);
-  if (days.length === 2) return `Twice a Week ${suffix}`;
-  if (days.length === 1) return `Once a Week ${suffix}`;
-
-  const type = String(order.scheduleType || "").toLowerCase();
-  if (/twice/.test(type)) return `Twice a Week ${suffix}`;
-  if (/once/.test(type)) return `Once a Week ${suffix}`;
-  return suffix;
+  return frequencyPrefix ? `${frequencyPrefix} ${suffix}` : suffix;
 }
 
 function getRecurringScheduleLabel(order: any): string {
