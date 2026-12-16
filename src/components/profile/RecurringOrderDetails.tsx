@@ -297,7 +297,7 @@ export default function RecurringOrderDetails({
       <button
         type="button"
         onClick={onBack}
-        className="mb-8 inline-flex items-center gap-1 text-sm font-semibold text-[#1F2937] hover:text-[#FF6232]"
+        className="mb-8 inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-[#1F2937] hover:text-[#FF6232]"
       >
         <ArrowLeft size={15} /> Back to Order History
       </button>
