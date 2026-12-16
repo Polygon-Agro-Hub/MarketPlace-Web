@@ -71,9 +71,7 @@ export default function CancelSubscriptionModal({
             <li className="flex gap-2">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#DC2626] sm:mt-2" />
               <span>
-                For paused orders, the amount you've already paid will be
-                refunded to your <strong>Polygon Wallet</strong> at 7:00 AM on
-                the day after your subscription ends.
+                Any payments made for paused or upcoming orders that haven't been processed will be automatically refunded to your <strong>Polygon Wallet</strong> at 7:00 AM on the day after your subscription ends.
               </span>
             </li>
             <li className="flex gap-2">
