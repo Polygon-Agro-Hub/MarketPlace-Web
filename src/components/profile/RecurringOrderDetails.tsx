@@ -388,27 +388,27 @@ export default function RecurringOrderDetails({
             key={scheduledOrder.id}
             className="rounded-[22px] border border-[#DCD8F5] p-5 sm:px-6"
           >
-            <div className="grid grid-cols-2 gap-5 sm:grid-cols-[120px_95px_1fr_auto] sm:items-start">
-              <div>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-[120px_95px_1fr_auto] sm:items-start sm:gap-5">
+              <div className="min-w-0">
                 <p className="text-xs text-[#536078]">Scheduled Date</p>
                 <p className="font-semibold text-[#1F2937]">
                   {scheduledOrder.scheduleDate}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[#536078]">Total</p>
                 <p className="font-semibold text-[#1F2937]">
                   {scheduledOrder.total}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[#536078]">Order ID</p>
-                <p className="text-[#1F2937]">
+                <p className="truncate text-[#1F2937] sm:overflow-visible sm:whitespace-normal">
                   #{scheduledOrder.recentOrderId}
                 </p>
               </div>
               <span
-                className={`justify-self-start rounded-full px-4 py-2 text-xs font-semibold ${getStatusClass(scheduledOrder.recentOrderStatus)}`}
+                className={`inline-flex max-w-full items-center justify-center justify-self-start rounded-full px-2.5 py-1 text-[11px] font-semibold leading-tight sm:px-4 sm:py-2 sm:text-xs ${getStatusClass(scheduledOrder.recentOrderStatus)}`}
               >
                 {scheduledOrder.recentOrderStatus}
               </span>
