@@ -86,7 +86,6 @@ const PaymentMethodCard: React.FC<{
   );
 };
 
-// "July 20, 2026" -> 20<sup>th</sup> July 2026
 const ScheduledDateText: React.FC<{ label?: string | null }> = ({ label }) => {
   const m = /^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/.exec(String(label || "").trim());
   if (!m) return <>{label}</>;
@@ -423,7 +422,7 @@ const OrderConfirmationContent = () => {
   return (
     <main
       aria-busy={submitting}
-      className={`mx-auto w-full max-w-[1200px] px-4 pb-8 sm:px-6 lg:px-8 ${showCardSelection ? "pt-4 md:pt-3 md:-mt-6" : "-mt-6 pt-3"
+      className={`mx-auto w-full max-w-[1200px] px-4 pb-8 sm:px-6 lg:px-8 ${showCardSelection ? "pt-4 md:pt-3 md:-mt-6" : "pt-4 md:-mt-6 md:pt-3"
         }`}
     >
       <Loader
@@ -452,7 +451,7 @@ const OrderConfirmationContent = () => {
       ) : (
         <>
           {/* Status pill */}
-          <span className="hidden items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2 md:inline-flex">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2">
             <span className="h-2 w-2 rounded-full bg-[#FF6338]" />
             {/* Order Status: {order.statusLabel} */}
             <p className="text-[#475469] font-[600] text-xs md:text-sm">Order Status: Pending Review</p>
