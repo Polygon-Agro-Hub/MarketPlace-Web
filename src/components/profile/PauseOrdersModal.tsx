@@ -93,48 +93,42 @@ export default function PauseOrdersModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4"
       onClick={() => !submitting && onClose()}
     >
-      {/* shell: no scrolling here, just the rounded card with padding */}
       <div
-        className="w-full max-w-lg rounded-[28px] bg-white py-5 pl-6 pr-4 shadow-xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pause-orders-title"
+        className="flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:max-h-[85dvh] sm:max-w-[400px] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* scroll container: the scrollbar lives inside the card */}
-        <div
-          className="
-            max-h-[calc(92vh-2.5rem)] overflow-y-auto pr-3
-            [scrollbar-width:thin] [scrollbar-color:#C9C4F0_transparent]
-            [&::-webkit-scrollbar]:w-1.5
-            [&::-webkit-scrollbar-track]:my-2
-            [&::-webkit-scrollbar-track]:rounded-full
-            [&::-webkit-scrollbar-track]:bg-transparent
-            [&::-webkit-scrollbar-thumb]:rounded-full
-            [&::-webkit-scrollbar-thumb]:bg-[#C9C4F0]
-            [&::-webkit-scrollbar-thumb:hover]:bg-[#FF6232]
-          "
+        {/* Header */}
+        <h2
+          id="pause-orders-title"
+          className="shrink-0 px-4 pb-3 pt-4 text-base font-semibold text-[#111827]"
         >
-          <h2 className="mb-4 text-xl font-semibold text-[#111827]">
-            Pause Upcoming Orders
-          </h2>
+          Pause Upcoming Orders
+        </h2>
 
+        {/* Scrollable body */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 [scrollbar-color:#C9C4F0_transparent] [scrollbar-width:thin]">
           {loading && (
-            <p className="py-10 text-center text-sm text-[#536078]">
+            <p className="py-6 text-center text-xs text-[#536078]">
               Loading dates...
             </p>
           )}
 
           {!loading && error && (
-            <div className="rounded-2xl bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]">
+            <div className="rounded-xl bg-[#FEF2F2] p-3 text-xs text-[#B91C1C]">
               {error}
             </div>
           )}
 
           {showInfo && (
-            <div className="flex gap-3 rounded-2xl bg-[#F8F7FF] p-4 text-sm text-[#536078]">
-              <Info size={18} className="mt-0.5 shrink-0 text-[#B91C1C]" />
-              <div>
+            <div className="flex gap-2 rounded-xl bg-[#F8F7FF] p-3 text-xs leading-[18px] text-[#536078] sm:text-[11px] sm:leading-4">
+              <Info size={14} className="mt-0.5 shrink-0 text-[#B91C1C]" />
+              <div className="min-w-0">
                 <p className="font-semibold text-[#111827]">
                   Your subscription valid until:{" "}
                   {formatDate(data?.validUntil ?? null)}.
@@ -143,16 +137,13 @@ export default function PauseOrdersModal({
                   You can pause a maximum of{" "}
                   <strong className="text-[#111827]">4 upcoming orders</strong>.
                 </p>
-                <p>
-                  Please note that this action is permanent and cannot be
-                  undone.
-                </p>
-                <p className="mt-4">
+                <p>Please note that this action is permanent and cannot be undone.</p>
+                <p className="mt-2">
                   Orders that are already{" "}
-                  <strong className="text-[#111827]">under processing</strong>{" "}
-                  or confirmed for delivery cannot be paused.
+                  <strong className="text-[#111827]">under processing</strong> or
+                  confirmed for delivery cannot be paused.
                 </p>
-                <p className="mt-4">
+                <p className="mt-2">
                   <strong className="text-[#111827]">Please Note :</strong> For
                   paused orders, the amount you&apos;ve already paid will be
                   refunded to your{" "}
@@ -164,11 +155,11 @@ export default function PauseOrdersModal({
           )}
 
           {noDates && (
-            <div className="mt-5 rounded-2xl bg-[#FFF5F5] px-5 py-6 text-center">
-              <p className="text-base font-semibold text-[#111827]">
+            <div className="mt-3 rounded-xl bg-[#FFF5F5] px-4 py-4 text-center">
+              <p className="text-sm font-semibold text-[#111827]">
                 No Upcoming Orders Available to Pause
               </p>
-              <p className="mt-2 text-sm text-[#374151]">
+              <p className="mt-1 text-xs text-[#374151]">
                 You are near the end of your subscription period, and any
                 remaining orders are already processing or confirmed for
                 delivery.
@@ -178,32 +169,33 @@ export default function PauseOrdersModal({
 
           {showInfo && dates.length > 0 && (
             <>
-              <p className="mb-3 mt-5 text-sm font-semibold text-[#111827]">
+              <p className="mb-2 mt-3 text-xs font-semibold text-[#111827]">
                 Until which delivery date would you like to pause your orders?
               </p>
 
-              <ul className="space-y-3">
+              <ul className="space-y-2">
                 {dates.map((date, index) => {
                   const checked = index < selectedCount;
                   return (
                     <li key={date}>
                       <button
                         type="button"
+                        aria-pressed={checked}
                         onClick={() => toggle(index)}
-                        className={`flex w-full items-center gap-3 rounded-full border px-4 py-3 text-left text-sm font-semibold text-[#111827] transition-colors ${
+                        className={`flex h-11 w-full items-center gap-2 rounded-full border px-3 text-left text-[13px] font-semibold text-[#111827] transition-colors sm:h-9 sm:text-xs ${
                           checked
                             ? "border-[#111827] bg-[#F8F7FF]"
                             : "border-[#DCD8F5] bg-white hover:border-[#111827]"
                         }`}
                       >
                         <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
                             checked
                               ? "bg-[#111827] text-white"
                               : "border border-[#DCD8F5] bg-white"
                           }`}
                         >
-                          {checked && <Check size={12} strokeWidth={3} />}
+                          {checked && <Check size={10} strokeWidth={3} />}
                         </span>
                         {formatDate(date)}
                       </button>
@@ -213,11 +205,8 @@ export default function PauseOrdersModal({
               </ul>
 
               {selectedCount > 0 && (
-                <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#FFECE7] px-4 py-3 text-sm text-[#374151]">
-                  <CalendarCheck
-                    size={20}
-                    className="shrink-0 text-[#B91C1C]"
-                  />
+                <div className="mt-3 flex items-center gap-2 rounded-lg bg-[#FFECE7] px-3 py-2 text-xs leading-[18px] text-[#374151] sm:text-[11px] sm:leading-4">
+                  <CalendarCheck size={16} className="shrink-0 text-[#B91C1C]" />
                   {nextDate ? (
                     <p>
                       You will get your next order on{" "}
@@ -236,45 +225,51 @@ export default function PauseOrdersModal({
                 </div>
               )}
 
-              <label className="mt-5 block text-sm font-semibold text-[#111827]">
+              {/* 16px on mobile stops iOS zooming in on focus */}
+              <label className="mt-3 block text-xs font-semibold text-[#111827]">
                 Type &quot;PAUSE&quot; to confirm
                 <input
                   type="text"
                   value={confirmText}
                   placeholder="PAUSE"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                   onChange={(e) => setConfirmText(e.target.value)}
-                  className="mt-2 h-12 w-full rounded-full border border-[#FF6232] px-4 text-sm font-semibold text-[#111827] outline-none placeholder:font-normal placeholder:text-[#8A86B3]"
+                  className="mt-1.5 h-11 w-full rounded-full border border-[#FF6232] px-4 text-base font-semibold text-[#111827] outline-none placeholder:font-normal placeholder:text-[#8A86B3] sm:h-9 sm:px-3 sm:text-xs"
                 />
               </label>
 
               {submitError && (
-                <p className="mt-3 text-sm text-[#B91C1C]">{submitError}</p>
+                <p className="mt-2 text-xs text-[#B91C1C]">{submitError}</p>
               )}
             </>
           )}
+        </div>
 
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              className="inline-flex h-10 items-center justify-center rounded-full bg-[#536078] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#445066] disabled:opacity-50"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={!canSubmit}
-              className={`inline-flex h-10 items-center justify-center rounded-full px-6 text-sm font-semibold transition-colors ${
-                canSubmit
-                  ? "bg-[#B91C1C] text-white hover:bg-[#991B1B]"
-                  : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
-              }`}
-            >
-              {submitting ? "Pausing..." : "Pause Orders"}
-            </button>
-          </div>
+        {/* Footer: full-width buttons on mobile */}
+        <div className="grid shrink-0 grid-cols-2 gap-2 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:pb-4">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className="inline-flex h-11 items-center justify-center rounded-full bg-[#536078] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#445066] disabled:opacity-50 sm:h-8 sm:text-xs"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={!canSubmit}
+            className={`inline-flex h-11 items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-colors sm:h-8 sm:text-xs ${
+              canSubmit
+                ? "bg-[#B91C1C] text-white hover:bg-[#991B1B]"
+                : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
+            }`}
+          >
+            {submitting ? "Pausing..." : "Pause Orders"}
+          </button>
         </div>
       </div>
     </div>
