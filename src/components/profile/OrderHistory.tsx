@@ -281,10 +281,23 @@ export default function OrderHistory() {
   const [limit, setLimit] = useState(10);
 
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const detailDrawerRef = useRef<HTMLDivElement>(null);
   const user = useSelector((state: RootState) => state.auth.user);
   const homeUrl = user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
   const homeUrlRef = useRef(homeUrl);
   homeUrlRef.current = homeUrl;
+
+  useEffect(() => {
+    if (selectedRecurringOrder) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+  }, [selectedRecurringOrder]);
+
+  useEffect(() => {
+    if (detailDrawerRef.current) {
+      detailDrawerRef.current.scrollTop = 0;
+    }
+  }, [selectedOrder, isFetchingDetails]);
 
   useEffect(() => {
     if (sessionStorage.getItem("blockBackOnOrderHistory") !== "1") return;
@@ -838,7 +851,10 @@ export default function OrderHistory() {
           typeof document !== "undefined" &&
           createPortal(
             <div className="fixed inset-0 z-[1000] flex justify-end bg-black/50">
-              <div className="relative h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl animate-slideInRight sm:rounded-l-[20px]">
+              <div
+                ref={detailDrawerRef}
+                className="relative h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl animate-slideInRight sm:rounded-l-[20px]"
+              >
                 <Loader isVisible={isFetchingDetails} />
                 {selectedOrder && !isFetchingDetails && (
                   <OrderDetailView
@@ -1144,7 +1160,10 @@ export default function OrderHistory() {
         typeof document !== "undefined" &&
         createPortal(
           <div className="fixed inset-0 z-[1000] flex justify-end bg-black/50">
-            <div className="relative h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl animate-slideInRight sm:rounded-l-[20px]">
+            <div
+              ref={detailDrawerRef}
+              className="relative h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl animate-slideInRight sm:rounded-l-[20px]"
+            >
               <Loader isVisible={isFetchingDetails} />
               {selectedOrder && !isFetchingDetails && (
                 <OrderDetailView

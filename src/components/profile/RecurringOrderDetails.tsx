@@ -121,6 +121,10 @@ export default function RecurringOrderDetails({
   const [cancelSaved, setCancelSaved] = useState(false);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [order.id]);
+
+  useEffect(() => {
     let isMounted = true;
 
     const fetchDetails = async () => {
