@@ -322,14 +322,14 @@ export default function RecurringOrderDetails({
             {details.status}
           </span>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-5 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-x-8">
-          <div>
-            <p className="text-[#536078]">Delivery Time Slot</p>
-            <p className="font-semibold text-[#1F2937] whitespace-nowrap">
+        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-x-8">
+          <div className="min-w-0">
+            <p className="text-[#536078]">Time Slot</p>
+            <p className="font-semibold text-[#1F2937] sm:whitespace-nowrap">
               {formatDeliveryTime(details.scheduleTime)}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[#536078]">Method</p>
             <p className="font-semibold text-[#1F2937]">
               {details.deliveryType}
@@ -602,5 +602,5 @@ function formatDeliveryTime(value: string): string {
   if (!value || value === "N/A") return value || "N/A";
   return value.toLowerCase().startsWith("between ")
     ? value
-    : `Between ${value}`;
+    : `${value}`;
 }
