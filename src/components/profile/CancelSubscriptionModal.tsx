@@ -61,9 +61,8 @@ export default function CancelSubscriptionModal({
 
         {/* Question */}
         <p className="mt-5 text-sm text-[#4B5563]">
-          Are you sure you want to cancel your{" "}
-          <strong className="text-[#1F2937]">{subscriptionName}</strong>{" "}
-          <strong className="text-[#1F2937]">({scheduleLabel})</strong>?
+          Are you sure you want to cancel your
+          <strong className="text-[#1F2937]">{ }{" Package Subscription "}({scheduleLabel})</strong>?
         </p>
 
         {/* Warning box */}
@@ -109,11 +108,10 @@ export default function CancelSubscriptionModal({
           onChange={(e) => setConfirmText(e.target.value)}
           placeholder="CANCEL"
           disabled={loading || submitting}
-          className={`mt-2 h-12 w-full rounded-full border px-5 text-sm font-semibold outline-none transition-colors ${
-            confirmText.trim() === "CANCEL"
-              ? "border-[#DC2626] text-[#B91C1C]"
-              : "border-[#DC2626]/70 text-[#9CA3AF] placeholder:text-[#9CA3AF]"
-          } focus:border-[#DC2626]`}
+          className={`mt-2 h-12 w-full rounded-full border px-5 text-sm font-semibold outline-none transition-colors ${confirmText.trim() === "CANCEL"
+            ? "border-[#DC2626] text-[#B91C1C]"
+            : "border-[#DC2626]/70 text-[#9CA3AF] placeholder:text-[#9CA3AF]"
+            } focus:border-[#DC2626]`}
         />
 
         {error && (
@@ -134,11 +132,10 @@ export default function CancelSubscriptionModal({
             type="button"
             onClick={handleConfirm}
             disabled={!canConfirm}
-            className={`inline-flex h-12 items-center justify-center rounded-full px-8 text-sm font-semibold transition-colors ${
-              canConfirm
-                ? "bg-[#B91C1C] text-white hover:bg-[#991B1B]"
-                : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
-            }`}
+            className={`inline-flex h-12 items-center justify-center rounded-full px-8 text-sm font-semibold transition-colors ${canConfirm
+              ? "bg-[#B91C1C] text-white hover:bg-[#991B1B]"
+              : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
+              }`}
           >
             {submitting || loading ? "Cancelling..." : "Confirm Cancellation"}
           </button>
