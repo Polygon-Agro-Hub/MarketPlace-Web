@@ -182,18 +182,16 @@ export default function PauseOrdersModal({
                         type="button"
                         aria-pressed={checked}
                         onClick={() => toggle(index)}
-                        className={`flex h-11 w-full items-center gap-2 rounded-full border px-3 text-left text-[13px] font-semibold text-[#111827] transition-colors sm:h-9 sm:text-xs ${
-                          checked
-                            ? "border-[#111827] bg-[#F8F7FF]"
-                            : "border-[#DCD8F5] bg-white hover:border-[#111827]"
-                        }`}
+                        className={`flex h-11 w-full cursor-pointer items-center gap-2 rounded-full border px-3 text-left text-[13px] font-semibold text-[#111827] transition-colors sm:h-9 sm:text-xs ${checked
+                          ? "border-[#111827] bg-[#F8F7FF]"
+                          : "border-[#DCD8F5] bg-white hover:border-[#111827]"
+                          }`}
                       >
                         <span
-                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
-                            checked
-                              ? "bg-[#111827] text-white"
-                              : "border border-[#DCD8F5] bg-white"
-                          }`}
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${checked
+                            ? "bg-[#111827] text-white"
+                            : "border border-[#DCD8F5] bg-white"
+                            }`}
                         >
                           {checked && <Check size={10} strokeWidth={3} />}
                         </span>
@@ -254,7 +252,7 @@ export default function PauseOrdersModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-[#536078] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#445066] disabled:opacity-50 sm:h-8 sm:text-xs"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-[#536078] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#445066] disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:text-xs"
           >
             Close
           </button>
@@ -262,11 +260,10 @@ export default function PauseOrdersModal({
             type="button"
             onClick={handleSubmit}
             disabled={!canSubmit}
-            className={`inline-flex h-11 items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-colors sm:h-8 sm:text-xs ${
-              canSubmit
-                ? "bg-[#B91C1C] text-white hover:bg-[#991B1B]"
-                : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
-            }`}
+            className={`inline-flex h-11 ursor-pointer items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-colors sm:h-8 sm:text-xs ${canSubmit
+              ? "cursor-pointer bg-[#B91C1C] text-white hover:bg-[#991B1B]"
+              : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
+              }`}
           >
             {submitting ? "Pausing..." : "Pause Orders"}
           </button>
