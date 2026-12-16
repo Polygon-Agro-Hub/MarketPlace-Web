@@ -288,6 +288,23 @@ export default function OrderHistory() {
   homeUrlRef.current = homeUrl;
 
   useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("orderHistoryRestoreView");
+      if (!raw) return;
+      sessionStorage.removeItem("orderHistoryRestoreView");
+      const parsed = JSON.parse(raw);
+      if (parsed?.activeTab === "one-time" || parsed?.activeTab === "recurring") {
+        setActiveTab(parsed.activeTab);
+      }
+      if (parsed?.selectedRecurringOrder) {
+        setSelectedRecurringOrder(parsed.selectedRecurringOrder);
+      }
+    } catch {
+      sessionStorage.removeItem("orderHistoryRestoreView");
+    }
+  }, []);
+
+  useEffect(() => {
     if (selectedRecurringOrder) {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
@@ -779,6 +796,14 @@ export default function OrderHistory() {
   const handleViewInvoice = (
     order: Pick<OrderSummary, "orderId" | "invoiceNo" | "status" | "isFinalized">,
   ) => {
+    try {
+      sessionStorage.setItem(
+        "orderHistoryRestoreView",
+        JSON.stringify({ activeTab, selectedRecurringOrder }),
+      );
+    } catch {
+      // ignore storage errors
+    }
     if (order.isFinalized) {
       router.push(
         `/history/post-invoice?orderId=${order.orderId}` +
