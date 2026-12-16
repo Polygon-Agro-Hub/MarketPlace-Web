@@ -399,7 +399,7 @@ export default function RecurringOrderDetails({
                       ? onPauseSubscription?.(details)
                       : openPauseModal()
                   }
-                  className="inline-flex h-11 items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
+                  className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
                 >
                   {details.status === "Paused"
                     ? "Resume Subscription"
@@ -410,7 +410,7 @@ export default function RecurringOrderDetails({
             <button
               type="button"
               onClick={openCancelModal}
-              className="inline-flex h-11 items-center justify-center rounded-full border border-[#DC2626] bg-white px-7 text-sm font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEF2F2]"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-[#DC2626] bg-white px-7 text-sm font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEF2F2]"
             >
               Cancel Subscription
             </button>
