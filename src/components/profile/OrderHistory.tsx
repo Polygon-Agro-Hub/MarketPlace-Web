@@ -1297,7 +1297,7 @@ function getRecurringStatusClass(status: string): string {
 // Reads the selected days from whichever field the API sends (array, JSON string, or "Mon, Thu")
 function parseScheduleDays(order: any): string[] {
   let raw =
-    order.scheduleDays ?? order.selectedDays ?? order.weekDays ??
+    order.selectedDays ?? order.scheduleDays ?? order.weekDays ??
     order.recurringDays ?? order.days ?? order.scheduleDay;
   if (raw == null || raw === "") return [];
 
@@ -1315,7 +1315,7 @@ function parseScheduleDays(order: any): string[] {
     .map((d) => DAY_ALIASES[d.trim().toLowerCase()])
     .filter(Boolean);
 
-  return WEEK_DAYS.filter((d) => days.includes(d)); // dedupe + Mon→Sun order
+  return Array.from(new Set(days)); // dedupe, keep the API's order
 }
 
 function getPackageNames(order: any): string {
