@@ -84,16 +84,17 @@ const getStatusClass = (status: string): string => {
 };
 
 const getRecurringStatusClass = (status: string): string => {
-  switch (status.toLowerCase()) {
+  switch (status.trim().toLowerCase()) {
     case "cancelled":
-      return "bg-[#FCE3E3] text-[#B91C1C]";
+    case "canceled":
+      return "bg-[#FFD6D4] text-[#9B1111]";
     case "paused":
-      return "bg-[#FEF3C7] text-[#B45309]";
+      return "bg-[#D1ECFF] text-[#002B80]";
     case "finished":
-      return "bg-[#F2F2F2] text-[#454545]";
+      return "bg-[#147D64] text-white";
     case "active":
     default:
-      return "bg-[#A6F542] text-[#275A08]";
+      return "bg-[#D7F99B] text-[#356300]";
   }
 };
 
@@ -283,10 +284,12 @@ export default function RecurringOrderDetails({
     setCancelError("");
     try {
       await cancelSubscription(token, orderId, 2000);
+      const updatedDetails = { ...details, status: "Cancelled" as const };
+      setDetails(updatedDetails);
       setCancelSaved(true);
       setShowCancelModal(false);
       setReloadKey((k) => k + 1);
-      onCancelSubscription?.(details);
+      onCancelSubscription?.(updatedDetails);
     } catch (e: any) {
       setCancelError(e.message || "Failed to cancel subscription");
     } finally {
@@ -523,6 +526,7 @@ export function normalizeRecurringStatus(value: unknown): RecurringOrderStatus {
     case "paused":
       return "Paused";
     case "cancelled":
+    case "canceled":
       return "Cancelled";
     case "active":
     default:

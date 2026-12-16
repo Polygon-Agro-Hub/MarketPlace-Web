@@ -885,6 +885,16 @@ export default function OrderHistory() {
               isFinalized: scheduledOrder.isFinalized || false,
             })
           }
+          onCancelSubscription={(updatedOrder) => {
+            setRecurringOrders((prev) =>
+              prev.map((item) =>
+                item.id === updatedOrder.id
+                  ? { ...item, status: updatedOrder.status }
+                  : item,
+              ),
+            );
+            setSelectedRecurringOrder(updatedOrder);
+          }}
           onBack={() => setSelectedRecurringOrder(null)}
         />
         {(selectedOrder || isFetchingDetails) &&
@@ -1263,13 +1273,14 @@ export default function OrderHistory() {
 function getRecurringStatusClass(status: string): string {
   switch (status.trim().toLowerCase()) {
     case "active":
-      return "bg-[#A6F542] text-[#275A08]";
+      return "bg-[#D7F99B] text-[#356300]";
     case "finished":
-      return "bg-[#0F9879] text-white";
+      return "bg-[#147D64] text-white";
     case "paused":
-      return "bg-[#CDEBFF] text-[#07549A]";
+      return "bg-[#D1ECFF] text-[#002B80]";
     case "cancelled":
-      return "bg-[#FFD3D0] text-[#BD211B]";
+    case "canceled":
+      return "bg-[#FFD6D4] text-[#9B1111]";
     default:
       return "bg-[#E5E7EB] text-[#4B5563]";
   }
