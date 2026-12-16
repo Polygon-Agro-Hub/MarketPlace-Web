@@ -48,28 +48,28 @@ export default function CancelSubscriptionModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-[520px] rounded-[28px] bg-white p-6 shadow-xl sm:p-8">
+      <div className="max-h-[90vh] w-full max-w-[400px] overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
         {/* Header */}
-        <div className="flex items-center gap-4">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDECEC]">
-            <AlertTriangle size={22} className="text-[#DC2626]" />
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FDECEC]">
+            <AlertTriangle size={18} className="text-[#DC2626]" />
           </span>
-          <h2 className="text-xl font-semibold text-[#1F2937]">
+          <h2 className="text-base font-semibold text-[#1F2937]">
             Cancel Subscription
           </h2>
         </div>
 
         {/* Question */}
-        <p className="mt-5 text-sm text-[#4B5563]">
+        <p className="mt-3 text-[13px] text-[#4B5563]">
           Are you sure you want to cancel your
           <strong className="text-[#1F2937]">{ }{" Package Subscription "}({scheduleLabel})</strong>?
         </p>
 
         {/* Warning box */}
-        <div className="mt-4 rounded-2xl bg-[#FDECEC] p-5">
-          <ul className="space-y-3 text-sm leading-relaxed text-[#7F1D1D]">
+        <div className="mt-3 rounded-xl bg-[#FDECEC] p-3">
+          <ul className="space-y-1.5 text-xs leading-relaxed text-[#7F1D1D]">
             <li className="flex gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#DC2626]" />
+              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#DC2626]" />
               <span>
                 For paused orders, the amount you've already paid will be
                 refunded to your <strong>Polygon Wallet</strong> at 7:00 AM on
@@ -77,14 +77,14 @@ export default function CancelSubscriptionModal({
               </span>
             </li>
             <li className="flex gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#DC2626]" />
+              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#DC2626]" />
               <span>
                 A <strong>Rs. 2,000.00</strong> cancellation fee will be
                 deducted from the total refund value.
               </span>
             </li>
             <li className="flex gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#DC2626]" />
+              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#DC2626]" />
               <span>
                 Active orders currently in Ordered &amp; Confirmed, Processing,
                 Out for Delivery, Collected by a Driver, Delivery on the Way, or
@@ -92,14 +92,14 @@ export default function CancelSubscriptionModal({
               </span>
             </li>
             <li className="flex gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#DC2626]" />
+              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#DC2626]" />
               <span>This action is permanent and cannot be undone.</span>
             </li>
           </ul>
         </div>
 
         {/* Confirmation input */}
-        <label className="mt-5 block text-sm font-semibold text-[#1F2937]">
+        <label className="mt-3 block text-xs font-semibold text-[#1F2937]">
           Type "CANCEL" to confirm
         </label>
         <input
@@ -108,23 +108,23 @@ export default function CancelSubscriptionModal({
           onChange={(e) => setConfirmText(e.target.value)}
           placeholder="CANCEL"
           disabled={loading || submitting}
-          className={`mt-2 h-12 w-full rounded-full border px-5 text-sm font-semibold outline-none transition-colors ${confirmText.trim() === "CANCEL"
+          className={`mt-1.5 h-9 w-full rounded-full border px-4 text-base font-semibold outline-none transition-colors sm:text-xs ${confirmText.trim() === "CANCEL"
             ? "border-[#DC2626] text-[#B91C1C]"
             : "border-[#DC2626]/70 text-[#9CA3AF] placeholder:text-[#9CA3AF]"
             } focus:border-[#DC2626]`}
         />
 
         {error && (
-          <p className="mt-3 text-sm font-medium text-[#DC2626]">{error}</p>
+          <p className="mt-2 text-xs font-medium text-[#DC2626]">{error}</p>
         )}
 
         {/* Actions */}
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="inline-flex h-12 items-center justify-center rounded-full bg-[#FF6232] px-8 text-sm font-semibold text-white transition-colors hover:bg-[#E85527] disabled:opacity-60"
+            className="inline-flex h-9 items-center justify-center rounded-full bg-[#FF6232] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#E85527] disabled:opacity-60"
           >
             Keep Subscription
           </button>
@@ -132,7 +132,7 @@ export default function CancelSubscriptionModal({
             type="button"
             onClick={handleConfirm}
             disabled={!canConfirm}
-            className={`inline-flex h-12 items-center justify-center rounded-full px-8 text-sm font-semibold transition-colors ${canConfirm
+            className={`inline-flex h-9 items-center justify-center rounded-full px-5 text-xs font-semibold transition-colors ${canConfirm
               ? "bg-[#B91C1C] text-white hover:bg-[#991B1B]"
               : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
               }`}
