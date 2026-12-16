@@ -389,7 +389,7 @@ export default function RecurringOrderDetails({
         </div>
 
         {canManageSubscription && (
-          <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-[#DCD8F5] pt-5">
+          <div className="mt-5 flex flex-col gap-3 border-t border-[#DCD8F5] pt-5 sm:flex-row sm:flex-wrap sm:justify-end">
             {(details.status === "Paused" ||
               (!pauseSaved && !hasPausedDates)) && (
                 <button
