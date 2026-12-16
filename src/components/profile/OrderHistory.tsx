@@ -259,6 +259,8 @@ export default function OrderHistory() {
 
   const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [recurringOrders, setRecurringOrders] = useState<RecurringOrderPreview[]>([]);
+  const [oneTimeCount, setOneTimeCount] = useState<number | null>(null);
+  const [recurringCount, setRecurringCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [filterLoading, setFilterLoading] = useState(false);
   const [filter, setFilter] = useState("this-week");
@@ -376,50 +378,133 @@ export default function OrderHistory() {
     };
   });
 
-  // ── Reset + initial fetch whenever filter or limit changes ──
+  const extractTotalCount = (data: any): number | null => {
+    const raw =
+      data?.pagination?.total ??
+      data?.pagination?.totalCount ??
+      data?.pagination?.totalItems ??
+      data?.pagination?.totalOrders ??
+      data?.total;
+    return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+  };
+
+  const resolveOrderCount = async (
+    firstPageData: any,
+    scheduleType: "one-time" | "recurring",
+    currentFilter: string,
+    pageLimit: number,
+  ): Promise<number> => {
+    const firstRows = Array.isArray(firstPageData?.orderHistory)
+      ? firstPageData.orderHistory
+      : [];
+    const normalize = (rows: any[]) =>
+      scheduleType === "one-time"
+        ? normalizeOrders(rows)
+        : normalizeRecurringOrders(rows);
+
+    const hasMorePages = Boolean(firstPageData?.pagination?.hasMore);
+    if (!hasMorePages) {
+      return normalize(firstRows).length;
+    }
+
+    const serverTotal = extractTotalCount(firstPageData);
+    if (serverTotal !== null) {
+      return serverTotal;
+    }
+
+    let total = normalize(firstRows).length;
+    let nextPage = 2;
+    let more: boolean = hasMorePages;
+    const maxPages = 50;
+
+    while (more && nextPage <= maxPages) {
+      const nextData = await getOrderHistory(
+        token,
+        currentFilter,
+        scheduleType,
+        nextPage,
+        pageLimit,
+      );
+      const nextRows = Array.isArray(nextData?.orderHistory)
+        ? nextData.orderHistory
+        : [];
+      total += normalize(nextRows).length;
+      more = Boolean(nextData?.pagination?.hasMore) && nextRows.length > 0;
+      nextPage += 1;
+    }
+
+    return total;
+  };
+
+  // ── Reset + initial fetch whenever filter, limit, or activeTab changes ──
   useEffect(() => {
     if (!token) {
       setLoading(false);
+      setOneTimeCount(null);
+      setRecurringCount(null);
       return;
     }
+
+    let cancelled = false;
 
     const fetchInitial = async () => {
       try {
         setLoading(true);
         setOrders([]);
         setRecurringOrders([]);
+        setOneTimeCount(null);
+        setRecurringCount(null);
         setPage(1);
         setHasMore(false);
 
-        const data = await getOrderHistory(
-          token,
-          activeTab === "recurring" ? "all" : filter,
-          activeTab === "one-time" ? "one-time" : "recurring",
-          1,
-          limit,
-        );
-        const orderHistory = data.orderHistory || [];
+        const [oneTimeData, recurringData] = await Promise.all([
+          getOrderHistory(token, filter, "one-time", 1, limit),
+          getOrderHistory(token, "all", "recurring", 1, limit),
+        ]);
 
-        if (!Array.isArray(orderHistory)) {
-          setOrders([]);
-          return;
-        }
+        if (cancelled) return;
+
+        const oneTimeHistory = Array.isArray(oneTimeData?.orderHistory)
+          ? oneTimeData.orderHistory
+          : [];
+        const recurringHistory = Array.isArray(recurringData?.orderHistory)
+          ? recurringData.orderHistory
+          : [];
 
         if (activeTab === "one-time") {
-          setOrders(normalizeOrders(orderHistory));
+          setOrders(normalizeOrders(oneTimeHistory));
+          setHasMore(oneTimeData?.pagination?.hasMore ?? false);
         } else {
-          setRecurringOrders(normalizeRecurringOrders(orderHistory));
+          setRecurringOrders(normalizeRecurringOrders(recurringHistory));
+          setHasMore(recurringData?.pagination?.hasMore ?? false);
         }
-        setHasMore(data.pagination?.hasMore ?? false);
         setPage(2);
+
+        const [resolvedOneTimeCount, resolvedRecurringCount] = await Promise.all([
+          resolveOrderCount(oneTimeData, "one-time", filter, limit),
+          resolveOrderCount(recurringData, "recurring", "all", limit),
+        ]);
+
+        if (cancelled) return;
+        setOneTimeCount(resolvedOneTimeCount);
+        setRecurringCount(resolvedRecurringCount);
       } catch {
-        setOrders([]);
+        if (!cancelled) {
+          setOrders([]);
+          setRecurringOrders([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchInitial();
+
+    return () => {
+      cancelled = true;
+    };
   }, [token, filter, limit, activeTab]);
 
   // ── Load next page ──
@@ -427,25 +512,44 @@ export default function OrderHistory() {
     if (!token || isFetchingMore || !hasMore) return;
     try {
       setIsFetchingMore(true);
+      const scheduleType = activeTab === "one-time" ? "one-time" : "recurring";
       const data = await getOrderHistory(
         token,
         activeTab === "recurring" ? "all" : filter,
-        activeTab === "one-time" ? "one-time" : "recurring",
+        scheduleType,
         page,
         limit,
       );
       const orderHistory = data.orderHistory || [];
 
       if (Array.isArray(orderHistory)) {
+        const nextHasMore = data.pagination?.hasMore ?? false;
+        const serverTotal = extractTotalCount(data);
+
         if (activeTab === "one-time") {
-          setOrders((prev) => [...prev, ...normalizeOrders(orderHistory)]);
+          const newItems = normalizeOrders(orderHistory);
+          setOrders((prev) => {
+            const updated = [...prev, ...newItems];
+            if (serverTotal !== null) {
+              setOneTimeCount(serverTotal);
+            } else if (!nextHasMore) {
+              setOneTimeCount(updated.length);
+            }
+            return updated;
+          });
         } else {
-          setRecurringOrders((prev) => [
-            ...prev,
-            ...normalizeRecurringOrders(orderHistory),
-          ]);
+          const newItems = normalizeRecurringOrders(orderHistory);
+          setRecurringOrders((prev) => {
+            const updated = [...prev, ...newItems];
+            if (serverTotal !== null) {
+              setRecurringCount(serverTotal);
+            } else if (!nextHasMore) {
+              setRecurringCount(updated.length);
+            }
+            return updated;
+          });
         }
-        setHasMore(data.pagination?.hasMore ?? false);
+        setHasMore(nextHasMore);
         setPage((p) => p + 1);
       }
     } catch {
@@ -786,7 +890,13 @@ export default function OrderHistory() {
                 : "text-[#4B5872] hover:bg-white"
             }`}
           >
-            One-Time Orders{activeTab === "one-time" ? ` (${orders.length})` : ""}
+            One-Time Orders
+            {activeTab === "one-time" &&
+            !loading &&
+            !filterLoading &&
+            oneTimeCount !== null
+              ? ` (${oneTimeCount})`
+              : ""}
           </button>
           <button
             type="button"
@@ -797,7 +907,13 @@ export default function OrderHistory() {
                 : "text-[#4B5872] hover:bg-white"
             }`}
           >
-            Recurring Orders{activeTab === "recurring" ? ` (${recurringOrders.length})` : ""}
+            Recurring Orders
+            {activeTab === "recurring" &&
+            !loading &&
+            !filterLoading &&
+            recurringCount !== null
+              ? ` (${recurringCount})`
+              : ""}
           </button>
         </div>
 
