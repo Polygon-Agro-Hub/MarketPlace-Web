@@ -76,8 +76,7 @@ export interface PendingConfirmationOrder {
   invoiceNumber: string | null;
   subscriptionOrderId?: number;
   sheduleDate?: string;
-  ordType?: string; // 'Subscription' | 'Regular'
-  orderType?: "One Time" | "Recurring" | "Subscription"; // popup label
+  ordType?: string; // 'Subscription' | 'Regular' (recurring)
   visibleSince: string;
   status: string;
   updatedAt: string;
@@ -150,6 +149,7 @@ export const getPendingConfirmationOrder = async (
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
+    timeout: 60000
   });
   return res.data.data ?? null;
 };
