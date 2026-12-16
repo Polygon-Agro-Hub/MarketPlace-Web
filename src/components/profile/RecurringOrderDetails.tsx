@@ -46,6 +46,28 @@ export interface RecurringOrderPreview {
 const outlineButtonClass =
   "inline-flex h-9 cursor-pointer items-center justify-center rounded-full border border-[#DCD8F5] bg-white px-5 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#FF6232] hover:text-[#FF6232]";
 
+const formatPlanDuration = (
+  validityPeriod: unknown,
+  isSubscription: boolean,
+): string => {
+  if (
+    validityPeriod === null ||
+    validityPeriod === undefined ||
+    validityPeriod === ""
+  ) {
+    return "Recurring";
+  }
+  const num = parseFloat(String(validityPeriod));
+  if (!Number.isFinite(num) || num <= 0) {
+    return `${validityPeriod} ${isSubscription ? "Months" : "Weeks"}`;
+  }
+  if (isSubscription) {
+    const months = Math.max(1, Math.round(num / 4));
+    return `${months} ${months === 1 ? "Month" : "Months"}`;
+  }
+  return `${num} ${num === 1 ? "Week" : "Weeks"}`;
+};
+
 const getStatusClass = (status: string): string => {
   switch (status.toLowerCase()) {
     case "processing":
@@ -157,9 +179,7 @@ export default function RecurringOrderDetails({
               : header.scheduleType || order.schedule,
           deliveryType: header.deliveryType || order.deliveryType,
           scheduleTime: header.scheduleTime || order.scheduleTime,
-          plan: header.validityPeriod
-            ? `${header.validityPeriod} ${isSubscription ? "Months" : "Weeks"}`
-            : "Recurring",
+          plan: formatPlanDuration(header.validityPeriod, isSubscription),
           ordersUntil: header.ordersUntil
             ? formatOrdinalDate(header.ordersUntil)
             : "N/A",
