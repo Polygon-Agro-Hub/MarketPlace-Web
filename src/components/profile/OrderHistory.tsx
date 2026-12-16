@@ -941,8 +941,8 @@ export default function OrderHistory() {
             type="button"
             onClick={() => setActiveTab("one-time")}
             className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-[1.15] transition-colors sm:h-9 sm:min-h-0 sm:whitespace-nowrap sm:px-5 sm:py-2 sm:text-sm sm:leading-none ${activeTab === "one-time"
-                ? "bg-[#FF6232] text-white shadow-sm"
-                : "text-[#4B5872] hover:bg-white"
+              ? "bg-[#FF6232] text-white shadow-sm"
+              : "text-[#4B5872] hover:bg-white"
               }`}
           >
             One-Time Orders
@@ -957,8 +957,8 @@ export default function OrderHistory() {
             type="button"
             onClick={() => setActiveTab("recurring")}
             className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-[1.15] transition-colors sm:h-9 sm:min-h-0 sm:whitespace-nowrap sm:px-5 sm:py-2 sm:text-sm sm:leading-none ${activeTab === "recurring"
-                ? "bg-[#FF6232] text-white shadow-sm"
-                : "text-[#4B5872] hover:bg-white"
+              ? "bg-[#FF6232] text-white shadow-sm"
+              : "text-[#4B5872] hover:bg-white"
               }`}
           >
             Recurring Orders
