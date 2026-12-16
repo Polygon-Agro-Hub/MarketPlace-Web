@@ -86,6 +86,27 @@ const PaymentMethodCard: React.FC<{
   );
 };
 
+// "July 20, 2026" -> 20<sup>th</sup> July 2026
+const ScheduledDateText: React.FC<{ label?: string | null }> = ({ label }) => {
+  const m = /^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/.exec(String(label || "").trim());
+  if (!m) return <>{label}</>;
+  const day = Number(m[2]);
+  const suffix =
+    day % 10 === 1 && day !== 11
+      ? "st"
+      : day % 10 === 2 && day !== 12
+        ? "nd"
+        : day % 10 === 3 && day !== 13
+          ? "rd"
+          : "th";
+  return (
+    <>
+      {day}
+      <sup>{suffix}</sup> {m[1]} {m[3]}
+    </>
+  );
+};
+
 const OrderConfirmationContent = () => {
   const searchParams = useSearchParams();
   const processedOrderId = searchParams.get("processedOrderId");
@@ -441,15 +462,13 @@ const OrderConfirmationContent = () => {
           <h1 className="mt-4 text-2xl font-bold text-gray-900 md:text-3xl">
             Order Confirmation
           </h1>
-          <p className="mt-1 text-sm text-gray-600 md:text-base">
-            Here is the updated total for your order{" "}
-            {order.invoiceNumber && (
-              <span className="text-gray-900">
-                Invoice Number {order.invoiceNumber}
-              </span>
-            )}{" "}
-            placed at {order.placedAt}.
-          </p>
+          {/* Subscription: no subtitle. Others: scheduled date (no invoice number) */}
+          {!isPrepaid && (
+            <p className="mt-1 text-sm text-gray-600 md:text-base">
+              Here is the updated total for your order scheduled to{" "}
+              <ScheduledDateText label={order.schedule.date} />.
+            </p>
+          )}
 
           {/* Action required */}
           <div className="mt-5 flex items-center gap-3 rounded-3xl bg-gray-100 px-5 py-4">

@@ -247,7 +247,7 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
         {!showCardChoice && (
           <div className="mt-4 rounded-xl bg-[#FBFDE8] px-4 py-3 text-[13px] leading-relaxed text-[#1B1D21]">
             <span className="font-semibold">Note :</span> Order confirmation notifications will be sent to the
-            Polygon mobile app 2 days before the scheduled order date. You can also view the notification on the web
+            Polygon mobile app 3 days before the scheduled order date. You can also view the notification on the web
             home page.
             <br />
             Please confirm your order by 6:00 PM on the day you receive the notification.
