@@ -44,7 +44,7 @@ export interface RecurringOrderPreview {
 }
 
 const outlineButtonClass =
-  "inline-flex h-9 items-center justify-center rounded-full border border-[#DCD8F5] bg-white px-5 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#FF6232] hover:text-[#FF6232]";
+  "inline-flex h-9 cursor-pointer items-center justify-center rounded-full border border-[#DCD8F5] bg-white px-5 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#FF6232] hover:text-[#FF6232]";
 
 const getStatusClass = (status: string): string => {
   switch (status.toLowerCase()) {
