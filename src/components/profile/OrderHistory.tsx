@@ -896,11 +896,11 @@ export default function OrderHistory() {
         </div>
 
         {/* Order type tabs */}
-        <div className="mt-7 inline-flex h-11 items-center rounded-full bg-[#F8F7FF] p-1">
+        <div className="mt-7 inline-flex h-10 max-w-full items-center rounded-full bg-[#F8F7FF] p-1 sm:h-11">
           <button
             type="button"
             onClick={() => setActiveTab("one-time")}
-            className={`h-9 cursor-pointer rounded-full px-5 text-sm font-semibold transition-colors ${
+            className={`inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors sm:h-9 sm:px-5 sm:text-sm ${
               activeTab === "one-time"
                 ? "bg-[#FF6232] text-white shadow-sm"
                 : "text-[#4B5872] hover:bg-white"
@@ -917,7 +917,7 @@ export default function OrderHistory() {
           <button
             type="button"
             onClick={() => setActiveTab("recurring")}
-            className={`h-9 cursor-pointer rounded-full px-5 text-sm font-semibold transition-colors ${
+            className={`inline-flex h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors sm:h-9 sm:px-5 sm:text-sm ${
               activeTab === "recurring"
                 ? "bg-[#FF6232] text-white shadow-sm"
                 : "text-[#4B5872] hover:bg-white"
