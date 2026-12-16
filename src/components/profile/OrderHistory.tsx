@@ -384,29 +384,29 @@ export default function OrderHistory() {
 
 
   const normalizeRecurringOrders = (orderHistory: any[]): RecurringOrderPreview[] =>
-  orderHistory.map((order: any) => {
-    return {
-      id: String(order.orderId || order.invoiceNo || order.createdAt || "recurring-order"),
-      title: getRecurringTitle(order),
-      status: normalizeRecurringStatus(order.recurringStatus),
-      schedule: getRecurringScheduleLabel(order),
-      deliveryType: order.delivaryMethod || "Delivery",
-      recentOrderId: String(order.invoiceNo || order.orderId || "N/A"),
-      recentOrderStatus: order.processStatus || "Pending",
-      scheduleDate: order.scheduleDate
-        ? formatDateTime(order.scheduleDate, "date")
-        : "N/A",
-      total: formatCurrency(order.fullTotal || "0"),
-      orderPlaced: order.createdAt
-        ? formatDateTime(order.createdAt, "date")
-        : "N/A",
-      scheduleTime: order.scheduleTime || "N/A",
-      orderId: order.orderId ? String(order.orderId) : undefined,
-      invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
-      processStatus: order.processStatus || "Pending",
-      isFinalized: order.isFinalized === true || order.isFinalized === 1,
-    };
-  });
+    orderHistory.map((order: any) => {
+      return {
+        id: String(order.orderId || order.invoiceNo || order.createdAt || "recurring-order"),
+        title: getRecurringTitle(order),
+        status: normalizeRecurringStatus(order.recurringStatus),
+        schedule: getRecurringScheduleLabel(order),
+        deliveryType: order.delivaryMethod || "Delivery",
+        recentOrderId: String(order.invoiceNo || order.orderId || "N/A"),
+        recentOrderStatus: order.processStatus || "Pending",
+        scheduleDate: order.scheduleDate
+          ? formatDateTime(order.scheduleDate, "date")
+          : "N/A",
+        total: formatCurrency(order.fullTotal || "0"),
+        orderPlaced: order.createdAt
+          ? formatDateTime(order.createdAt, "date")
+          : "N/A",
+        scheduleTime: order.scheduleTime || "N/A",
+        orderId: order.orderId ? String(order.orderId) : undefined,
+        invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
+        processStatus: order.processStatus || "Pending",
+        isFinalized: order.isFinalized === true || order.isFinalized === 1,
+      };
+    });
 
   const extractTotalCount = (data: any): number | null => {
     const raw =
@@ -415,15 +415,21 @@ export default function OrderHistory() {
       data?.pagination?.totalItems ??
       data?.pagination?.totalOrders ??
       data?.total;
-    return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+    if (raw === null || raw === undefined || raw === "") return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : null;
   };
 
   const resolveOrderCount = async (
     firstPageData: any,
     scheduleType: "one-time" | "recurring",
     currentFilter: string,
-    pageLimit: number,
   ): Promise<number> => {
+    const serverTotal = extractTotalCount(firstPageData);
+    if (serverTotal !== null) {
+      return serverTotal;
+    }
+
     const firstRows = Array.isArray(firstPageData?.orderHistory)
       ? firstPageData.orderHistory
       : [];
@@ -437,29 +443,38 @@ export default function OrderHistory() {
       return normalize(firstRows).length;
     }
 
-    const serverTotal = extractTotalCount(firstPageData);
-    if (serverTotal !== null) {
-      return serverTotal;
-    }
-
-    let total = normalize(firstRows).length;
-    let nextPage = 2;
-    let more: boolean = hasMorePages;
+    // Use a fixed page size independent of viewport (mobile 5 vs desktop 10)
+    // so both views always compute the exact same count.
+    const countLimit = 10;
+    const seenIds = new Set<string>();
+    let total = 0;
+    let nextPage = 1;
+    let more = true;
     const maxPages = 50;
 
     while (more && nextPage <= maxPages) {
-      const nextData = await getOrderHistory(
+      const pageData = await getOrderHistory(
         token,
         currentFilter,
         scheduleType,
         nextPage,
-        pageLimit,
+        countLimit,
       );
-      const nextRows = Array.isArray(nextData?.orderHistory)
-        ? nextData.orderHistory
+      const rows = Array.isArray(pageData?.orderHistory)
+        ? pageData.orderHistory
         : [];
-      total += normalize(nextRows).length;
-      more = Boolean(nextData?.pagination?.hasMore) && nextRows.length > 0;
+      const normalized = normalize(rows);
+      for (const item of normalized) {
+        const key =
+          scheduleType === "one-time"
+            ? (item as OrderSummary).orderId
+            : (item as RecurringOrderPreview).id;
+        if (!seenIds.has(key)) {
+          seenIds.add(key);
+          total += 1;
+        }
+      }
+      more = Boolean(pageData?.pagination?.hasMore) && rows.length > 0;
       nextPage += 1;
     }
 
@@ -511,8 +526,8 @@ export default function OrderHistory() {
         setPage(2);
 
         const [resolvedOneTimeCount, resolvedRecurringCount] = await Promise.all([
-          resolveOrderCount(oneTimeData, "one-time", filter, limit),
-          resolveOrderCount(recurringData, "recurring", "all", limit),
+          resolveOrderCount(oneTimeData, "one-time", filter),
+          resolveOrderCount(recurringData, "recurring", "all"),
         ]);
 
         if (cancelled) return;
@@ -605,7 +620,7 @@ export default function OrderHistory() {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasMore, isFetchingMore, page, activeTab]);
+  }, [hasMore, isFetchingMore, page, activeTab, loading, filterLoading]);
 
   // ── Lock page scroll while the order drawer is open ──
   useEffect(() => {
@@ -925,34 +940,32 @@ export default function OrderHistory() {
           <button
             type="button"
             onClick={() => setActiveTab("one-time")}
-            className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-[1.15] transition-colors sm:h-9 sm:min-h-0 sm:whitespace-nowrap sm:px-5 sm:py-2 sm:text-sm sm:leading-none ${
-              activeTab === "one-time"
+            className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-[1.15] transition-colors sm:h-9 sm:min-h-0 sm:whitespace-nowrap sm:px-5 sm:py-2 sm:text-sm sm:leading-none ${activeTab === "one-time"
                 ? "bg-[#FF6232] text-white shadow-sm"
                 : "text-[#4B5872] hover:bg-white"
-            }`}
+              }`}
           >
             One-Time Orders
             {activeTab === "one-time" &&
-            !loading &&
-            !filterLoading &&
-            oneTimeCount !== null
+              !loading &&
+              !filterLoading &&
+              oneTimeCount !== null
               ? ` (${oneTimeCount})`
               : ""}
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("recurring")}
-            className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-[1.15] transition-colors sm:h-9 sm:min-h-0 sm:whitespace-nowrap sm:px-5 sm:py-2 sm:text-sm sm:leading-none ${
-              activeTab === "recurring"
+            className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-[1.15] transition-colors sm:h-9 sm:min-h-0 sm:whitespace-nowrap sm:px-5 sm:py-2 sm:text-sm sm:leading-none ${activeTab === "recurring"
                 ? "bg-[#FF6232] text-white shadow-sm"
                 : "text-[#4B5872] hover:bg-white"
-            }`}
+              }`}
           >
             Recurring Orders
             {activeTab === "recurring" &&
-            !loading &&
-            !filterLoading &&
-            recurringCount !== null
+              !loading &&
+              !filterLoading &&
+              recurringCount !== null
               ? ` (${recurringCount})`
               : ""}
           </button>
@@ -1026,10 +1039,23 @@ export default function OrderHistory() {
           <Loader isVisible={true} />
         </div>
       ) : recurringOrders.length > 0 ? (
-        <RecurringOrdersList
-          orders={recurringOrders}
-          onViewAll={setSelectedRecurringOrder}
-        />
+        <>
+          <RecurringOrdersList
+            orders={recurringOrders}
+            onViewAll={setSelectedRecurringOrder}
+          />
+          <div ref={sentinelRef} className="h-4" />
+          {isFetchingMore && (
+            <div className="flex justify-center py-4">
+              <Loader isVisible={true} />
+            </div>
+          )}
+          {!hasMore && recurringOrders.length > 0 && !loading && (
+            <p className="py-4 text-center text-sm italic text-[#9CA3AF]">
+              — You&apos;ve reached the end —
+            </p>
+          )}
+        </>
       ) : (
         <div className="flex flex-col items-center justify-center py-10 text-center">
           <div className="relative">
@@ -1380,9 +1406,6 @@ function RecurringOrdersList({
           </div>
         </article>
       ))}
-      <p className="py-4 text-center text-sm italic text-[#9CA3AF]">
-        — You&apos;ve reached the end —
-      </p>
     </div>
   );
 }
@@ -1429,10 +1452,10 @@ function OrderDetailView({
   const serviceFeeNum = order.serviceFee || 0;
   const grandTotal = formatAmount(
     familyPackTotalNum +
-      additionalItemsTotalNum +
-      deliveryFeeNum +
-      serviceFeeNum -
-      couponDiscountNum,
+    additionalItemsTotalNum +
+    deliveryFeeNum +
+    serviceFeeNum -
+    couponDiscountNum,
     2,
   );
 
