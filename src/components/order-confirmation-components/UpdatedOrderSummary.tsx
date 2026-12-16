@@ -164,11 +164,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
         {showDeliveryFee && (
           <Row
             label="Delivery Fee"
-            value={
-              deliveryFee! > 0
-                ? `+ ${formatMoney(deliveryFee!)}`
-                : formatMoney(0)
-            }
+            value={`+ ${formatMoney(deliveryFee! > 0 ? deliveryFee! : 0)}`}
           />
         )}
 

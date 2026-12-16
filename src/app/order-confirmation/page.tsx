@@ -86,6 +86,26 @@ const PaymentMethodCard: React.FC<{
   );
 };
 
+const ScheduledDateText: React.FC<{ label?: string | null }> = ({ label }) => {
+  const m = /^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/.exec(String(label || "").trim());
+  if (!m) return <>{label}</>;
+  const day = Number(m[2]);
+  const suffix =
+    day % 10 === 1 && day !== 11
+      ? "st"
+      : day % 10 === 2 && day !== 12
+        ? "nd"
+        : day % 10 === 3 && day !== 13
+          ? "rd"
+          : "th";
+  return (
+    <>
+      {day}
+      <sup>{suffix}</sup> {m[1]} {m[3]}
+    </>
+  );
+};
+
 const OrderConfirmationContent = () => {
   const searchParams = useSearchParams();
   const processedOrderId = searchParams.get("processedOrderId");
@@ -402,7 +422,7 @@ const OrderConfirmationContent = () => {
   return (
     <main
       aria-busy={submitting}
-      className={`mx-auto w-full max-w-[1200px] px-4 pb-8 sm:px-6 lg:px-8 ${showCardSelection ? "pt-4 md:pt-3 md:-mt-6" : "-mt-6 pt-3"
+      className={`mx-auto w-full max-w-[1200px] px-4 pb-8 sm:px-6 lg:px-8 ${showCardSelection ? "pt-4 md:pt-3 md:-mt-6" : "pt-4 md:-mt-6 md:pt-3"
         }`}
     >
       <Loader
@@ -431,7 +451,7 @@ const OrderConfirmationContent = () => {
       ) : (
         <>
           {/* Status pill */}
-          <span className="hidden items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2 md:inline-flex">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2">
             <span className="h-2 w-2 rounded-full bg-[#FF6338]" />
             {/* Order Status: {order.statusLabel} */}
             <p className="text-[#475469] font-[600] text-xs md:text-sm">Order Status: Pending Review</p>
@@ -441,15 +461,13 @@ const OrderConfirmationContent = () => {
           <h1 className="mt-4 text-2xl font-bold text-gray-900 md:text-3xl">
             Order Confirmation
           </h1>
-          <p className="mt-1 text-sm text-gray-600 md:text-base">
-            Here is the updated total for your order{" "}
-            {order.invoiceNumber && (
-              <span className="text-gray-900">
-                Invoice Number {order.invoiceNumber}
-              </span>
-            )}{" "}
-            placed at {order.placedAt}.
-          </p>
+          {/* Subscription: no subtitle. Others: scheduled date (no invoice number) */}
+          {!isPrepaid && (
+            <p className="mt-1 text-sm text-gray-600 md:text-base">
+              Here is the updated total for your order scheduled to{" "}
+              <ScheduledDateText label={order.schedule.date} />.
+            </p>
+          )}
 
           {/* Action required */}
           <div className="mt-5 flex items-center gap-3 rounded-3xl bg-gray-100 px-5 py-4">

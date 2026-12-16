@@ -1048,8 +1048,8 @@ useEffect(() => {
 
       {/* Home-page section links (Fresh produce / How it works / ...) — home pages only */}
       {isHomePage && (
-      <nav className="bg-white px-2 md:px-6">
-        <div className="mx-auto flex min-h-10 max-w-[1600px] items-center gap-2 overflow-x-auto px-2 text-[11px] font-semibold md:gap-6 md:text-sm">
+      <nav className="border-t border-[#EEEEEE] bg-white px-2 md:px-6">
+        <div className="mx-auto flex min-h-10 max-w-[1600px] items-center gap-2 overflow-x-auto no-scrollbar px-2 text-[11px] font-semibold md:gap-6 md:text-sm">
           <a
             href={`${homeUrl}#shop-by-category`}
             onClick={(event) =>

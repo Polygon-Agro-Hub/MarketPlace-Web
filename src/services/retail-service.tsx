@@ -76,7 +76,8 @@ export interface PendingConfirmationOrder {
   invoiceNumber: string | null;
   subscriptionOrderId?: number;
   sheduleDate?: string;
-  ordType?: string; // 'Subscription' | 'Regular' (recurring)
+  ordType?: string; // 'Subscription' | 'Regular'
+  orderType?: "One Time" | "Recurring" | "Subscription"; // popup label
   visibleSince: string;
   status: string;
   updatedAt: string;

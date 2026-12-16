@@ -209,24 +209,20 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
           }`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 px-4 py-4 sm:gap-3 sm:px-6 sm:py-5">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={onClose}
-              aria-label="Close order details"
-              className="rounded-full p-1 text-gray-800 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D]"
-            >
-              <ArrowRight className="h-6 w-6 cursor-pointer" />
-            </button>
-            <h2
-              id="view-order-title"
-              className="min-w-0 break-all text-sm font-bold leading-tight text-gray-900 sm:text-lg"
-            >
-              Order ID : #{details.invoiceNumber}
-            </h2>
-          </div>
+        {/* Close arrow on the left, order status centered (no invoice number) */}
+        <div className="relative flex items-center justify-center px-4 py-4 sm:px-6 sm:py-5">
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close order details"
+            className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-800 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D] sm:left-6"
+          >
+            <ArrowRight className="h-6 w-6 cursor-pointer" />
+          </button>
+          <h2 id="view-order-title" className="sr-only">
+            Order Details
+          </h2>
           <span
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium sm:px-6 sm:py-2 sm:text-sm ${getStatusClass(
               details.statusLabel,
