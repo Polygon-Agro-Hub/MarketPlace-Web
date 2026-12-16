@@ -1117,7 +1117,7 @@ export default function OrderHistory() {
                   {renderDeliveryType(order.deliveryType)}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start lg:justify-end">
                   {renderComplaintButton(order)}
                   <button
                     onClick={() => fetchDetailedOrder(order.orderId)}
@@ -1362,7 +1362,7 @@ function RecurringOrdersList({
             </span>
           </div>
 
-          <div className="mt-4 flex flex-col gap-3 rounded-full bg-[#F9F9FE] px-4 py-2.5 text-[11px] text-[#5D6678] sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-[#F9F9FE] px-4 py-3 text-[11px] text-[#5D6678] sm:flex-row sm:items-center sm:justify-between sm:rounded-full sm:px-4 sm:py-2.5">
             <div className="flex items-center gap-2">
               <CheckCircle2 size={15} className="shrink-0 text-[#009B83]" />
               <span>
@@ -1373,7 +1373,7 @@ function RecurringOrdersList({
             <button
               type="button"
               onClick={() => onViewAll(order)}
-              className="inline-flex h-8 items-center justify-center gap-2 self-start rounded-full bg-[#FF6232] px-4 text-xs font-medium text-white transition-colors hover:bg-[#F0521F] sm:self-auto"
+              className="inline-flex h-8 cursor-pointer items-center justify-center gap-2 self-center rounded-full bg-[#FF6232] px-4 text-xs font-medium text-white transition-colors hover:bg-[#F0521F] sm:self-auto"
             >
               View Orders <ArrowRight size={14} />
             </button>
