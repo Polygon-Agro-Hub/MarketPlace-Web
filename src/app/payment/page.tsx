@@ -422,7 +422,7 @@ const Page: React.FC = () => {
   const isImmediate = isFinalizeImdt === true || String(isFinalizeImdt) === 'true';
 
   const cashUnavailableMessage = isImmediate
-    ? 'Pay by cash is not available for immediate package finalization.'
+    ? "Immediate finalization requires payment by card or through your Polygon Wallet."
     : `Pay By Cash is available only for orders equal to or less than Rs. ${formatPrice(cashPaymentLimit)}`;
 
   const handleApplyCoupon = async (codeOverride?: string) => {
@@ -882,6 +882,11 @@ const Page: React.FC = () => {
       ? `${couponPercentage}% OFF (- Rs. ${formatPrice(displayValues.couponDiscount)})`
       : `Rs. ${formatPrice(displayValues.couponDiscount)} OFF`;
 
+  const hasActivePackages = (cartItems.packages || []).some(
+    (p: any) => p.status !== "Disabled",
+  );
+  const confirmationLeadDays = hasActivePackages ? 3 : 2;
+
   const noteContent: React.ReactNode = isFullyCoveredByCredit ? null : paymentMethod === "cash" && showCashOption ? (
     <>Please complete your payment, once you have received your order.</>
   ) : shouldUseGateway ? (
@@ -890,7 +895,10 @@ const Page: React.FC = () => {
       <strong>{formatLongDate(scheduleDateStr)}</strong>.
     </>
   ) : (
-    <>Order confirmation will be sent 2 days before the order scheduled date. Please pay upon receiving confirmation.</>
+    <>
+      Order confirmation will be sent {confirmationLeadDays} days before the order
+      scheduled date. Please pay upon receiving confirmation.
+    </>
   );
 
   const optionCls = (selected: boolean) =>
@@ -1135,7 +1143,7 @@ const Page: React.FC = () => {
 
                       {/* Cash */}
                       <div className="mt-4">
-                        {isCashDisabled ? (
+                       {isCashDisabled && !isImmediate ? (
                           <div className="flex items-center gap-3 rounded-xl bg-[#F7F6FD] px-4 py-3 text-[12.5px] text-[#4B5160]">
                             <Info size={15} className="shrink-0 text-[#3B6FE0]" />
                             <span>Cash on delivery payment is not available right now. Please use Online Payment.</span>
