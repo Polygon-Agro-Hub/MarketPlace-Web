@@ -69,14 +69,30 @@ const formatPlanDuration = (
 };
 
 const getStatusClass = (status: string): string => {
-  switch (status.toLowerCase()) {
+  switch (status.trim().toLowerCase()) {
+    case "ordered":
+      return "bg-[#E9F9C9] text-[#4D7C0F]";
     case "processing":
       return "bg-[#DBE8FF] text-[#2563EB]";
     case "out for delivery":
       return "bg-[#F3E3FF] text-[#8B2FC9]";
+    case "collected":
+      return "bg-[#FDF6B2] text-[#8A6D00]";
+    case "ready to pickup":
+      return "bg-[#CFF8FB] text-[#00818A]";
+    case "picked up":
+      return "bg-[#D8F8DF] text-[#15803D]";
+    case "on the way":
+      return "bg-[#FFEDD5] text-[#C2410C]";
     case "delivered":
       return "bg-[#D8F8DF] text-[#15803D]";
+    case "hold":
+      return "bg-[#FFEDD5] text-[#C2410C]";
+    case "return":
+    case "return received":
+      return "bg-[#FFDCDA] text-[#DC2626]";
     case "cancelled":
+    case "canceled":
       return "bg-[#F2F2F2] text-[#454545]";
     default:
       return "bg-[#F3F4F6] text-[#4B5563]";
