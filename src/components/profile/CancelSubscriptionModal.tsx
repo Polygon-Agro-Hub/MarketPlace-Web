@@ -48,26 +48,26 @@ export default function CancelSubscriptionModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6 sm:p-4">
-      <div className="max-h-[85dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl sm:max-w-[400px] sm:p-5">
+      <div className="max-h-[85dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl [scrollbar-color:auto] [scrollbar-width:auto] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#FF6232] [&::-webkit-scrollbar-track]:my-3 [&::-webkit-scrollbar-track]:bg-transparent sm:max-w-[400px] sm:p-5">
         {/* Header */}
         <div className="flex items-center gap-2.5 sm:gap-3">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FDECEC] sm:h-9 sm:w-9">
             <AlertTriangle className="h-4 w-4 text-[#DC2626] sm:h-[18px] sm:w-[18px]" />
           </span>
-          <h2 className="text-sm font-semibold text-[#1F2937] sm:text-base">
+          <h2 className="text-base font-semibold text-[#1F2937]">
             Cancel Subscription
           </h2>
         </div>
 
         {/* Question */}
-        <p className="mt-2.5 text-xs text-[#4B5563] sm:mt-3 sm:text-[13px]">
+        <p className="mt-2.5 text-sm text-[#4B5563] sm:mt-3 sm:text-[13px]">
           Are you sure you want to cancel your
           <strong className="text-[#1F2937]">{ }{" Package Subscription "}({scheduleLabel})</strong>?
         </p>
 
         {/* Warning box */}
         <div className="mt-2.5 rounded-xl bg-[#FDECEC] p-2.5 sm:mt-3 sm:p-3">
-          <ul className="space-y-1 text-[11px] leading-normal text-[#7F1D1D] sm:space-y-1.5 sm:text-xs sm:leading-relaxed">
+          <ul className="space-y-1 text-[13px] leading-normal text-[#7F1D1D] sm:space-y-1.5 sm:text-xs sm:leading-relaxed">
             <li className="flex gap-2">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#DC2626] sm:mt-2" />
               <span>
@@ -97,7 +97,7 @@ export default function CancelSubscriptionModal({
         </div>
 
         {/* Confirmation input */}
-        <label className="mt-2.5 block text-[11px] font-semibold text-[#1F2937] sm:mt-3 sm:text-xs">
+        <label className="mt-2.5 block text-[13px] font-semibold text-[#1F2937] sm:mt-3 sm:text-xs">
           Type "CANCEL" to confirm
         </label>
         <input
@@ -113,7 +113,7 @@ export default function CancelSubscriptionModal({
         />
 
         {error && (
-          <p className="mt-2 text-[11px] font-medium text-[#DC2626] sm:text-xs">{error}</p>
+          <p className="mt-2 text-[13px] font-medium text-[#DC2626] sm:text-xs">{error}</p>
         )}
 
         {/* Actions */}
@@ -122,7 +122,7 @@ export default function CancelSubscriptionModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="inline-flex h-8 cursor-pointer items-center justify-center rounded-full bg-[#FF6232] px-5 text-[11px] font-semibold text-white transition-colors hover:bg-[#E85527] disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:text-xs"
+            className="inline-flex h-8 cursor-pointer items-center justify-center rounded-full bg-[#FF6232] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#E85527] disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:text-xs"
           >
             Keep Subscription
           </button>
@@ -130,7 +130,7 @@ export default function CancelSubscriptionModal({
             type="button"
             onClick={handleConfirm}
             disabled={!canConfirm}
-            className={`inline-flex h-8 items-center justify-center rounded-full px-5 text-[11px] font-semibold transition-colors sm:h-9 sm:text-xs ${canConfirm
+            className={`inline-flex h-8 items-center justify-center rounded-full px-5 text-[13px] font-semibold transition-colors sm:h-9 sm:text-xs ${canConfirm
               ? "cursor-pointer bg-[#B91C1C] text-white hover:bg-[#991B1B]"
               : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
               }`}
