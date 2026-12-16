@@ -919,7 +919,7 @@ export default function OrderHistory() {
 
         {/* Date filters apply only to one-time orders. Recurring orders show the full schedule. */}
         {activeTab === "one-time" && (
-          <div className="relative mt-5 w-[148px] sm:w-[170px]">
+          <div className="relative mt-4 w-[136px] sm:w-[156px]">
             <Select
               instanceId="order-history-filter"
               options={filterOptions}
@@ -932,14 +932,23 @@ export default function OrderHistory() {
                   ...base,
                   border: `1px solid ${isFocused ? "#FF6232" : "#DCD8F5"}`,
                   borderRadius: "9999px",
-                  minHeight: "52px",
-                  height: "52px",
+                  minHeight: "36px",
+                  height: "36px",
                   backgroundColor: "white",
                   cursor: "pointer",
                   paddingLeft: "8px",
                   paddingRight: "12px",
                   boxShadow: "none",
+                  alignItems: "center",
                   ":hover": { borderColor: "#FF6232" },
+                }),
+                valueContainer: (base) => ({
+                  ...base,
+                  padding: "0 4px",
+                }),
+                dropdownIndicator: (base) => ({
+                  ...base,
+                  padding: "0 2px",
                 }),
                 option: (base, { isFocused, isSelected }) => ({
                   ...base,
