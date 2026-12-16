@@ -124,7 +124,7 @@ export default function CancelSubscriptionModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="inline-flex h-9 items-center justify-center rounded-full bg-[#FF6232] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#E85527] disabled:opacity-60"
+            className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-[#FF6232] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#E85527] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Keep Subscription
           </button>
@@ -133,7 +133,7 @@ export default function CancelSubscriptionModal({
             onClick={handleConfirm}
             disabled={!canConfirm}
             className={`inline-flex h-9 items-center justify-center rounded-full px-5 text-xs font-semibold transition-colors ${canConfirm
-              ? "bg-[#B91C1C] text-white hover:bg-[#991B1B]"
+              ? "cursor-pointer bg-[#B91C1C] text-white hover:bg-[#991B1B]"
               : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
               }`}
           >
