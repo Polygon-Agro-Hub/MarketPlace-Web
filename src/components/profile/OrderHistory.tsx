@@ -1393,7 +1393,10 @@ function RecurringOrdersList({
               <CheckCircle2 size={15} className="shrink-0 text-[#009B83]" />
               <span>
                 <strong className="font-semibold text-[#1F2937]">Recent Order:</strong>{" "}
-                Last Order: #{order.recentOrderId} • {order.recentOrderStatus}
+                Last Order: #{order.recentOrderId} •{" "}
+                <span className="font-semibold text-[#585F6B]">
+                  {order.recentOrderStatus}
+                </span>
               </span>
             </div>
             <button
