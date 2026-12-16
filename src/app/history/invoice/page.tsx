@@ -1816,7 +1816,13 @@ function InvoicePageContent() {
         ) : (
           <InvoiceView
             invoice={selectedInvoice}
-            onClose={() => router.push("/history/order")}
+            onClose={() => {
+              if (typeof window !== "undefined" && window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/history/order");
+              }
+            }}
             invoiceRef={invoiceRef as any}
           />
         )}
