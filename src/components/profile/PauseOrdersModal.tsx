@@ -93,14 +93,14 @@ export default function PauseOrdersModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 sm:p-4"
       onClick={() => !submitting && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="pause-orders-title"
-        className="flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:max-h-[85dvh] sm:max-w-[400px] sm:rounded-2xl"
+        className="flex max-h-[85dvh] w-full max-w-[320px] flex-col rounded-2xl bg-white shadow-xl sm:max-w-[400px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -112,21 +112,21 @@ export default function PauseOrdersModal({
         </h2>
 
         {/* Scrollable body */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 [scrollbar-color:#C9C4F0_transparent] [scrollbar-width:thin]">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 [scrollbar-color:auto] [scrollbar-width:auto] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#FF6232] [&::-webkit-scrollbar-track]:bg-transparent">
           {loading && (
-            <p className="py-6 text-center text-xs text-[#536078]">
+            <p className="py-6 text-center text-[13px] text-[#536078] sm:text-xs">
               Loading dates...
             </p>
           )}
 
           {!loading && error && (
-            <div className="rounded-xl bg-[#FEF2F2] p-3 text-xs text-[#B91C1C]">
+            <div className="rounded-xl bg-[#FEF2F2] p-3 text-[13px] text-[#B91C1C] sm:text-xs">
               {error}
             </div>
           )}
 
           {showInfo && (
-            <div className="flex gap-2 rounded-xl bg-[#F8F7FF] p-3 text-xs leading-[18px] text-[#536078] sm:text-[11px] sm:leading-4">
+            <div className="flex gap-2 rounded-xl bg-[#F8F7FF] p-3 text-[13px] leading-[19px] text-[#536078] sm:text-[11px] sm:leading-4">
               <Info size={14} className="mt-0.5 shrink-0 text-[#B91C1C]" />
               <div className="min-w-0">
                 <p className="font-semibold text-[#111827]">
@@ -159,7 +159,7 @@ export default function PauseOrdersModal({
               <p className="text-sm font-semibold text-[#111827]">
                 No Upcoming Orders Available to Pause
               </p>
-              <p className="mt-1 text-xs text-[#374151]">
+              <p className="mt-1 text-[13px] text-[#374151] sm:text-xs">
                 You are near the end of your subscription period, and any
                 remaining orders are already processing or confirmed for
                 delivery.
@@ -169,7 +169,7 @@ export default function PauseOrdersModal({
 
           {showInfo && dates.length > 0 && (
             <>
-              <p className="mb-2 mt-3 text-xs font-semibold text-[#111827]">
+              <p className="mb-2 mt-3 text-[13px] font-semibold text-[#111827] sm:text-xs">
                 Until which delivery date would you like to pause your orders?
               </p>
 
@@ -203,7 +203,7 @@ export default function PauseOrdersModal({
               </ul>
 
               {selectedCount > 0 && (
-                <div className="mt-3 flex items-center gap-2 rounded-lg bg-[#FFECE7] px-3 py-2 text-xs leading-[18px] text-[#374151] sm:text-[11px] sm:leading-4">
+                <div className="mt-3 flex items-center gap-2 rounded-lg bg-[#FFECE7] px-3 py-2 text-[13px] leading-[19px] text-[#374151] sm:text-[11px] sm:leading-4">
                   <CalendarCheck size={16} className="shrink-0 text-[#B91C1C]" />
                   {nextDate ? (
                     <p>
@@ -224,7 +224,7 @@ export default function PauseOrdersModal({
               )}
 
               {/* 16px on mobile stops iOS zooming in on focus */}
-              <label className="mt-3 block text-xs font-semibold text-[#111827]">
+              <label className="mt-3 block text-[13px] font-semibold text-[#111827] sm:text-xs">
                 Type &quot;PAUSE&quot; to confirm
                 <input
                   type="text"
@@ -240,14 +240,14 @@ export default function PauseOrdersModal({
               </label>
 
               {submitError && (
-                <p className="mt-2 text-xs text-[#B91C1C]">{submitError}</p>
+                <p className="mt-2 text-[13px] text-[#B91C1C] sm:text-xs">{submitError}</p>
               )}
             </>
           )}
         </div>
 
-        {/* Footer: full-width buttons on mobile */}
-        <div className="grid shrink-0 grid-cols-2 gap-2 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:pb-4">
+        {/* Footer */}
+        <div className="grid shrink-0 grid-cols-2 gap-2 px-4 pb-4 pt-3 sm:flex sm:justify-end">
           <button
             type="button"
             onClick={onClose}
@@ -260,7 +260,7 @@ export default function PauseOrdersModal({
             type="button"
             onClick={handleSubmit}
             disabled={!canSubmit}
-            className={`inline-flex h-11 ursor-pointer items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-colors sm:h-8 sm:text-xs ${canSubmit
+            className={`inline-flex h-11 items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-colors sm:h-8 sm:text-xs ${canSubmit
               ? "cursor-pointer bg-[#B91C1C] text-white hover:bg-[#991B1B]"
               : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
               }`}
