@@ -103,6 +103,7 @@ interface DetailedOrder {
   additionalItems?: DetailedItem[];
   discount?: string;
   deliveryFee?: number;
+  displayDeliveryFee?: number;
   couponDiscount?: number;
   isFreeDeliveryCoupon?: boolean;
   serviceFee?: number;
@@ -734,6 +735,13 @@ export default function OrderHistory() {
             totalDiscount > 0 ? ` ${totalDiscount.toFixed(2)}` : " 0.00",
           ),
           deliveryFee: parseFloat(apiOrder.deliveryCharge || "0") || 0,
+          displayDeliveryFee:
+            parseFloat(
+              String(apiOrder.processStatus || "").trim().toLowerCase() === "delivered" &&
+                apiOrder.curDlvrCharge != null
+                ? apiOrder.curDlvrCharge
+                : apiOrder.deliveryCharge || "0",
+            ) || 0,
           couponDiscount: parseFloat(apiOrder.couponDiscount || "0") || 0,
           isFreeDeliveryCoupon:
             !!(apiOrder.isFreeDeliveryCoupon ?? apiOrder.hasFreeDeliveryCoupon) ||
@@ -1613,7 +1621,7 @@ function OrderDetailView({
                     )}
                   </div>
                   <span className="text-[14px] font-bold text-[#161C26]">
-                    Rs. {formatAmount(order.isFreeDeliveryCoupon ? 0 : deliveryFeeNum, 2)}
+                    Rs. {formatAmount(order.isFreeDeliveryCoupon ? 0 : order.displayDeliveryFee || 0, 2)}
                   </span>
                 </div>
               )}
