@@ -25,6 +25,7 @@ export interface RecurringOrderPreview {
   title: string;
   status: RecurringOrderStatus;
   schedule: string;
+  scheduleType?: string;
   deliveryType: string;
   recentOrderId: string;
   recentOrderStatus: string;
@@ -186,6 +187,7 @@ export default function RecurringOrderDetails({
             ? String(header.subscriptionId)
             : order.subscriptionId,
           ordType: header.ordType || order.ordType,
+          scheduleType: header.scheduleType || order.scheduleType,
           status: normalizeRecurringStatus(header.status),
           displayName: header.displayName || order.displayName,
           schedule:
@@ -333,6 +335,12 @@ export default function RecurringOrderDetails({
     details.status !== "Cancelled" &&
     (details.status === "Active" || details.status === "Paused");
 
+  const pageTitle = formatRecurringTitle(
+    details.displayName || details.title,
+    details.ordType,
+    details.scheduleType,
+  );
+
   return (
     <div className="min-h-full bg-white p-6 sm:p-8">
       <button
@@ -347,10 +355,7 @@ export default function RecurringOrderDetails({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-lg font-semibold text-[#1F2937] sm:text-xl">
-              {formatRecurringTitle(
-                details.displayName || details.title,
-                details.ordType,
-              )}
+              {pageTitle}
             </h1>
             <span className="rounded-full border border-[#FF6232] px-4 py-1 text-xs font-semibold text-[#FF6232]">
               {details.schedule}
@@ -526,10 +531,7 @@ export default function RecurringOrderDetails({
 
       <CancelSubscriptionModal
         open={showCancelModal}
-        subscriptionName={formatRecurringTitle(
-          details.displayName || details.title,
-          details.ordType,
-        )}
+        subscriptionName={pageTitle}
         scheduleLabel={details.schedule}
         loading={cancelLoading}
         error={cancelError}
@@ -598,10 +600,26 @@ function formatRecurringSchedule(days: string[], fallback: string): string {
   return fullDays.length > 0 ? `Every ${fullDays.join(" & ")}` : fallback;
 }
 
-function formatRecurringTitle(value: string, ordType?: string): string {
-  const normalized = value.trim();
-  if (!normalized) return "Recurring Order";
+// "once a week" -> "Once a Week"
+function formatScheduleType(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word, index) =>
+      index > 0 && word === "a"
+        ? word
+        : word.charAt(0).toUpperCase() + word.slice(1),
+    )
+    .join(" ");
+}
 
+function formatRecurringTitle(
+  value: string,
+  ordType?: string,
+  scheduleType?: string,
+): string {
+  const normalized = value.trim();
   const baseName = normalized
     .replace(/\s*(subscription|recurring order)$/i, "")
     .trim();
@@ -609,9 +627,14 @@ function formatRecurringTitle(value: string, ordType?: string): string {
     .trim()
     .toLowerCase();
 
+  // Regular orders: "<scheduleType> Recurring Order"
+  if (type === "reguler" || type === "regular") {
+    const label = formatScheduleType(scheduleType || "") || baseName;
+    return label ? `${label} Recurring Order` : "Recurring Order";
+  }
+
+  if (!normalized) return "Recurring Order";
   if (type === "subscription") return `${baseName} Subscription`;
-  if (type === "reguler" || type === "regular")
-    return `${baseName} Recurring Order`;
 
   if (/subscription$/i.test(normalized)) return normalized;
   const title = normalized.toLowerCase();
