@@ -45,6 +45,14 @@ const ErrorPopup = ({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <style>{`
+                @keyframes error-popup-shake {
+                    0%, 100% { transform: translateX(0) rotate(0deg); }
+                    15%, 45%, 75% { transform: translateX(-7px) rotate(-1deg); }
+                    30%, 60%, 90% { transform: translateX(7px) rotate(1deg); }
+                }
+            `}</style>
+
             {/* Backdrop */}
             <div
                 className={`absolute inset-0 bg-black transition-opacity duration-300 ${animate ? 'opacity-40' : 'opacity-0'
@@ -58,6 +66,10 @@ const ErrorPopup = ({
                     ? 'scale-100 opacity-100 translate-y-0'
                     : 'scale-75 opacity-0 translate-y-8'
                     }`}
+                style={animate ? {
+                    animation: 'error-popup-shake 0.65s ease-in-out 0.55s 1',
+                    transformOrigin: 'center'
+                } : undefined}
             >
                 {/* Error Icon */}
                 <div className="flex justify-center mb-6">

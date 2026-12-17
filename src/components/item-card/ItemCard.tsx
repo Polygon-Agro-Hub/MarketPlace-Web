@@ -43,6 +43,7 @@ type ItemCardProps = {
   displayType?: string | null;
   initialInCart?: boolean; // NEW
   homeCategoryStyle?: boolean;
+  outOfStock?: boolean;
 };
 
 const ItemCard = ({
@@ -58,6 +59,7 @@ const ItemCard = ({
   displayType = "",
   initialInCart = false, // NEW
   homeCategoryStyle = false,
+  outOfStock = false,
 }: ItemCardProps) => {
   const router = useRouter();
   const { token, user } = useAppSelector((state) => state.auth);
@@ -78,7 +80,7 @@ const ItemCard = ({
 
   // ─── displayType helpers ───────────────────────────────────────────────────
   const dt = (displayType ?? "").toUpperCase();
-  const showBadge = dt === "D&AP" || dt === "AP&SP&D";
+  const showBadge = !outOfStock && (dt === "D&AP" || dt === "AP&SP&D");
   const showStrikethrough = dt === "AP&SP" || dt === "AP&SP&D";
   // ──────────────────────────────────────────────────────────────────────────
 
@@ -254,6 +256,7 @@ const ItemCard = ({
 
   const incrementQuantity = () => {
     const nextQuantity = quantity + getIncrementValue();
+    if (isInCart) flashTooltip(); // every + click shows the tooltip
     if (homeCategoryStyle && isInCart) {
       void persistCartQuantity(nextQuantity, unit);
       return;
@@ -314,6 +317,11 @@ const ItemCard = ({
     await handleRemoveFromCart();
   };
 
+  const flashTooltip = () => setShowTooltip(true);
+  useEffect(() => {
+    if (!isInCart) setShowTooltip(false);
+  }, [isInCart]);
+
   const handleAddToCartClick = async () => {
     if (!token || !user) {
       setShowLoginPopup(true);
@@ -321,8 +329,7 @@ const ItemCard = ({
     }
 
     if (isInCart && !homeCategoryStyle) {
-      setShowTooltip(true);
-      setTimeout(() => setShowTooltip(false), 2000);
+      flashTooltip();
       return;
     }
 
@@ -393,6 +400,7 @@ const ItemCard = ({
         if (homeCategoryStyle) {
           setShowQuantitySelector(true);
           showCartToast("added");
+          flashTooltip();
           setIsLoading(false);
           void syncCartState(); // refresh in background, don't block the UI
         } else {
@@ -404,6 +412,7 @@ const ItemCard = ({
           }
           setAddedToCart(true);
           setTimeout(() => setAddedToCart(false), 2000);
+          flashTooltip();
         }
       } catch (err: any) {
         setError(err.message);
@@ -429,6 +438,7 @@ const ItemCard = ({
         setIsInCart(true);
         setShowQuantitySelector(true);
         showCartToast("added");
+        flashTooltip();
         setIsLoading(false);
         void syncCartState(); // refresh in background, don't block the UI
       } catch (err: any) {
@@ -471,6 +481,7 @@ const ItemCard = ({
         console.error("Error fetching cart info:", cartError);
       }
       setAddedToCart(true);
+      flashTooltip();
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -518,7 +529,7 @@ const ItemCard = ({
     <div
       className={`group relative w-full h-full flex flex-col items-center transition-all duration-300 ease-out cursor-default hover:z-30 ${
         homeCategoryStyle
-          ? "min-h-[290px] rounded-t-[64px] rounded-b-[28px] border border-transparent bg-white shadow-sm hover:-translate-y-1.5 hover:border-[#e4e7f2] hover:shadow-[0_14px_30px_-12px_rgba(23,29,39,0.25)] sm:min-h-[310px] sm:rounded-t-[80px] sm:rounded-b-[32px] lg:min-h-[330px] lg:rounded-t-[96px] lg:rounded-b-[36px]"
+          ? `min-h-[290px] rounded-t-[64px] rounded-b-[28px] border border-transparent bg-white shadow-sm ${outOfStock ? "" : "hover:-translate-y-1.5 hover:border-[#e4e7f2] hover:shadow-[0_14px_30px_-12px_rgba(23,29,39,0.25)]"} sm:min-h-[310px] sm:rounded-t-[80px] sm:rounded-b-[32px] lg:min-h-[330px] lg:rounded-t-[96px] lg:rounded-b-[36px]`
           : "rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md md:rounded-3xl"
       }`}
     >
@@ -617,8 +628,8 @@ const ItemCard = ({
           <h3
             className={`line-clamp-2 leading-snug ${
               homeCategoryStyle
-                ? "text-[15px] font-medium text-[#171d27] sm:text-lg lg:text-xl"
-                : "text-xs font-medium text-gray-800 md:text-sm lg:text-base"
+                ? `text-[15px] font-medium sm:text-lg lg:text-xl ${outOfStock ? "text-[#94A3B8]" : "text-[#171d27]"}`
+                : `text-xs font-medium md:text-sm lg:text-base ${outOfStock ? "text-gray-400" : "text-gray-800"}`
             }`}
           >
             {name}
@@ -634,7 +645,7 @@ const ItemCard = ({
               <span
                 className={
                   homeCategoryStyle
-                    ? "text-[13px] font-semibold text-[#596579] sm:text-base"
+                    ? `text-[13px] font-semibold sm:text-base ${outOfStock ? "text-[#94A3B8]" : "text-[#596579]"}`
                     : "text-xs font-medium text-purple-600"
                 }
               >
@@ -651,7 +662,7 @@ const ItemCard = ({
                       <span className="text-[11px] text-[#777] line-through sm:text-xs">
                         Rs. {formatPrice(cardFaceOriginalPrice)}
                       </span>
-                      <span className="text-[15px] font-bold text-[#171d27] sm:text-lg">
+                      <span className={`text-[15px] font-bold sm:text-lg ${outOfStock ? "text-[#94A3B8]" : "text-[#171d27]"}`}>
                         Rs. {formatPrice(cardFaceCurrentPrice)}
                       </span>
                     </>
@@ -670,8 +681,8 @@ const ItemCard = ({
                 <span
                   className={
                     homeCategoryStyle
-                      ? "text-[15px] font-bold text-[#171d27] sm:text-lg lg:text-xl"
-                      : "text-xs font-semibold text-purple-900 md:text-sm"
+                      ? `text-[15px] font-bold sm:text-lg lg:text-xl ${outOfStock ? "text-[#94A3B8]" : "text-[#171d27]"}`
+                      : `text-xs font-semibold md:text-sm ${outOfStock ? "text-gray-400" : "text-purple-900"}`
                   }
                 >
                   Rs. {formatPrice(cardFaceOriginalPrice)}
@@ -856,7 +867,18 @@ const ItemCard = ({
                 : "relative flex w-full justify-center"
             }
           >
-            {!(homeCategoryStyle && isInCart && showQuantitySelector) && (
+            {outOfStock ? (
+              <span
+                aria-label={`${name} is out of stock`}
+                className={
+                  homeCategoryStyle
+                    ? "absolute -bottom-5 left-1/2 flex h-11 -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-full bg-[#E5E7EB] px-5 text-sm font-semibold text-[#4B5563] shadow-sm sm:h-12 sm:text-base"
+                    : "flex w-full max-w-[180px] cursor-not-allowed items-center justify-center rounded-lg bg-[#E5E7EB] px-1.5 py-2 text-xs font-semibold text-[#4B5563] sm:max-w-[200px] md:max-w-[220px] md:rounded-xl md:text-sm"
+                }
+              >
+                Out of Stock
+              </span>
+            ) : !(homeCategoryStyle && isInCart && showQuantitySelector) && (
               <>
                 {addedToCart ? (
                   <button
@@ -986,7 +1008,7 @@ const ItemCard = ({
               <button
                 type="button"
                 onClick={() => router.push("/cart")}
-                className="font-semibold text-[#ff8c00] hover:text-[#ffad33]"
+                className="font-semibold text-[#ff8c00] hover:text-[#ffad33] cursor-pointer"
               >
                 View Cart
               </button>

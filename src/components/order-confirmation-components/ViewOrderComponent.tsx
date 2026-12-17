@@ -183,6 +183,8 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
   const isDelivery = summary.fulfillmentType === "delivery";
   const subTotal = (summary.packagesTotal ?? 0) + (summary.alaCarteTotal ?? 0);
   const creditApplied = summary.creditApplied ?? 0;
+  // Package Subscription delivery: already paid with the plan
+  const isPrepaid = summary.paymentType === "PREPAID";
   const amountToPay = Math.max(summary.total - creditApplied, 0);
   const payBy = ["COD", "COP", "CASH_CREDIT"].includes(summary.paymentType)
     ? "Cash"
@@ -207,26 +209,22 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
           }`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-6 py-5">
-          <div className="flex min-w-0 items-center gap-4">
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={onClose}
-              aria-label="Close order details"
-              className="rounded-full p-1 text-gray-800 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D]"
-            >
-              <ArrowRight className="h-6 w-6 cursor-pointer" />
-            </button>
-            <h2
-              id="view-order-title"
-              className="truncate text-lg font-bold text-gray-900"
-            >
-              Order ID : #{details.invoiceNumber}
-            </h2>
-          </div>
+        {/* Close arrow on the left, order status centered (no invoice number) */}
+        <div className="relative flex items-center justify-center px-4 py-4 sm:px-6 sm:py-5">
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close order details"
+            className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-800 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D] sm:left-6"
+          >
+            <ArrowRight className="h-6 w-6 cursor-pointer" />
+          </button>
+          <h2 id="view-order-title" className="sr-only">
+            Order Details
+          </h2>
           <span
-            className={`shrink-0 rounded-full px-6 py-2 text-sm font-medium ${getStatusClass(
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium sm:px-6 sm:py-2 sm:text-sm ${getStatusClass(
               details.statusLabel,
             )}`}
           >
@@ -345,51 +343,57 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
 
             {details.additionalItems.length > 0 && (
               <div className="border-t border-gray-200">
-                <div className="flex items-center justify-between gap-2 px-5 py-3.5 text-[13px]">
-                  <span className="text-gray-900">
+                <div className="flex items-center justify-between gap-2 px-4 py-3.5 text-[13px] sm:px-5">
+                  <span className="min-w-0 text-gray-900">
                     Additional Items ({pad2(details.additionalItems.length)}{" "}
                     {details.additionalItems.length === 1 ? "Item" : "Items"})
                   </span>
-                  <span className="flex items-center gap-3 text-right">
+                  <span className="flex shrink-0 items-center gap-3 text-right">
                     {details.itemsSaved > 0 && (
-                      <span className="text-[11px] text-gray-500">
+                      <span className="hidden text-[11px] text-gray-500 sm:inline">
                         You have saved {formatMoney(details.itemsSaved)} with
                         us!
                       </span>
                     )}
-                    <span className="font-bold text-[#3E206D]">
+                    <span className="whitespace-nowrap font-bold text-[#3E206D]">
                       {formatMoney(summary.alaCarteTotal ?? 0)}
                     </span>
                   </span>
                 </div>
 
+                {details.itemsSaved > 0 && (
+                  <p className="px-4 pb-3 text-[11px] text-gray-500 sm:hidden">
+                    You have saved {formatMoney(details.itemsSaved)} with us!
+                  </p>
+                )}
+
                 <ul className="border-t border-gray-200">
                   {details.additionalItems.map((item) => (
                     <li
                       key={item.id}
-                      className="flex items-center gap-6 px-5 py-5 text-[13px] text-gray-700"
+                      className="flex items-center gap-3 px-4 py-4 text-[13px] text-gray-700 sm:gap-6 sm:px-5 sm:py-5"
                     >
                       {item.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={item.image}
                           alt={item.name}
-                          className="h-16 w-16 shrink-0 rounded-lg object-cover"
+                          className="h-12 w-12 shrink-0 rounded-lg object-cover sm:h-16 sm:w-16"
                           loading="lazy"
                         />
                       ) : (
-                        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-lg font-semibold text-gray-500">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-lg font-semibold text-gray-500 sm:h-16 sm:w-16">
                           {item.name.charAt(0)}
                         </span>
                       )}
-                      <span className="w-24 shrink-0 truncate">
+                      <span className="min-w-0 flex-1 break-words">
                         {item.name}
                       </span>
-                      <span className="w-20 shrink-0">
+                      <span className="shrink-0 sm:w-20">
                         {item.qty}
                         {item.unit}
                       </span>
-                      <span className="whitespace-nowrap">
+                      <span className="shrink-0 whitespace-nowrap text-right font-medium">
                         {formatMoney(item.amount)}
                       </span>
                     </li>
@@ -412,7 +416,7 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
             <div className="space-y-4 border-t border-gray-200 px-5 py-5">
               {summary.packagesTotal !== undefined && (
                 <PriceRow
-                  label="Package(s)"
+                  label={isPrepaid ? "Package" : "Package(s)"}
                   value={formatMoney(summary.packagesTotal)}
                 />
               )}
@@ -473,21 +477,36 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
                 </span>
               </div>
 
-              <div className="border-t border-gray-200 pt-4">
-                <PriceRow
-                  label="Paid Using Polygon wallet"
-                  value={formatMoney(creditApplied)}
-                />
-              </div>
+              {isPrepaid ? (
+                // Package Subscription: already paid with the plan
+                <div className="flex items-center gap-4 rounded-xl bg-emerald-50 px-5 py-5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-300">
+                    <Check className="h-4 w-4 text-gray-900" strokeWidth={3} />
+                  </span>
+                  <p className="text-sm text-emerald-700">
+                    You have already paid for this subscription, so you won&apos;t
+                    be charged again today!
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="border-t border-gray-200 pt-4">
+                    <PriceRow
+                      label="Paid Using Polygon wallet"
+                      value={formatMoney(creditApplied)}
+                    />
+                  </div>
 
-              <div className="flex items-center justify-between border-t border-gray-200 pt-5">
-                <span className="text-base font-bold text-gray-900">
-                  Amount to Pay in {payBy}
-                </span>
-                <span className="text-xl font-bold text-[#3E206D]">
-                  {formatMoney(amountToPay)}
-                </span>
-              </div>
+                  <div className="flex items-center justify-between border-t border-gray-200 pt-5">
+                    <span className="text-base font-bold text-gray-900">
+                      Amount to Pay in {payBy}
+                    </span>
+                    <span className="text-xl font-bold text-[#3E206D]">
+                      {formatMoney(amountToPay)}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
           </section>
         </div>

@@ -1,20 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Check, X } from 'lucide-react';
-import { packageAddToCart } from '@/services/product-service';
-import { getCartInfo } from '@/services/auth-service';
-import { useSelector, useDispatch } from 'react-redux';
+import { Check } from 'lucide-react';
+import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
-import { updateCartInfo } from '@/store/slices/authSlice';
-
-interface PackageItem {
-  id: number;
-  displayName: string;
-  quantity: string;
-  quantityType: string;
-  packageId: number;
-  mpItemId: number;
-}
+import type { PackageType } from '@/components/package-subscription-components/subscriptionPlans';
 
 interface PackageProps {
   packageItem: {
@@ -22,18 +11,12 @@ interface PackageProps {
     displayName: string;
     description: string;
     image: string;
-    subTotal: number;
+    subTotal: number | string;
+    packageType?: PackageType;
   };
-  isSelected: boolean;
   isAddedToCart?: boolean;
-  packageDetails?: PackageItem[];
+  /** Opens the package popup (ViewPackagePopup) */
   onPackageClick: (packageId: number) => void;
-  onClosePopup: () => void;
-  onAddToCartStart?: () => void;
-  onAddToCartSuccess?: (packageId: number, message: string) => void;
-  onAddToCartError?: (message: string) => void;
-  isLoadingDetails: boolean;
-  errorDetails?: string | null;
   onShowLoginPopup: () => void;
 }
 
@@ -117,72 +100,15 @@ const MarqueeText: React.FC<{ text: string; className?: string }> = ({ text, cla
 
 const PackageCard: React.FC<PackageProps> = ({
   packageItem,
-  isSelected,
   isAddedToCart = false,
-  packageDetails,
   onPackageClick,
-  onClosePopup,
-  onAddToCartStart,
-  onAddToCartSuccess,
-  onAddToCartError,
-  isLoadingDetails,
-  errorDetails,
   onShowLoginPopup
 }) => {
-  const dispatch = useDispatch();
   const token = useSelector((state: RootState) => state.auth.token) as string | null;
   // FIX: typed as object | null, not string | null — avoids silent truthy/falsy bugs
   const user = useSelector((state: RootState) => state.auth.user) as object | null;
 
-  const addPackageToCart = async () => {
-    if (!token || !user) {
-      onShowLoginPopup();
-      return;
-    }
-
-    onAddToCartStart?.();
-    try {
-      const res = await packageAddToCart(packageItem.id, token);
-
-      if (res.status === true) {
-        try {
-          const cartInfo = await getCartInfo(token);
-          dispatch(updateCartInfo(cartInfo));
-        } catch (cartError) {
-          console.error('Error fetching cart info:', cartError);
-        }
-
-        onAddToCartSuccess?.(
-          packageItem.id,
-          res.message || 'Package added to cart successfully!',
-        );
-        onClosePopup();
-      } else {
-        onAddToCartError?.(res.message || 'Failed to add package to cart');
-      }
-    } catch (error) {
-      console.error('Error adding to cart:', error);
-      onAddToCartError?.('Failed to add package to cart. Please try again.');
-    }
-  };
-
-  const handlePackageAddToCart = async () => {
-    if (!packageDetails || packageDetails.length === 0) {
-      onAddToCartError?.('Package details are empty');
-      return;
-    }
-
-    await addPackageToCart();
-  };
-
-  const handleAddToCartClick = () => {
-    if (!token || !user) {
-      onShowLoginPopup();
-      return;
-    }
-
-    void handlePackageAddToCart();
-  };
+  const isLocked = isAddedToCart && packageItem.packageType !== 'Recurring';
 
   const handlePackageActionClick = () => {
     if (!token || !user) {
@@ -190,10 +116,10 @@ const PackageCard: React.FC<PackageProps> = ({
       return;
     }
 
-    void addPackageToCart();
+    onPackageClick(packageItem.id);
   };
 
-  const formatPrice = (price: number): string => {
+  const formatPrice = (price: number | string): string => {
     const fixedPrice = Number(price).toFixed(2);
     const [integerPart, decimalPart] = fixedPrice.split('.');
     const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -204,7 +130,6 @@ const PackageCard: React.FC<PackageProps> = ({
 
   return (
     <div className="w-full h-full">
-      {!isSelected ? (
         <div
           className="flex h-[400px] w-[320px] min-h-0 flex-col overflow-hidden rounded-2xl border border-[#dedeea] bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#d2d2e2] hover:shadow-[0_16px_32px_-14px_rgba(23,29,39,0.3)] cursor-pointer min-[641px]:h-full min-[641px]:w-full min-[641px]:min-h-[350px]"
           onClick={() => onPackageClick(packageItem.id)}
@@ -215,7 +140,7 @@ const PackageCard: React.FC<PackageProps> = ({
               alt={packageItem.displayName}
               width={400}
               height={250}
-              className="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-110"
+              className="w-full h-full object-contain bg-white transition-transform duration-500 ease-out hover:scale-105"
               style={{ objectPosition: 'center' }}
             />
           </div>
@@ -250,9 +175,9 @@ const PackageCard: React.FC<PackageProps> = ({
               </div>
               <button
                 type="button"
-                disabled={isAddedToCart}
+                disabled={isLocked}
                 className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors sm:text-sm ${
-                  isAddedToCart
+                  isLocked
                     ? "cursor-default bg-[#FFEAE4] text-[#FF6338]"
                     : "cursor-pointer bg-[#171d27] text-white hover:bg-[#303946]"
                 }`}
@@ -261,7 +186,7 @@ const PackageCard: React.FC<PackageProps> = ({
                   handlePackageActionClick();
                 }}
               >
-                {isAddedToCart ? (
+                {isLocked ? (
                   <>
                     Added to the Cart
                     <Check className="h-4 w-4" aria-hidden="true" />
@@ -273,94 +198,6 @@ const PackageCard: React.FC<PackageProps> = ({
             </div>
           </div>
         </div>
-      ) : (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${packageItem.displayName} package details`}
-          className="relative mx-auto flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[22px] bg-white text-[#171d27] shadow-2xl"
-          data-package-popup={packageItem.id}
-        >
-          <div className="flex items-center justify-between border-b border-[#ececf0] px-5 py-4 sm:px-6">
-            <h2 className="pr-4 text-lg font-bold tracking-tight sm:text-xl">
-              {packageItem.displayName}
-            </h2>
-            <button
-              type="button"
-              className="flex cursor-pointer h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#596579] text-white transition-colors hover:bg-[#414c5e]"
-              onClick={onClosePopup}
-              aria-label="Close package details"
-            >
-              <X size={19} />
-            </button>
-          </div>
-
-          <div className="overflow-y-auto px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
-            <div className="mb-4 aspect-[2.1/1] w-full overflow-hidden rounded-xl">
-              <Image
-                src={packageItem.image}
-                alt={packageItem.displayName}
-                width={800}
-                height={380}
-                className="h-full w-full object-cover"
-                style={{ objectPosition: 'center' }}
-              />
-            </div>
-
-            <h3 className="mb-1 text-base font-semibold text-[#ff5635] sm:text-lg">
-              {packageItem.displayName}
-            </h3>
-            <p className="mb-4 text-sm leading-relaxed text-[#46536a]">
-              {packageItem.description}
-            </p>
-
-            <div className="mb-4 grid grid-cols-2 gap-x-6">
-              {isLoadingDetails ? (
-                <div className="col-span-2 py-4 text-center text-sm text-[#46536a]">Loading products...</div>
-              ) : errorDetails ? (
-                <div className="col-span-2 py-4 text-center text-sm text-red-600">{errorDetails}</div>
-              ) : (
-                packageDetails?.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex min-w-0 items-center justify-between gap-2 border-b border-[#e7e7e7] py-2 text-xs sm:text-sm"
-                  >
-                    <span className="min-w-0 truncate">{item.displayName}</span>
-                    <span className="shrink-0 text-base font-medium text-[#ff5635]">
-                      {item.quantity}
-                      {item.quantityType && <span className="ml-1">{item.quantityType}</span>}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <button
-              type="button"
-              className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors sm:text-base ${
-                isAddedToCart
-                  ? "cursor-default bg-[#FFEAE4] text-[#FF6338]"
-                  : "cursor-pointer bg-[#ff603d] text-white hover:bg-[#f24e2c] disabled:cursor-not-allowed disabled:opacity-50"
-              }`}
-              onClick={handleAddToCartClick}
-              disabled={
-                isAddedToCart || isLoadingDetails || !packageDetails?.length
-              }
-            >
-              {isAddedToCart ? (
-                <>
-                  Added to the Cart
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                </>
-              ) : isLoadingDetails ? (
-                'Loading...'
-              ) : (
-                `Add to basket  ·  Rs. ${formatPrice(packageItem.subTotal)}`
-              )}
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

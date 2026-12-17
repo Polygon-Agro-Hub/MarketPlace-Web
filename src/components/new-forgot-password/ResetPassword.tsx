@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  Eye,
+  EyeOff,
   Loader2,
   MapPin,
   ShoppingBag,
@@ -54,6 +56,8 @@ const ResetPassword: React.FC<ResetPasswordProps> = ({
   // const [phoneNumber, setPhoneNumber] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
@@ -259,38 +263,58 @@ const ResetPassword: React.FC<ResetPasswordProps> = ({
                 <label htmlFor="rp-new-password" className={labelClass}>
                   Enter New Password
                 </label>
-                <input
-                  id="rp-new-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  placeholder="Type Here"
-                  onKeyDown={(e) => e.key === " " && e.preventDefault()}
-                  onChange={(e) => {
-                    setNewPassword(e.target.value);
-                    setError(null);
-                  }}
-                  className={inputClass}
-                />
+                <div className="relative">
+                  <input
+                    id="rp-new-password"
+                    type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    placeholder="Type Here"
+                    onKeyDown={(e) => e.key === " " && e.preventDefault()}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      setError(null);
+                    }}
+                    className={`${inputClass} pr-14`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((v) => !v)}
+                    aria-label={showNewPassword ? "Hide password" : "Show password"}
+                    className="absolute right-5 top-1/2 -translate-y-1/2 cursor-pointer text-[#111827] hover:text-[#4B5563]"
+                  >
+                    {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
 
               <div>
                 <label htmlFor="rp-confirm-password" className={labelClass}>
                   Re-enter New Password
                 </label>
-                <input
-                  id="rp-confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  placeholder="Type Here"
-                  onKeyDown={(e) => e.key === " " && e.preventDefault()}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    setError(null);
-                  }}
-                  className={inputClass}
-                />
+                <div className="relative">
+                  <input
+                    id="rp-confirm-password"
+                    type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    placeholder="Type Here"
+                    onKeyDown={(e) => e.key === " " && e.preventDefault()}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      setError(null);
+                    }}
+                    className={`${inputClass} pr-14`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((v) => !v)}
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                    className="absolute right-5 top-1/2 -translate-y-1/2 cursor-pointer text-[#111827] hover:text-[#4B5563]"
+                  >
+                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
             </div>
 

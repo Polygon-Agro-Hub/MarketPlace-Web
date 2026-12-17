@@ -144,13 +144,15 @@ export function mapPostInvoiceResponse(
 
   // Delivery fee
   let deliveryFee = "0.00";
+  let grandTotal = parseNum(invoiceDetails.grandTotal);
   if (invoiceDetails.deliveryMethod === "Pickup") {
     deliveryFee = "0.00";
   } else {
     const effectiveStatus = String(
       orderStatus || invoiceDetails.orderStatus || invoiceDetails.status || "",
     ).trim();
-    const currentDeliveryCharge = invoiceDetails.currentDeliveryCharge;
+    const currentDeliveryCharge =
+      invoiceDetails.curDlvrCharge ?? invoiceDetails.currentDeliveryCharge;
 
     if (
       String(invoiceDetails.deliveryMethod).trim().toLowerCase() ===
@@ -161,6 +163,8 @@ export function mapPostInvoiceResponse(
       String(currentDeliveryCharge).trim() !== ""
     ) {
       deliveryFee = String(currentDeliveryCharge);
+      grandTotal =
+        grandTotal - parseNum(deliveryCharge) + parseNum(currentDeliveryCharge);
     } else {
       deliveryFee = deliveryCharge || "0.00";
     }
@@ -188,7 +192,7 @@ export function mapPostInvoiceResponse(
       invoiceDetails.orderStatus ||
       response.data?.status ||
       "",
-    grandTotal: invoiceDetails.grandTotal || "0.00",
+    grandTotal: grandTotal.toFixed(2),
     isPaid: invoiceDetails.isPaid,
     isCoupon: invoiceDetails.isCoupon,
     couponType: invoiceDetails.couponType,
@@ -428,7 +432,8 @@ export function buildSummary(invoice: PostInvoiceData): InvoiceSummary {
 
 async function getLogoDataUrl(): Promise<string | null> {
   try {
-    const res = await fetch(encodeURI("/POLYGON LOGO26.png"));
+    const res = await fetch(encodeURI("/images/POLYGON LOGO26.png"));
+    if (!res.ok) throw new Error(`Logo request failed: ${res.status}`);
     const blob = await res.blob();
 
     const original: string = await new Promise((resolve, reject) => {
@@ -508,7 +513,7 @@ export async function generatePostInvoicePDF(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.text("Level 2, Building 2, No. 46/42, Nawam Mawatha, Colombo 02.", 15, 30);
-  doc.text("Contact No: 011 431 3433", 15, 35);
+  doc.text("Contact No: +94 71 2 795 795", 15, 35);
   doc.text("Email Address: info@polygon.lk", 15, 40);
 
   // Bill To
@@ -679,17 +684,18 @@ export async function generatePostInvoicePDF(
     doc.text(packPriceText, 195, y, { align: "right" });
     const packPriceWidth = doc.getTextWidth(packPriceText);
 
-    if (strike) {
-      const oldText = rs(calculatedTotal);
-      const oldRightX = 195 - packPriceWidth - 3;
-      doc.setFont("helvetica", "normal");
-      doc.text(oldText, oldRightX, y, { align: "right" });
-      const oldWidth = doc.getTextWidth(oldText);
-      doc.setDrawColor(0, 0, 0);
-      doc.setLineWidth(0.3);
-      doc.line(oldRightX - oldWidth, y - 1.1, oldRightX, y - 1.1);
-      doc.setFont("helvetica", "bold");
-    }
+    // Struck-through original price hidden: show only the final package price
+    // if (strike) {
+    //   const oldText = rs(calculatedTotal);
+    //   const oldRightX = 195 - packPriceWidth - 3;
+    //   doc.setFont("helvetica", "normal");
+    //   doc.text(oldText, oldRightX, y, { align: "right" });
+    //   const oldWidth = doc.getTextWidth(oldText);
+    //   doc.setDrawColor(0, 0, 0);
+    //   doc.setLineWidth(0.3);
+    //   doc.line(oldRightX - oldWidth, y - 1.1, oldRightX, y - 1.1);
+    //   doc.setFont("helvetica", "bold");
+    // }
     y += 5;
 
     doc.setDrawColor(215, 215, 215);
@@ -707,7 +713,8 @@ export async function generatePostInvoicePDF(
       d.typeName || "N/A",
       d.productName || "N/A",
       `${Number(d.qty) || 0}\u00A0Kg`,
-      rs(d.price || 0),
+      // Amount column hidden for package items
+      // rs(d.price || 0),
     ]);
 
     const TABLE_X = 15;
@@ -722,7 +729,7 @@ export async function generatePostInvoicePDF(
           headCell("Category"),
           headCell("Item Description"),
           headCell("QTY (Kg)"),
-          headCell("Amount (Rs.)"),
+          // headCell("Amount (Rs.)"),
         ],
       ],
       body,
@@ -743,10 +750,9 @@ export async function generatePostInvoicePDF(
       alternateRowStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0] },
       columnStyles: {
         0: { cellWidth: 16, halign: "left" },
-        1: { cellWidth: 40, overflow: "linebreak" },
-        2: { cellWidth: 50, overflow: "linebreak" },
-        3: { cellWidth: 30, overflow: "visible", halign: "left" },
-        4: { cellWidth: 44, halign: "left" },
+        1: { cellWidth: 54, overflow: "linebreak" },
+        2: { cellWidth: 64, overflow: "linebreak" },
+        3: { cellWidth: 46, overflow: "visible", halign: "left" },
       },
       didParseCell: (data: any) => {
         if (data.section === "body" && data.column.index === 1) {

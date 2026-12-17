@@ -37,6 +37,7 @@ interface Product {
   cropNameTamil: string;
   category: string;
   inCart: boolean; // NEW
+  isEnable?: number;
 }
 
 interface Category {
@@ -283,7 +284,7 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
     <>
       <div className="mx-auto w-full max-w-[1800px]">
         {!isSearchActive && (
-          <section id="shop-by-category" className="mx-auto mb-6 w-full max-w-7xl scroll-mt-[118px] md:scroll-mt-[184px]">
+          <section id="shop-by-category" className="mx-auto mb-6 w-full max-w-7xl scroll-mt-[var(--header-h)]">
             <div className="mb-5 flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold tracking-tight text-[#171d27] sm:text-2xl">
@@ -465,6 +466,7 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
                       changeby={product.changeby}
                       displayType={product.displayType}
                       initialInCart={product.inCart}   // NEW
+                      outOfStock={Number(product.isEnable) === 0}
                       homeCategoryStyle
                     />
                   ))

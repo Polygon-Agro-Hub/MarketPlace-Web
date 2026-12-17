@@ -295,7 +295,7 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
                     value={newPassword}
                     placeholder="Type Here"
                     onChange={(e) => {
-                      setNewPassword(e.target.value);
+                      setNewPassword(e.target.value.replace(/\s/g, ""));
                       setError(null);
                     }}
                     className={`${inputClass} pr-12`}
@@ -329,7 +329,7 @@ const UpdateYouerPassword: React.FC<UpdateYouerPasswordProps> = ({
                     value={confirmPassword}
                     placeholder="Type Here"
                     onChange={(e) => {
-                      setConfirmPassword(e.target.value);
+                      setConfirmPassword(e.target.value.replace(/\s/g, ""));
                       setError(null);
                     }}
                     onPaste={(e) => e.preventDefault()}

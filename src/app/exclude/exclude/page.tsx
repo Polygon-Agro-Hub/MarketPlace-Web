@@ -442,7 +442,7 @@ export default function ExcludeItems() {
               type="button"
               onClick={() => setSearchQuery("")}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0F172A]"
+              className="absolute right-6 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0F172A] md:right-3"
             >
               <FiX className="h-4 w-4" />
             </button>

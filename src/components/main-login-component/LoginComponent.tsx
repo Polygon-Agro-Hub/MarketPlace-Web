@@ -15,7 +15,12 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import ErrorPopup from "@/components/toast-messages/error-message";
 import UpdateYouerPassword from "@/components/password-update-firsttime/UpdateYouerPassword";
-import { countryOptions } from "@/components/registration-components/PhoneCodeDropdown";
+import PhoneCodeDropdown, {
+  countryOptions,
+  getMaxPhoneLength,
+  validatePhoneNumber,
+  validatePhoneNumberLive,
+} from "@/components/registration-components/PhoneCodeDropdown";
 // OLD: import { Lock, Mail } from "lucide-react";
 import { ArrowRight } from "lucide-react";
 // OLD (Link no longer used in new design): import Link from "next/link";
@@ -45,6 +50,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({
 }) => {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [phoneCode, setPhoneCode] = useState("+94");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -65,7 +71,17 @@ const LoginComponent: React.FC<LoginComponentProps> = ({
     const savedEmail = localStorage.getItem("rememberedEmail");
     const savedPassword = localStorage.getItem("rememberedPassword");
     if (savedEmail && savedPassword) {
-      setEmail(savedEmail);
+      // Saved value is "<dialCode><number>"; split using the longest matching code
+      const match = countryOptions
+        .map(({ value }) => value)
+        .sort((a, b) => b.length - a.length)
+        .find((code) => savedEmail.startsWith(code));
+      if (match) {
+        setPhoneCode(match);
+        setEmail(savedEmail.slice(match.length));
+      } else {
+        setEmail(savedEmail.replace(/\D/g, ""));
+      }
       setPassword(savedPassword);
       setRememberMe(true);
     }
@@ -88,40 +104,13 @@ const LoginComponent: React.FC<LoginComponentProps> = ({
     let valid = true;
     let loginIdentifier = email;
 
-    if (!email.trim()) {
-      setEmailError("Email / Mobile Number is required");
+    const phoneError = validatePhoneNumber(phoneCode, email.trim());
+    if (phoneError) {
+      setEmailError(phoneError);
       valid = false;
     } else {
-      const emailInput = email.trim();
-
-      if (emailInput.includes("@")) {
-        // Email validation
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput)) {
-          setEmailError("Enter a valid email address");
-          valid = false;
-        } else {
-          setEmailError("");
-          loginIdentifier = emailInput;
-        }
-      } else {
-        const phoneInput = emailInput.replace(/^\+/, "");
-        const hasSupportedCountryCode = countryOptions.some(({ value }) =>
-          phoneInput.startsWith(value.slice(1)),
-        );
-        const isSriLankanNumber = phoneInput.startsWith("94");
-        const validPhoneNumber =
-          /^\d{8,15}$/.test(phoneInput) &&
-          hasSupportedCountryCode &&
-          (!isSriLankanNumber || /^947\d{8}$/.test(phoneInput));
-
-        if (!validPhoneNumber) {
-          setEmailError("Enter a valid mobile number like 94771144033");
-          valid = false;
-        } else {
-          setEmailError("");
-          loginIdentifier = `+${phoneInput}`;
-        }
-      }
+      setEmailError("");
+      loginIdentifier = `${phoneCode}${email.trim()}`;
     }
 
     if (!password.trim()) {
@@ -140,8 +129,11 @@ const LoginComponent: React.FC<LoginComponentProps> = ({
         Number(data.userData?.isDashUser) === 1 &&
         Number(data.userData?.isPswUpdateed) === 0;
 
-      // Store token and credentials
-      if (data.token) {
+      // Store token and credentials.
+      // Skipped while a forced password update is pending: the session is persisted,
+      // so saving it here would log the user in after a browser refresh without
+      // ever updating the password.
+      if (data.token && !needsDashPasswordUpdate) {
         dispatch(
           setCredentials({
             token: data.token,
@@ -153,7 +145,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({
 
         // Save credentials to localStorage if "Remember me" is checked
         if (rememberMe) {
-          localStorage.setItem("rememberedEmail", email);
+          localStorage.setItem("rememberedEmail", `${phoneCode}${email}`);
           localStorage.setItem("rememberedPassword", password);
         } else {
           localStorage.removeItem("rememberedEmail");
@@ -205,11 +197,11 @@ const LoginComponent: React.FC<LoginComponentProps> = ({
         message === "Invalid buyer type."
       ) {
         // User not found - highlight email/phone field
-        setEmailError("User not found. Please check your email/phone number!");
+        setEmailError("User not found. Please check your mobile number!");
         setPasswordError(""); // Clear password error
       } else if (message === "Invalid email or phone number format.") {
         // Invalid format - highlight email/phone field
-        setEmailError("Invalid email or phone number format!");
+        setEmailError("Invalid mobile number format!");
         setPasswordError(""); // Clear password error
       } else if (
         message ===
@@ -501,7 +493,7 @@ const LoginComponent: React.FC<LoginComponentProps> = ({
           passwordError
             ? "Incorrect password. Please try again!"
             : emailError
-              ? "Incorrect email/phone number, Please Try again"
+              ? "Incorrect mobile number, Please Try again"
               : "User not found. Please check your credentials!"
         }
       />
@@ -547,26 +539,45 @@ const LoginComponent: React.FC<LoginComponentProps> = ({
           <label
             className={` block text-base font-semibold text-[#0B1220] mb-2`}
           >
-            Mobile Number / Email address
+            Mobile Number
           </label>
-          <input
-            type="text"
-            name="email"
-            placeholder="947XXXXXXXX / you@gmail.com"
-            className={`w-full h-12 px-5 rounded-full border bg-[#F7F5FF] text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#FF6A3A] ${
-              emailError ? "border-red-500" : "border-[#E3DDF7]"
-            }`}
-            value={email}
-            onChange={(e) => {
-              // Automatically trim leading spaces
-              const trimmedValue = e.target.value.replace(/^\s+/, "");
-              setEmail(trimmedValue);
-              setEmailError("");
-            }}
-          />
-          {emailError && (
-            <p className="text-sm text-red-600 mt-1 px-2">{emailError}</p>
-          )}
+          <div className="flex items-start gap-2 md:gap-3">
+            <div className="w-[84px] flex-shrink-0 md:w-[100px]">
+              <PhoneCodeDropdown
+                selectedValue={phoneCode}
+                showSelectedFlag={false}
+                onSelect={(value) => {
+                  setPhoneCode(value);
+                  const trimmed = email.slice(0, getMaxPhoneLength(value));
+                  setEmail(trimmed);
+                  setEmailError(validatePhoneNumberLive(value, trimmed) ?? "");
+                }}
+                className="!h-12 cursor-pointer !rounded-full !border-[#E3DDF7] !bg-[#F7F5FF] !px-3 !text-[#111827] !gap-1 [&>div]:justify-center [&_span]:!mr-0 [&_span]:!text-sm"
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <input
+                type="text"
+                inputMode="numeric"
+                name="email"
+                placeholder="Mobile Number (e.g. 7XXXXXXXX)"
+                maxLength={getMaxPhoneLength(phoneCode)}
+                className={`w-full h-12 px-5 rounded-full border bg-[#F7F5FF] text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#FF6A3A] ${
+                  emailError ? "border-red-500" : "border-[#E3DDF7]"
+                }`}
+                value={email}
+                onChange={(e) => {
+                  // Digits only
+                  const digits = e.target.value.replace(/\D/g, "");
+                  setEmail(digits);
+                  setEmailError(validatePhoneNumberLive(phoneCode, digits) ?? "");
+                }}
+              />
+              {emailError && (
+                <p className="text-sm text-red-600 mt-1 px-2">{emailError}</p>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Password */}

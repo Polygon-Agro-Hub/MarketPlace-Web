@@ -419,7 +419,7 @@ export default function PrivacyPolicy() {
                 - For card payments, those will be credited back to customer’s Polygon wallet.<br />
               </InfoCard>
               <InfoCard title="Damaged, Missing, or Incorrect Items" className="min-h-[120px]">
-                - If you receive damaged, missing, or incorrect items, please report it within [2 hours] of delivery with supporting photos via the App or by calling 011 431 3433.<br />
+                - If you receive damaged, missing, or incorrect items, please report it within [2 hours] of delivery with supporting photos via the App or by calling +94 71 2 795 795.<br />
                 - Verified claims will be resolved by crediting the value of the affected items to your Polygon Wallet.<br />              
               </InfoCard>
               <InfoCard title="Non-Refundable Situations" className="min-h-[120px]">
@@ -479,7 +479,7 @@ export default function PrivacyPolicy() {
                 className="text-[#10B981]"
                 style={{ width: 14 }}
               />
-              011 431 3433
+              +94 71 2 795 795
             </a>
           </div>
 

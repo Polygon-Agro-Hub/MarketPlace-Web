@@ -384,7 +384,14 @@ useEffect(() => {
     const section =
       normalizedPath === homeUrl ? document.getElementById(sectionId) : null;
     if (section) {
-      section.scrollIntoView({ behavior: "smooth", block: "start" });
+      const headerHeight = headerWrapRef.current?.getBoundingClientRect().height ?? 0;
+      const sectionTop =
+        section.getBoundingClientRect().top + window.scrollY - headerHeight;
+
+      window.scrollTo({
+        top: Math.max(0, sectionTop),
+        behavior: "smooth",
+      });
       return;
     }
 
@@ -562,7 +569,7 @@ useEffect(() => {
             className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap hover:underline md:ml-0 md:gap-2"
           >
             <span aria-hidden="true">☎</span>
-            +94 11 431 3433
+            +94 71 2 795 795
           </a>
         </div>
       </div>
@@ -630,6 +637,31 @@ useEffect(() => {
                   {renderAuthButtons()}
                 </div>
               </div>
+            )}
+
+            {!isAuthenticated() && isMobile && (
+              <button
+                type="button"
+                onClick={() => setShowGuestPopup(true)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#171d27] transition-colors hover:bg-[#f7f7fc] focus:outline-none focus:ring-2 focus:ring-[#DBDBF8]"
+                aria-label="Add an Account"
+                title="Add an Account"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-6 w-6"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="6.75" r="3.75" />
+                  <path d="M4 21v-2.5a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5V21Z" />
+                </svg>
+              </button>
             )}
 
             <button
@@ -1029,8 +1061,8 @@ useEffect(() => {
 
       {/* Home-page section links (Fresh produce / How it works / ...) — home pages only */}
       {isHomePage && (
-      <nav className="bg-white px-2 md:px-6">
-        <div className="mx-auto flex min-h-10 max-w-[1600px] items-center gap-2 overflow-x-auto px-2 text-[11px] font-semibold md:gap-6 md:text-sm">
+      <nav className="border-t border-[#EEEEEE] bg-white px-2 md:px-6">
+        <div className="mx-auto flex min-h-10 max-w-[1600px] items-center gap-2 overflow-x-auto no-scrollbar px-2 text-[11px] font-semibold md:gap-6 md:text-sm">
           <a
             href={`${homeUrl}#shop-by-category`}
             onClick={(event) =>

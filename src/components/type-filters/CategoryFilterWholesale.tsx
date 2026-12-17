@@ -43,6 +43,7 @@ interface Product {
   cropNameTamil: string;
   category: string;
   inCart: boolean;
+  isEnable?: number; 
 }
 
 interface Category {
@@ -234,7 +235,7 @@ export default function CategoryFilterWholesale() {
     <>
       <div className="mx-auto w-full max-w-[1800px]">
         {!isSearchActive && (
-          <section id="shop-by-category" className="mx-auto mb-6 w-full max-w-7xl scroll-mt-[118px] md:scroll-mt-[184px]">
+          <section id="shop-by-category" className="mx-auto mb-6 w-full max-w-7xl scroll-mt-[var(--header-h)]">
             {/* Feature row (ain karanna ona nam meka delete karanna) */}
             <div className="mb-6 hidden grid-cols-1 gap-4 border-b border-[#f0f0f0] pb-5 sm:grid-cols-3 sm:gap-6 md:grid">
               <div className="flex items-center gap-3">
@@ -408,6 +409,7 @@ export default function CategoryFilterWholesale() {
                       changeby={product.changeby}
                       displayType={product.displayType}
                       initialInCart={product.inCart}
+                      outOfStock={Number(product.isEnable) === 0}
                       homeCategoryStyle
                     />
                   ))

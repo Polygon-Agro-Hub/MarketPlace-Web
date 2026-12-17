@@ -10,12 +10,14 @@ interface ProfilePhotoRowProps {
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onUpload: () => void;
   uploadDisabled: boolean;
+  /** Another section has unsaved changes, so the photo can't be changed now. */
+  locked?: boolean;
 }
 
 const INPUT_ID = 'profile-photo-input';
 
 /** The avatar's camera icon picks a photo; "Upload Photo" saves the picked one. */
-const ProfilePhotoRow = ({ previewURL, initials, onFileChange, onUpload, uploadDisabled }: ProfilePhotoRowProps) => (
+const ProfilePhotoRow = ({ previewURL, initials, onFileChange, onUpload, uploadDisabled, locked = false }: ProfilePhotoRowProps) => (
   <div className="flex items-center gap-3 sm:gap-4 mt-5 pb-5 border-b border-[#E4E1F5]">
     <div className="relative w-[52px] h-[52px] sm:w-[56px] sm:h-[56px] shrink-0">
       {previewURL ? (
@@ -29,7 +31,9 @@ const ProfilePhotoRow = ({ previewURL, initials, onFileChange, onUpload, uploadD
       <label
         htmlFor={INPUT_ID}
         title="Upload new picture"
-        className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#111827] border-2 border-white text-white flex items-center justify-center cursor-pointer hover:bg-[#374151] transition"
+        className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#111827] border-2 border-white text-white flex items-center justify-center transition ${
+          locked ? 'pointer-events-none opacity-50' : 'cursor-pointer hover:bg-[#374151]'
+        }`}
       >
         <FiCamera className="text-[11px]" />
       </label>
@@ -54,6 +58,7 @@ const ProfilePhotoRow = ({ previewURL, initials, onFileChange, onUpload, uploadD
       type="file"
       accept=".png,.jpg,.jpeg"
       onChange={onFileChange}
+      disabled={locked}
       className="hidden"
     />
   </div>

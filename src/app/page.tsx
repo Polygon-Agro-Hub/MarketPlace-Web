@@ -24,6 +24,7 @@ import Loader from "@/components/loader-spinner/Loader";
 interface Package {
   id: number;
   displayName: string;
+  description: string;
   image: string;
   subTotal: number;
 }

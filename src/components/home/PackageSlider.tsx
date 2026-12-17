@@ -12,25 +12,32 @@ import {
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
 import PackageCard from "./PackageCard";
+import ViewPackagePopup from "@/components/package-subscription-components/ViewPackagePopup";
+import type { PackageType } from "@/components/package-subscription-components/subscriptionPlans";
 import { getPackageDetails } from "@/services/product-service";
 import { getUserCart } from "@/services/cart-service";
 import { useViewport } from "./hooks/useViewport";
 import SuccessPopup from "../../components/toast-messages/success-message";
 import ErrorPopup from "../../components/toast-messages/error-message";
 import GuestLoginPopup from "@/components/toast-messages/guest-login-popup";
+import Loader from "@/components/loader-spinner/Loader";
 
 interface Package {
   id: number;
   displayName: string;
+  description: string;
   image: string;
-  subTotal: number;
+  subTotal: number | string;
+  packageType?: PackageType;
 }
 
 interface packagesProps {
   productData: Package[];
 }
 
-const NextArrow = (props: any) => {
+type ArrowProps = { onClick?: React.MouseEventHandler<HTMLButtonElement> };
+
+const NextArrow = (props: ArrowProps) => {
   const { onClick } = props;
   return (
     <button
@@ -43,7 +50,7 @@ const NextArrow = (props: any) => {
   );
 };
 
-const PrevArrow = (props: any) => {
+const PrevArrow = (props: ArrowProps) => {
   const { onClick } = props;
   return (
     <button
@@ -62,8 +69,10 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(
     null,
   );
-  const [packageDetails, setPackageDetails] = useState<any>(null);
+  const [packageDetails, setPackageDetails] = useState<React.ComponentProps<typeof ViewPackagePopup>["packageDetails"]>(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+  // Package whose details are being fetched; the popup opens only once they are ready
+  const [openingPackageId, setOpeningPackageId] = useState<number | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
@@ -140,22 +149,25 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
     );
   };
 
+  // Show a loader, fetch everything the popup needs, then open it fully loaded
   const handlePackageClick = async (packageId: number) => {
-    if (selectedPackageId === packageId) return;
+    if (selectedPackageId === packageId || openingPackageId !== null) return;
 
-    setSelectedPackageId(packageId);
-    setIsLoadingDetails(true);
+    setOpeningPackageId(packageId);
+    setIsLoadingDetails(false);
     setErrorDetails(null);
 
     try {
       const res = await getPackageDetails(packageId);
       setPackageDetails(res.packageItems);
-    } catch (error: any) {
-      setErrorDetails(error.message || "Failed to load package details");
-      setErrorMessage(error.message || "Failed to load package details");
+      setSelectedPackageId(packageId);
+    } catch (error) {
+      const message = (error as Error)?.message || "Failed to load package details";
+      setErrorDetails(message);
+      setErrorMessage(message);
       setShowError(true);
     } finally {
-      setIsLoadingDetails(false);
+      setOpeningPackageId(null);
     }
   };
 
@@ -265,7 +277,7 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
   };
 
   const sectionIntro = (
-    <div id="everyday-bundles" className="w-full max-w-7xl scroll-mt-[118px] md:scroll-mt-[184px]">
+    <div id="everyday-bundles" className="w-full max-w-7xl scroll-mt-[var(--header-h)]">
       <div className="mb-6 grid grid-cols-1 gap-4 border-b border-[#f0f0f0] pb-5 sm:grid-cols-3 sm:gap-6">
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e8faf3] text-[#14a878]">
@@ -354,17 +366,19 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
   );
   const packageDetailsPopup = selectedPackage && (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-4 py-6"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-7 py-6 sm:px-4"
       ref={modalRef}
     >
-      <div className="w-full max-w-[500px]">
-        <PackageCard
+      <div
+        className={`w-full ${
+          selectedPackage.packageType === "Recurring" ? "max-w-[560px]" : "max-w-[500px]"
+        }`}
+      >
+        <ViewPackagePopup
           packageItem={selectedPackage}
-          isSelected={true}
           isAddedToCart={addedPackageIds.includes(selectedPackage.id)}
           packageDetails={packageDetails}
-          onPackageClick={handlePackageClick}
-          onClosePopup={handleClosePopup}
+          onClose={handleClosePopup}
           onAddToCartStart={handlePackageAddToCartStart}
           onAddToCartSuccess={handlePackageAddToCartSuccess}
           onAddToCartError={handlePackageAddToCartError}
@@ -376,10 +390,13 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
     </div>
   );
   const guestLoginPopup = (
-    <GuestLoginPopup
-      isOpen={showLoginPopup}
-      onClose={() => setShowLoginPopup(false)}
-    />
+    <>
+      <GuestLoginPopup
+        isOpen={showLoginPopup}
+        onClose={() => setShowLoginPopup(false)}
+      />
+      <Loader isVisible={openingPackageId !== null} portal />
+    </>
   );
 
   // If we have very few items, render them without slider
@@ -399,15 +416,8 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
               <div className="mx-auto w-full">
                 <PackageCard
                   packageItem={packageItem}
-                  isSelected={false}
                   isAddedToCart={addedPackageIds.includes(packageItem.id)}
-                  packageDetails={undefined}
                   onPackageClick={handlePackageClick}
-                  onClosePopup={handleClosePopup}
-                  onAddToCartStart={handlePackageAddToCartStart}
-                  onAddToCartSuccess={handlePackageAddToCartSuccess}
-                  onAddToCartError={handlePackageAddToCartError}
-                  isLoadingDetails={false}
                   onShowLoginPopup={handleShowLoginPopup}
                 />
               </div>
@@ -473,15 +483,8 @@ const PackageSlider: React.FC<packagesProps> = ({ productData }) => {
                 <div className="mx-auto w-full">
                   <PackageCard
                     packageItem={packageItem}
-                    isSelected={false}
                     isAddedToCart={addedPackageIds.includes(packageItem.id)}
-                    packageDetails={undefined}
                     onPackageClick={handlePackageClick}
-                    onClosePopup={handleClosePopup}
-                    onAddToCartStart={handlePackageAddToCartStart}
-                    onAddToCartSuccess={handlePackageAddToCartSuccess}
-                    onAddToCartError={handlePackageAddToCartError}
-                    isLoadingDetails={false}
                     onShowLoginPopup={handleShowLoginPopup}
                   />
                 </div>

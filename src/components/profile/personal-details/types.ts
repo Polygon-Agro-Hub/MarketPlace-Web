@@ -41,4 +41,9 @@ export interface PersonalDetailsViewProps {
   showConfirmPassword: boolean;
   setShowConfirmPassword: (v: boolean) => void;
   isAvalabaleChange: boolean;
+
+  /** Only one of the three groups (photo / details / password) can be edited at a time. */
+  lockPhoto: boolean;
+  lockDetails: boolean;
+  lockPassword: boolean;
 }

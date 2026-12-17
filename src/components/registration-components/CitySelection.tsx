@@ -310,7 +310,7 @@ export default function CitySelection({ onCityConfirmed }: CitySelectionProps) {
                         <div className="mb-4 flex justify-center sm:mb-6 md:mb-4 lg:mb-6">
                             <div className="flex items-center gap-2 rounded-full bg-[#F2F2F6] px-3 py-1 sm:px-4 sm:py-1.5">
                                 <FontAwesomeIcon icon={faPhone} className="w-[13px] h-[13px] text-[#4C5160]" />
-                                <span className="text-[11px] font-medium font-[500] text-[#4C5160] sm:text-xs">Hotline : 011 431 3433</span>
+                                <span className="text-[11px] font-medium font-[500] text-[#4C5160] sm:text-xs">Hotline : +94 71 2 795 795</span>
                             </div>
                         </div>
 

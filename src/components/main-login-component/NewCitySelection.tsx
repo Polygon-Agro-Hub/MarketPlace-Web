@@ -67,7 +67,9 @@ export default function CitySelection({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const cityListRef = useRef<HTMLUListElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [scrollIndicator, setScrollIndicator] = useState({ thumbSize: 100, thumbTop: 0 });
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -181,9 +183,90 @@ export default function CitySelection({
   const showSpinner = isSearching || isLoadingAll;
   const displayList = useMemo(() => sortCities(results), [results]);
 
+  const updateScrollIndicator = useCallback(() => {
+    const list = cityListRef.current;
+    if (!list || list.scrollHeight <= list.clientHeight) {
+      setScrollIndicator({ thumbSize: 100, thumbTop: 0 });
+      return;
+    }
+
+    const thumbSize = Math.max((list.clientHeight / list.scrollHeight) * 100, 12);
+    const scrollRange = list.scrollHeight - list.clientHeight;
+    const scrollRatio = list.scrollTop / scrollRange;
+    setScrollIndicator({
+      thumbSize,
+      thumbTop: scrollRatio * (100 - thumbSize),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    const frame = requestAnimationFrame(updateScrollIndicator);
+    return () => cancelAnimationFrame(frame);
+  }, [displayList.length, isDropdownOpen, updateScrollIndicator]);
+
   return (
     // Mobile: bordered rounded card. Desktop (md+): plain, no border.
     <div className="w-full rounded-[24px] border border-[#E4DDFB] bg-white p-4 shadow-[0_4px_20px_rgba(99,102,241,0.08)] sm:p-5 md:rounded-none md:border-0 md:p-0 md:shadow-none">
+      <style jsx>{`
+        @media (min-width: 768px) and (max-height: 700px) {
+          .signup-city-hotline {
+            margin-block: 0.75rem;
+            padding-block: 0.375rem;
+            font-size: 0.75rem;
+          }
+
+          .signup-city-info-card {
+            margin-bottom: 0.75rem;
+            padding: 0.75rem;
+            border-radius: 1rem;
+          }
+
+          .signup-city-info-row {
+            gap: 0.5rem;
+          }
+
+          .signup-city-info-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 0.5rem;
+          }
+
+          .signup-city-info-icon svg {
+            width: 0.875rem;
+            height: 0.875rem;
+          }
+
+          .signup-city-info-title {
+            margin-bottom: 0.25rem;
+            font-size: 0.8125rem;
+            line-height: 1.25;
+          }
+
+          .signup-city-info-copy {
+            font-size: 0.75rem;
+            line-height: 1.45;
+          }
+
+          .signup-city-continue {
+            gap: 0.5rem;
+            padding-block: 0.625rem;
+            font-size: 0.9375rem;
+          }
+
+        }
+
+        @media (max-width: 767px) {
+          .city-dropdown-scroll {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+          }
+
+          .city-dropdown-scroll::-webkit-scrollbar {
+            display: none;
+          }
+        }
+      `}</style>
       <div className="w-full font-[Inter,sans-serif]">
         {/* ── Header ── */}
         <div className="flex items-start justify-between gap-2 md:gap-3">
@@ -284,7 +367,12 @@ export default function CitySelection({
                   City Not Found
                 </div>
               ) : displayList.length === 0 ? null : (
-                <ul className="max-h-52 overflow-y-auto rounded-2xl border border-[#EEE9F5] bg-white p-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar]:w-2">
+                <div className="relative">
+                <ul
+                  ref={cityListRef}
+                  onScroll={updateScrollIndicator}
+                  className="city-dropdown-scroll max-h-[320px] pr-5 sm:max-h-[360px] md:max-h-52 overflow-y-scroll [scrollbar-gutter:stable] rounded-2xl border border-[#EEE9F5] bg-white p-1"
+                >
                   {displayList.map((city) => (
                     <li key={city.id}>
                       <button
@@ -315,6 +403,18 @@ export default function CitySelection({
                     </li>
                   ))}
                 </ul>
+                {scrollIndicator.thumbSize < 100 && (
+                  <div className="pointer-events-none absolute right-1.5 top-3 bottom-3 w-2 rounded-full bg-[#E5E7EB] md:hidden" aria-hidden="true">
+                    <div
+                      className="absolute left-0 w-full rounded-full bg-[#6B7280]"
+                      style={{
+                        height: `${scrollIndicator.thumbSize}%`,
+                        top: `${scrollIndicator.thumbTop}%`,
+                      }}
+                    />
+                  </div>
+                )}
+                </div>
               )}
             </div>
           )}
@@ -341,29 +441,29 @@ export default function CitySelection({
         </div>
 
         {/* ── Hotline pill ── */}
-        <div className="my-4 flex justify-center md:my-5">
+        <div className="signup-city-hotline my-4 flex justify-center md:my-5">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#DCE3EC] bg-[#F1F5F9] px-4 py-2 text-xs text-[#374151] md:px-5 md:py-2.5 md:text-sm">
             <Phone size={14} className="text-[#4B5563]" />
             <span>
               Need Help? <span className="mx-0.5 text-gray-400 md:mx-1">|</span>
               <strong className="font-bold text-[#111827]">
-                Hotline: 011 431 3433
+                Hotline: +94 71 2 795 795
               </strong>
             </span>
           </div>
         </div>
 
         {/* ── Can't find your city ── */}
-        <div className="mb-4 rounded-2xl bg-[#F8F7FF] p-4 md:mb-5 md:rounded-3xl md:p-5">
-          <div className="flex items-start gap-3 md:gap-4">
-            <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-[#13805F] md:h-8 md:w-8">
+        <div className="signup-city-info-card mb-4 rounded-2xl bg-[#F8F7FF] p-4 md:mb-5 md:rounded-3xl md:p-5">
+          <div className="signup-city-info-row flex items-start gap-3 md:gap-4">
+            <div className="signup-city-info-icon flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-[#13805F] md:h-8 md:w-8">
               <CircleHelp size={16} className="text-white" />
             </div>
             <div>
-              <p className="mb-1.5 text-sm font-semibold text-[#111827] md:mb-2 md:text-base">
+              <p className="signup-city-info-title mb-1.5 text-sm font-semibold text-[#111827] md:mb-2 md:text-base">
                 Can&apos;t find your city?
               </p>
-              <p className="text-[13px] leading-relaxed text-[#1F2937] md:text-[15px]">
+              <p className="signup-city-info-copy text-[13px] leading-relaxed text-[#1F2937] md:text-[15px]">
                 We&apos;re expanding our delivery network every day!
                 <br />
                 If your city isn&apos;t listed, please contact our support team
@@ -374,16 +474,16 @@ export default function CitySelection({
         </div>
 
         {/* ── Important Delivery Zone Policy ── */}
-        <div className="mb-5 rounded-2xl bg-[#F0FBF5] p-4 md:mb-6 md:rounded-3xl md:p-5">
-          <div className="flex items-start gap-3 md:gap-4">
-            <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-[#13805F] md:h-8 md:w-8">
+        <div className="signup-city-info-card mb-5 rounded-2xl bg-[#F0FBF5] p-4 md:mb-6 md:rounded-3xl md:p-5">
+          <div className="signup-city-info-row flex items-start gap-3 md:gap-4">
+            <div className="signup-city-info-icon flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-[#13805F] md:h-8 md:w-8">
               <Info size={16} className="text-white" />
             </div>
             <div>
-              <p className="mb-1.5 text-sm font-semibold text-[#0B4F3A] md:mb-2 md:text-base">
+              <p className="signup-city-info-title mb-1.5 text-sm font-semibold text-[#0B4F3A] md:mb-2 md:text-base">
                 Important Delivery Zone Policy
               </p>
-              <p className="text-[13px] leading-relaxed text-[#4B5563] md:text-[15px]">
+              <p className="signup-city-info-copy text-[13px] leading-relaxed text-[#4B5563] md:text-[15px]">
                 Please select your actual delivery location carefully to ensure
                 accurate product availability and delivery coverage.{" "}
                 <strong className="font-bold text-[#374151]">
@@ -402,7 +502,7 @@ export default function CitySelection({
           type="button"
           onClick={handleConfirm}
           disabled={isConfirmDisabled}
-          className={`flex w-full items-center justify-center gap-2 rounded-full py-3 text-[15px] font-semibold transition-all duration-200 md:py-4 md:text-lg ${
+          className={`signup-city-continue flex w-full items-center justify-center gap-2 rounded-full py-3 text-[15px] font-semibold transition-all duration-200 md:py-4 md:text-lg ${
             isConfirmDisabled
               ? "cursor-not-allowed bg-[#EBEEF2] text-gray-500"
               : "cursor-pointer bg-[#FF6B35] text-white shadow-md hover:bg-[#F25A22]"

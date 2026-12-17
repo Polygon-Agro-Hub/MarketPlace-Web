@@ -272,6 +272,8 @@ const CityDropdown = ({
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchSeqRef = useRef(0);
   const skipSyncRef = useRef(false);
+  const cityListRef = useRef<HTMLUListElement>(null);
+  const [scrollIndicator, setScrollIndicator] = useState({ thumbSize: 100, thumbTop: 0 });
 
   useEffect(() => {
     if (skipSyncRef.current) {
@@ -381,6 +383,24 @@ const CityDropdown = ({
   const showSpinner = isSearching || isLoadingAll;
   const displayList = results;
 
+  const updateScrollIndicator = useCallback(() => {
+    const list = cityListRef.current;
+    if (!list || list.scrollHeight <= list.clientHeight) {
+      setScrollIndicator({ thumbSize: 100, thumbTop: 0 });
+      return;
+    }
+
+    const thumbSize = Math.max((list.clientHeight / list.scrollHeight) * 100, 12);
+    const scrollRatio = list.scrollTop / (list.scrollHeight - list.clientHeight);
+    setScrollIndicator({ thumbSize, thumbTop: scrollRatio * (100 - thumbSize) });
+  }, []);
+
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    const frame = requestAnimationFrame(updateScrollIndicator);
+    return () => cancelAnimationFrame(frame);
+  }, [displayList.length, isDropdownOpen, updateScrollIndicator]);
+
   return (
     <div className="relative" ref={dropdownRef}>
       <div
@@ -444,7 +464,12 @@ const CityDropdown = ({
               City Not Found
             </div>
           ) : displayList.length === 0 ? null : (
-            <ul className="max-h-52 overflow-y-auto custom-scrollbar">
+            <div className="relative">
+            <ul
+              ref={cityListRef}
+              onScroll={updateScrollIndicator}
+              className="max-h-[420px] overflow-y-scroll rounded-xl pr-5 [scrollbar-gutter:stable] sm:max-h-[420px] md:max-h-52 md:pr-0 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
+            >
               {displayList.map((city) => (
                 <li key={city.id}>
                   <button
@@ -475,6 +500,18 @@ const CityDropdown = ({
                 </li>
               ))}
             </ul>
+            {displayList.length > 0 && (
+              <div className="pointer-events-none absolute right-1.5 top-2 bottom-2 z-30 w-2.5 rounded-full bg-[#D1D5DB] md:hidden" aria-hidden="true">
+                <div
+                  className="absolute left-0 w-full min-h-8 rounded-full bg-[#4B5563]"
+                  style={{
+                    height: `${scrollIndicator.thumbSize}%`,
+                    top: `${scrollIndicator.thumbTop}%`,
+                  }}
+                />
+              </div>
+            )}
+            </div>
           )}
         </div>
       )}
@@ -499,10 +536,13 @@ const BillingDetailsForm = () => {
   const [openAddressMenuId, setOpenAddressMenuId] = useState<number | null>(
     null,
   );
-  // UI only: which address card is showing its full address text
-  const [expandedAddressId, setExpandedAddressId] = useState<number | null>(
-    null,
-  );
+  
+  const [expandedAddressIds, setExpandedAddressIds] = useState<number[]>([]);
+
+  const toggleAddressDetails = (id: number) =>
+    setExpandedAddressIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
   const [isLoading, setIsLoading] = useState(false);
   const [cities, setCities] = useState<CityOption[]>([]);
   const [hasFormChanged, setHasFormChanged] = useState(false);
@@ -1471,8 +1511,9 @@ const BillingDetailsForm = () => {
 
           {addressBook.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF1EC]">
-                <MapPin size={34} className="text-[#FF6232]" />
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#FFF1EC] md:h-20 md:w-20">
+                <MapPin size={24} className="text-[#FF6232] md:hidden" />
+                <MapPin size={34} className="hidden text-[#FF6232] md:block" />
               </span>
               <p className="mt-5 text-[14px] md:text-[16px] font-semibold text-[#111827]">
                 No saved addresses yet
@@ -1485,7 +1526,7 @@ const BillingDetailsForm = () => {
           ) : (
             <div
               ref={addressBookMenuRef}
-              className="grid grid-cols-1 gap-4 pt-5 pb-8 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid grid-cols-1 items-start gap-4 pt-5 pb-8 sm:grid-cols-2 lg:grid-cols-3"
             >
               {[...addressBook]
                 .sort((a, b) =>
@@ -1497,7 +1538,7 @@ const BillingDetailsForm = () => {
                 )
                 .map((entry) => {
                   const isMenuOpen = openAddressMenuId === entry.id;
-                  const isExpanded = expandedAddressId === entry.id;
+                  const isExpanded = expandedAddressIds.includes(entry.id);
                   const hasMap = Boolean(
                     entry.geoLatitude && entry.geoLongitude,
                   );
@@ -1566,9 +1607,7 @@ const BillingDetailsForm = () => {
                       <div className="mt-auto flex items-center justify-between gap-2">
                         <button
                           type="button"
-                          onClick={() =>
-                            setExpandedAddressId(isExpanded ? null : entry.id)
-                          }
+                          onClick={() => toggleAddressDetails(entry.id)}
                           className="text-[11px] md:text-[12px] text-[#4B5563] underline underline-offset-2 hover:text-[#111827] cursor-pointer"
                         >
                           {isExpanded ? "Hide Details" : "View Details"}

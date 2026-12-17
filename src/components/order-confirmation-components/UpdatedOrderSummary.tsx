@@ -9,7 +9,8 @@ export type PaymentType =
   | "CARD" // Saved card
   | "CASH_CREDIT" // Polygon Wallet + cash
   | "CARD_CREDIT" // Polygon Wallet + saved card
-  | "FULLY_CREDIT"; // Polygon Wallet = full total
+  | "FULLY_CREDIT" // Polygon Wallet = full total
+  | "PREPAID"; // Package Subscription delivery, already paid with the plan
 
 export interface SavedCard {
   brand: CardBrand;
@@ -26,6 +27,9 @@ export interface OrderSummaryData {
   deliveryFee?: number;
   serviceFee?: number;
   couponApplied?: boolean;
+  isSubscription?: boolean;
+  packageName?: string; // Package Subscription: shown instead of "Package(s)"
+  subscriptionEndDate?: string | null; // Package Subscription: YYYY-MM-DD (lastSheduleDate + 1 day)
   total: number;
   creditApplied?: number;
   savedCard?: SavedCard;
@@ -38,6 +42,7 @@ interface UpdatedOrderSummaryProps {
   onConfirm?: () => void;
   onCancel?: () => void;
   submitting?: boolean;
+  showCardSelection?: boolean;
 }
 
 export const formatMoney = (amount: number) =>
@@ -76,6 +81,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
   onConfirm,
   onCancel,
   submitting = false,
+  showCardSelection = false,
 }) => {
   const {
     fulfillmentType,
@@ -109,6 +115,8 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
   const isCard = paymentType === "CARD" || paymentType === "CARD_CREDIT";
 
   const isRefundNote = paymentType === "FULLY_CREDIT" && refundAmount > 0;
+  // Package Subscription delivery: already paid with the plan
+  const isPrepaid = paymentType === "PREPAID";
 
   const remainingNote =
     paymentType === "CASH_CREDIT"
@@ -131,7 +139,10 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
       {/* Price rows */}
       <div className="mt-5 space-y-2.5">
         {packagesTotal !== undefined && (
-          <Row label="Package(s)" value={formatMoney(packagesTotal)} />
+          <Row
+            label={isPrepaid && data.packageName ? data.packageName : "Package(s)"}
+            value={formatMoney(packagesTotal)}
+          />
         )}
         {alaCarteTotal !== undefined && (
           <Row label="Ala Carte Items" value={formatMoney(alaCarteTotal)} />
@@ -153,11 +164,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
         {showDeliveryFee && (
           <Row
             label="Delivery Fee"
-            value={
-              deliveryFee! > 0
-                ? `+ ${formatMoney(deliveryFee!)}`
-                : formatMoney(0)
-            }
+            value={`+ ${formatMoney(deliveryFee! > 0 ? deliveryFee! : 0)}`}
           />
         )}
 
@@ -174,14 +181,14 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
       {/* Total */}
       <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-4">
         <span className="text-sm font-bold text-[#0F172A]">
-          {showRemainingLabel ? "Remaining to Pay" : "Total"}
+          {showRemainingLabel || isPrepaid ? "Remaining to Pay" : "Total"}
         </span>
         <span
           className={`text-xl font-bold ${
-            showRemainingLabel ? "text-[#161C26]" : "text-[#0F172A]"
+            showRemainingLabel || isPrepaid ? "text-[#161C26]" : "text-[#0F172A]"
           }`}
         >
-          {formatMoney(total)}
+          {formatMoney(isPrepaid ? 0 : total)}
         </span>
       </div>
 
@@ -236,6 +243,18 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
         </div>
       )}
 
+      {/* Notice - Package Subscription (already paid) */}
+      {paymentType === "PREPAID" && (
+        <div className="mt-5 flex items-center gap-3 rounded-lg bg-green-100 px-3 py-3">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-400">
+            <Check className="h-3.5 w-3.5 text-gray-900" strokeWidth={3} />
+          </span>
+          <p className="text-xs text-green-900">
+            You have already paid for this subscription, so you won’t be charged again today!
+          </p>
+        </div>
+      )}
+
       {/* Notice - saved card (CARD / CARD + CREDIT) */}
       {isCard && cardCharge > 0 && savedCard && (
         <div className="mt-5 rounded-lg bg-indigo-50 px-3 py-3">
@@ -257,20 +276,22 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
 
       {/* Actions */}
       <div className="mt-5 space-y-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="w-full cursor-pointer shadow-md rounded-[100px] border border-red-500 bg-white py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-        >
-          Cancel My Order
-        </button>
+        {!showCardSelection && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-full cursor-pointer shadow-md rounded-[100px] border border-red-500 bg-white py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+          >
+            Cancel My Order
+          </button>
+        )}
         <button
           type="button"
           onClick={onConfirm}
           disabled={submitting}
           className="flex w-full cursor-pointer shadow-md items-center justify-center gap-1.5 rounded-[100px] bg-[#FF6338] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#FF6340] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {submitting ? "Processing..." : "Confirm & Accept My Order"}
+          {submitting ? "Processing..." : showCardSelection ? "Pay Now" : "Confirm & Accept My Order"}
           {!submitting && <ArrowRight className="h-4 w-4" />}
         </button>
       </div>

@@ -91,7 +91,7 @@ function InvoiceView({
           </p>
           <div className="text-xs sm:text-sm">
             <p>Level 2, Building 2, No. 46/42, Nawam Mawatha, Colombo 02.</p>
-            <p>Contact No: 011 431 3433</p>
+            <p>Contact No: +94 71 2 795 795</p>
             <p>Email Address: info@polygon.lk</p>
           </div>
         </div>
@@ -215,11 +215,12 @@ function InvoiceView({
                   {`${pack.name || "N/A"} (${count} Items)`}
                 </h2>
                 <span className="text-lg font-semibold">
+                  {/* Struck-through original price hidden: show only the final package price
                   {strike && (
                     <span className="mr-2 text-sm font-normal line-through">
                       {rs(calculatedTotal)}
                     </span>
-                  )}
+                  )} */}
                   {rs(packPrice)}
                 </span>
               </div>
@@ -236,7 +237,8 @@ function InvoiceView({
                           Item Description
                         </th>
                         <th className="p-2 text-left sm:p-3">QTY (Kg)</th>
-                        <th className="p-2 text-left sm:p-3">Amount (Rs.)</th>
+                        {/* Amount column hidden for package items
+                        <th className="p-2 text-left sm:p-3">Amount (Rs.)</th> */}
                       </tr>
                     </thead>
                     <tbody>
@@ -253,13 +255,13 @@ function InvoiceView({
                             <td className="p-2 sm:p-3">
                               {Number(d.qty) || 0}&nbsp;Kg
                             </td>
-                            <td className="p-2 sm:p-3">{rs(d.price || 0)}</td>
+                            {/* <td className="p-2 sm:p-3">{rs(d.price || 0)}</td> */}
                           </tr>
                         ))
                       ) : (
                         <tr>
                           <td
-                            colSpan={5}
+                            colSpan={4}
                             className="p-3 text-center text-gray-600"
                           >
                             No package details available.

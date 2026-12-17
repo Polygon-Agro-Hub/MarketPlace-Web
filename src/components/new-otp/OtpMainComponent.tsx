@@ -238,7 +238,7 @@ const OtpMainComponent: React.FC<OtpMainComponentProps> = ({
       aria-modal="true"
       aria-label="Verify your account"
     >
-      <div className="relative flex h-[100dvh] w-full flex-col overflow-y-auto bg-white md:h-[min(700px,calc(100dvh-2rem))] md:max-w-[1040px] md:flex-row md:overflow-hidden md:rounded-[28px] md:shadow-2xl">
+      <div className="relative flex h-[100dvh] w-full flex-col overflow-y-auto bg-white md:h-auto md:min-h-0 md:max-h-[calc(100dvh-2rem)] md:max-w-[1040px] md:flex-row md:overflow-y-auto md:rounded-[28px] md:shadow-2xl">
         {/* ===== Left image panel (below the form on mobile) ===== */}
         <div className="relative order-2 mx-5 mb-6 mt-6 h-[320px] shrink-0 overflow-hidden rounded-[28px] md:order-1 md:m-0 md:h-auto md:w-[46%] md:rounded-none">
           <Image

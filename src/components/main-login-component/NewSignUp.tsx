@@ -68,7 +68,7 @@ interface NewSignUpProps {
 
 /* ── Shared style tokens ── */
 const PILL_INPUT =
-  "h-11 w-full rounded-full border bg-[#F7F5FF] px-4 text-sm text-[#111827] placeholder-[#6B7280] outline-none transition focus:ring-2 md:px-5 md:text-base";
+  "h-11 w-full rounded-full border bg-[#F7F5FF] px-4 text-xs text-[#111827] placeholder:text-xs placeholder-[#6B7280] outline-none transition focus:ring-2 md:px-5 md:text-sm md:placeholder:text-sm";
 
 const CustomDropdown: React.FC<CustomDropdownProps> = ({
   options,
@@ -87,7 +87,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex h-11 w-full cursor-pointer items-center justify-between gap-1 rounded-full border border-[#DDD6FE] bg-[#F7F5FF] px-4 text-sm font-medium outline-none transition focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20 md:text-base ${selectedValue ? "text-[#111827]" : "text-[#6B7280]"} ${className}`}
+        className={`signup-zoom-compact-control flex h-11 w-full cursor-pointer items-center justify-between gap-1 rounded-full border border-[#DDD6FE] bg-[#F7F5FF] px-4 text-sm font-medium outline-none transition focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20 md:text-base ${selectedValue ? "text-[#111827]" : "text-[#6B7280]"} ${className}`}
       >
         <span className="flex items-center gap-2">
           {selectedOption?.flag && (
@@ -146,7 +146,7 @@ const FieldError = ({ message }: { message?: string }) =>
 
 const SectionTitle = ({ children }: { children: React.ReactNode }) => (
   <div className="flex items-center gap-3">
-    <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-[#4B5563] md:text-xs">
+    <span className="signup-zoom-compact-section-title whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-[#4B5563] md:text-xs">
       {children}
     </span>
     <div className="flex-grow border-t border-[#E4DDFB]" />
@@ -842,7 +842,7 @@ export default function NewSignUp({
   }
 
   const buyerTypeClass = (selected: boolean) =>
-    `flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-center text-[10px] font-semibold leading-tight transition-colors md:gap-2 md:whitespace-nowrap md:px-3 md:py-2.5 md:text-base ${
+    `signup-zoom-compact-choice flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-center text-[10px] font-semibold leading-tight transition-colors md:gap-2 md:whitespace-nowrap md:px-3 md:py-2.5 md:text-base ${
       selected
         ? "border-[#FF6B35] bg-[#FF6B35] text-white"
         : "border-[#E4DDFB] bg-white text-[#111827] hover:border-[#FF6B35]"
@@ -859,7 +859,7 @@ export default function NewSignUp({
   );
 
   return (
-    <div className="w-full">
+    <div className="signup-zoom-compact-root w-full">
       <div className="w-full font-[Inter,sans-serif]">
         <SuccessPopup
           isVisible={showSuccessPopup}
@@ -891,15 +891,15 @@ export default function NewSignUp({
 
         {/* ── Header ── */}
         <div className="flex items-start justify-between gap-2 md:gap-3">
-          <h1 className="text-[20px] font-bold leading-tight tracking-tight text-[#111827] md:text-[34px]">
+          <h1 className="signup-zoom-compact-heading text-[20px] font-bold leading-tight tracking-tight text-[#111827] md:text-[34px]">
             Create your account
           </h1>
-          <span className="mt-0.5 inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#FF6B35] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#FF6B35] md:mt-1 md:gap-2 md:px-4 md:py-1.5 md:text-sm">
+          <span className="signup-zoom-compact-badge mt-0.5 inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#FF6B35] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#FF6B35] md:mt-1 md:gap-2 md:px-4 md:py-1.5 md:text-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B35] md:h-2 md:w-2" />
             Step 2 of 2
           </span>
         </div>
-        <p className="mb-4 mt-1 text-[13px] leading-snug text-[#4B5563] md:mb-6 md:text-base">
+        <p className="signup-zoom-compact-intro mb-4 mt-1 text-[13px] leading-snug text-[#4B5563] md:mb-6 md:text-base">
           Please select your buyer type and fill in all the required details to
           create your account
         </p>
@@ -917,7 +917,7 @@ export default function NewSignUp({
         )}
 
         {/* ── Buyer type ── */}
-        <div className="mb-5 flex w-full min-w-0 gap-2 md:gap-3">
+        <div className="signup-zoom-compact-buyer-types mb-5 flex w-full min-w-0 gap-2 md:gap-3">
           <button
             type="button"
             role="radio"
@@ -942,7 +942,7 @@ export default function NewSignUp({
 
         <SectionTitle>Personal Details</SectionTitle>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3 md:space-y-4">
+        <form onSubmit={handleSubmit} className="signup-zoom-compact-form mt-4 space-y-3 md:space-y-4">
           {/* Title + first + last name */}
           <div className="flex items-start gap-2 md:gap-3">
             <div className="w-[84px] flex-shrink-0 md:w-[100px]">
@@ -995,7 +995,7 @@ export default function NewSignUp({
 
           {/* Phone row */}
           <div className="flex items-start gap-2 md:gap-3">
-            <div className="w-[96px] flex-shrink-0 md:w-[100px]">
+            <div className="w-[84px] flex-shrink-0 md:w-[100px]">
               <PhoneCodeDropdown
                 selectedValue={formData.phoneCode}
                 onSelect={(value) => {
@@ -1004,7 +1004,7 @@ export default function NewSignUp({
                   } as React.ChangeEvent<HTMLSelectElement>);
                   checkPhoneLive("phoneNumber", value, formData.phoneNumber);
                 }}
-                className="cursor-pointer !rounded-full"
+                className="!h-11 cursor-pointer !rounded-full !border-[#DDD6FE] !bg-[#F7F5FF] !text-[#111827]"
               />
             </div>
 
@@ -1094,7 +1094,7 @@ export default function NewSignUp({
                     ? "e.g. N1234567"
                     : "e.g. 199012345678 or 901234567V"
                 }
-                className={`${PILL_INPUT} truncate placeholder:text-xs sm:placeholder:text-sm md:placeholder:text-base ${
+                className={`${PILL_INPUT} truncate placeholder:text-xs md:placeholder:text-sm ${
                   linkedAccount && restoreConfirmed ? "pr-20" : ""
                 } ${
                   linkedAccount && restoreConfirmed
@@ -1441,7 +1441,7 @@ export default function NewSignUp({
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6B35] py-3 text-[15px] font-semibold text-white shadow-md transition-all duration-200 hover:bg-[#F25A22] disabled:cursor-not-allowed disabled:opacity-60 md:py-4 md:text-lg"
+            className="signup-zoom-compact-submit flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6B35] py-3 text-[15px] font-semibold text-white shadow-md transition-all duration-200 hover:bg-[#F25A22] disabled:cursor-not-allowed disabled:opacity-60 md:py-4 md:text-lg"
           >
             {loading ? (
               <>

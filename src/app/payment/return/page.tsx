@@ -188,8 +188,8 @@ const PaymentReturnContent = () => {
     <div className="min-h-[70vh] flex flex-col items-center justify-center px-4">
       {loading && (
         <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-xl text-center max-w-md w-full">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-purple-50 flex items-center justify-center">
-            <Loader2 className="w-8 h-8 text-[#3E206D] animate-spin" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#FFF1EC] flex items-center justify-center">
+            <Loader2 className="w-8 h-8 text-[#FF6338] animate-spin" />
           </div>
           <h2 className="text-xl font-bold text-gray-900 mb-2">
             Verifying Your Payment...
@@ -198,7 +198,7 @@ const PaymentReturnContent = () => {
             We are confirming the signed transaction with Payments.lk and placing your order. Please do not close or refresh this page.
           </p>
           <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
-            <div className="bg-[#3E206D] h-1.5 rounded-full animate-pulse w-3/4"></div>
+            <div className="bg-[#FF6338] h-1.5 rounded-full animate-pulse w-3/4"></div>
           </div>
         </div>
       )}
@@ -241,7 +241,7 @@ export default function PaymentReturnPage() {
     <Suspense
       fallback={
         <div className="min-h-[70vh] flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-[#3E206D] animate-spin" />
+         <Loader2 className="w-8 h-8 text-[#FF6338] animate-spin" />
         </div>
       }
     >

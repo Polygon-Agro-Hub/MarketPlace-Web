@@ -57,12 +57,19 @@ export const submitPayment = async (payload: PaymentPayload) => {
 export const getOrderHistory = async (
   token: string | null,
   filter: string,
+  scheduleType: "one-time" | "recurring",
   page: number = 1,
   limit: number = 10
 ): Promise<any> => {
   try {
+    const params = new URLSearchParams({
+      filter,
+      scheduleType,
+      page: String(page),
+      limit: String(limit),
+    });
     const response = await axios.get(
-      `/retail-order/order-history?filter=${filter}&page=${page}&limit=${limit}`,
+      `/retail-order/order-history?${params.toString()}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -79,6 +86,37 @@ export const getOrderHistory = async (
       error.response?.data?.message ||
       error.response?.data?.error ||
       "Failed to fetch order history"
+    );
+  }
+};
+
+export const getRecurringOrderDetails = async (
+  token: string | null,
+  processOrderId: string,
+): Promise<any> => {
+  try {
+    const response = await axios.get(
+      `/retail-order/recurring-order/${encodeURIComponent(processOrderId)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      },
+    );
+
+    if (response.status >= 200 && response.status < 300) {
+      return response.data;
+    }
+
+    throw new Error(
+      response.data?.message || "Failed to fetch recurring order details",
+    );
+  } catch (error: any) {
+    throw new Error(
+      error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Failed to fetch recurring order details",
     );
   }
 };
@@ -230,5 +268,84 @@ export const getPostInvoice = async (
         error.message ||
         "Failed to fetch post invoice",
     );
+  }
+};
+
+export const getPausableDates = async (
+  token: string | null,
+  subscriptionId: string,
+): Promise<any> => {
+  try {
+    const response = await axios.get(
+      `/retail-order/pausable-dates/${encodeURIComponent(subscriptionId)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      },
+    );
+
+    if (response.status >= 200 && response.status < 300) {
+      return response.data;
+    }
+
+    throw new Error(
+      response.data?.message || "Failed to fetch pausable dates",
+    );
+  } catch (error: any) {
+    throw new Error(
+      error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Failed to fetch pausable dates",
+    );
+  }
+};
+
+export const pauseOrderDates = async (
+  token: string | null,
+  orderId: number | string,
+  pauseDates: string[],
+) => {
+  try {
+    const response = await axios.post(
+      "/retail-order/pause-order-dates",
+      { orderId, pauseDates },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "Failed to save pause dates";
+    throw new Error(message);
+  }
+};
+
+export const cancelSubscription = async (
+  token: string | null,
+  orderId: number | string,
+  cancelFee?: number,
+) => {
+  try {
+    const response = await axios.put(
+      "/retail-order/cancel-subscription",
+      { orderId, cancelFee },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "Failed to cancel subscription";
+    throw new Error(message);
   }
 };
