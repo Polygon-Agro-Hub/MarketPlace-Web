@@ -536,10 +536,13 @@ const BillingDetailsForm = () => {
   const [openAddressMenuId, setOpenAddressMenuId] = useState<number | null>(
     null,
   );
-  // UI only: which address card is showing its full address text
-  const [expandedAddressId, setExpandedAddressId] = useState<number | null>(
-    null,
-  );
+  
+  const [expandedAddressIds, setExpandedAddressIds] = useState<number[]>([]);
+
+  const toggleAddressDetails = (id: number) =>
+    setExpandedAddressIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
   const [isLoading, setIsLoading] = useState(false);
   const [cities, setCities] = useState<CityOption[]>([]);
   const [hasFormChanged, setHasFormChanged] = useState(false);
@@ -1535,7 +1538,7 @@ const BillingDetailsForm = () => {
                 )
                 .map((entry) => {
                   const isMenuOpen = openAddressMenuId === entry.id;
-                  const isExpanded = expandedAddressId === entry.id;
+                  const isExpanded = expandedAddressIds.includes(entry.id);
                   const hasMap = Boolean(
                     entry.geoLatitude && entry.geoLongitude,
                   );
@@ -1604,9 +1607,7 @@ const BillingDetailsForm = () => {
                       <div className="mt-auto flex items-center justify-between gap-2">
                         <button
                           type="button"
-                          onClick={() =>
-                            setExpandedAddressId(isExpanded ? null : entry.id)
-                          }
+                          onClick={() => toggleAddressDetails(entry.id)}
                           className="text-[11px] md:text-[12px] text-[#4B5563] underline underline-offset-2 hover:text-[#111827] cursor-pointer"
                         >
                           {isExpanded ? "Hide Details" : "View Details"}
