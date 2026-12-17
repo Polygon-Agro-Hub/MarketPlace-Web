@@ -177,14 +177,15 @@ export default function CategoryFilterWholesale() {
         const unique = Array.from(
           new Map(fetched.map((p): [number, Product] => [p.id, p])).values(),
         );
-        if (selectedCategory === "All") {
-          unique.sort((a, b) =>
-            (a.displayName ?? "").localeCompare(b.displayName ?? "", undefined, {
-              sensitivity: "base",
-              numeric: true,
-            }),
-          );
-        }
+        unique.sort((a, b) => {
+          const aDisabled = Number(a.isEnable) === 0 ? 1 : 0;
+          const bDisabled = Number(b.isEnable) === 0 ? 1 : 0;
+          if (aDisabled !== bDisabled) return aDisabled - bDisabled;
+          return (a.displayName ?? "").localeCompare(b.displayName ?? "", undefined, {
+            sensitivity: "base",
+            numeric: true,
+          });
+        });
         setProducts(unique);
         dispatch(setCategoryResults(unique.length > 0));
       } catch (err) {

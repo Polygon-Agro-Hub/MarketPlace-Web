@@ -228,14 +228,15 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
             ),
           ).values(),
         );
-        if (selectedCategory === "All") {
-          uniqueProducts.sort((a, b) =>
-            (a.displayName ?? "").localeCompare(b.displayName ?? "", undefined, {
-              sensitivity: "base",
-              numeric: true,
-            }),
-          );
-        }
+        uniqueProducts.sort((a, b) => {
+          const aDisabled = Number(a.isEnable) === 0 ? 1 : 0;
+          const bDisabled = Number(b.isEnable) === 0 ? 1 : 0;
+          if (aDisabled !== bDisabled) return aDisabled - bDisabled;
+          return (a.displayName ?? "").localeCompare(b.displayName ?? "", undefined, {
+            sensitivity: "base",
+            numeric: true,
+          });
+        });
         setProducts(uniqueProducts);
 
         // Always update category results state, regardless of results
