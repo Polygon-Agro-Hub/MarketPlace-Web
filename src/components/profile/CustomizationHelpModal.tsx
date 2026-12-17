@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -50,11 +50,35 @@ export default function CustomizationHelpModal({
     };
   }, [isOpen, onClose]);
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollIndicator, setScrollIndicator] = useState({ thumbSize: 100, thumbTop: 0 });
+
+  const updateScrollIndicator = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || el.scrollHeight <= el.clientHeight + 1) {
+      setScrollIndicator({ thumbSize: 100, thumbTop: 0 });
+      return;
+    }
+    const thumbSize = Math.max((el.clientHeight / el.scrollHeight) * 100, 12);
+    const scrollRatio = el.scrollTop / (el.scrollHeight - el.clientHeight);
+    setScrollIndicator({ thumbSize, thumbTop: scrollRatio * (100 - thumbSize) });
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!isOpen || !mounted || !el) return;
+    updateScrollIndicator();
+    const observer = new ResizeObserver(updateScrollIndicator);
+    observer.observe(el);
+    Array.from(el.children).forEach((child) => observer.observe(child));
+    return () => observer.disconnect();
+  }, [isOpen, mounted, updateScrollIndicator]);
+
   if (!isOpen || !mounted) return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 px-7 py-4 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -62,7 +86,7 @@ export default function CustomizationHelpModal({
     >
       {/* Card: fixed max height, header + footer stay put, only the middle scrolls */}
       <div
-        className="relative flex w-full max-w-[480px] max-h-[90vh] max-h-[90dvh] flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+        className="relative flex w-full max-w-[480px] max-h-[72vh] max-h-[72dvh] sm:max-h-[90vh] sm:max-h-[90dvh] flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header (fixed) */}
@@ -92,8 +116,11 @@ export default function CustomizationHelpModal({
         </div>
 
         {/* Scrollable content */}
+        <div className="relative flex min-h-0 flex-1 flex-col">
         <div
-          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 ${SCROLLBAR}`}
+          ref={scrollRef}
+          onScroll={updateScrollIndicator}
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 pl-5 pr-6 sm:px-6 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden ${SCROLLBAR}`}
         >
           <div className="space-y-3">
             {/* Include */}
@@ -167,6 +194,19 @@ export default function CustomizationHelpModal({
             "We can only consider these preferences if you allow us to customize
             your package, subject to seasonal supply."
           </p>
+        </div>
+
+        {scrollIndicator.thumbSize < 100 && (
+          <div
+            className="pointer-events-none absolute bottom-3 right-2 top-3 w-1.5 rounded-full bg-[#E5E7EB] md:hidden"
+            aria-hidden="true"
+          >
+            <div
+              className="absolute left-0 w-full rounded-full bg-[#9CA3AF]"
+              style={{ height: `${scrollIndicator.thumbSize}%`, top: `${scrollIndicator.thumbTop}%` }}
+            />
+          </div>
+        )}
         </div>
 
         {/* Footer (fixed) */}
