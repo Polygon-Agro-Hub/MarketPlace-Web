@@ -282,7 +282,8 @@ export default function OrderHistory() {
   const [hasMore, setHasMore] = useState(false);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [limit, setLimit] = useState(10);
-  const requestKey = `${activeTab}|${filter}|${limit}`;
+  const [refreshKey, setRefreshKey] = useState(0);
+  const requestKey = `${activeTab}|${filter}|${limit}|${refreshKey}`;
   const loading = fetching || (!!token && loadedKey !== requestKey);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const detailDrawerRef = useRef<HTMLDivElement>(null);
@@ -290,6 +291,7 @@ export default function OrderHistory() {
   const homeUrl = user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
   const homeUrlRef = useRef(homeUrl);
   homeUrlRef.current = homeUrl;
+
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -369,8 +371,8 @@ export default function OrderHistory() {
     if (typeof value === "number") return isNaN(value) ? 0 : value;
     const n = parseFloat(
       String(value ?? "")
-        .replace(/Rs\.?/gi, "") 
-        .replace(/[^0-9.-]/g, ""), 
+        .replace(/Rs\.?/gi, "")
+        .replace(/[^0-9.-]/g, ""),
     );
     return isNaN(n) ? 0 : n;
   };
@@ -595,7 +597,7 @@ export default function OrderHistory() {
     return () => {
       cancelled = true;
     };
-  }, [token, filter, limit, activeTab]);
+  }, [token, filter, limit, activeTab, refreshKey]);
 
   // ── Load next page ──
   const loadMore = async () => {
@@ -955,6 +957,7 @@ export default function OrderHistory() {
           onBack={() => {
             sessionStorage.removeItem("orderHistoryRestoreView");
             setSelectedRecurringOrder(null);
+            setRefreshKey((k) => k + 1);
           }}
         />
         {(selectedOrder || isFetchingDetails) &&
