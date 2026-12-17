@@ -262,7 +262,8 @@ export default function OrderHistory() {
   const [recurringOrders, setRecurringOrders] = useState<RecurringOrderPreview[]>([]);
   const [oneTimeCount, setOneTimeCount] = useState<number | null>(null);
   const [recurringCount, setRecurringCount] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [fetching, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState("");
   const [filterLoading, setFilterLoading] = useState(false);
   const [filter, setFilter] = useState("this-week");
   const [activeTab, setActiveTab] = useState<"one-time" | "recurring">(
@@ -280,7 +281,8 @@ export default function OrderHistory() {
   const [hasMore, setHasMore] = useState(false);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [limit, setLimit] = useState(10);
-
+  const requestKey = `${activeTab}|${filter}|${limit}`;
+  const loading = fetching || (!!token && loadedKey !== requestKey);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const detailDrawerRef = useRef<HTMLDivElement>(null);
   const user = useSelector((state: RootState) => state.auth.user);
@@ -551,6 +553,7 @@ export default function OrderHistory() {
         }
       } finally {
         if (!cancelled) {
+          setLoadedKey(requestKey);
           setLoading(false);
         }
       }
