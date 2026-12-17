@@ -1411,11 +1411,11 @@ function RecurringOrdersList({
           className="rounded-[18px] border border-[#DCD8F5] bg-white p-4 sm:p-[18px]"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="mr-1 text-sm font-semibold text-[#1F2937] sm:text-[14px]">
+            <h3 className="w-full text-sm font-semibold text-[#1F2937] sm:mr-1 sm:w-auto sm:text-[14px]">
               {order.title}
             </h3>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-medium ${getRecurringStatusClass(order.status)}`}
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-semibold ${getRecurringStatusClass(order.status)}`}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-current" />
               {order.status}
