@@ -42,6 +42,7 @@ export interface RecurringOrderPreview {
   isFinalized?: boolean;
   ordType?: string;
   nextOrderDate?: string | null;
+  pausedUntilEnd?: boolean;
 }
 
 const outlineButtonClass =
@@ -122,8 +123,8 @@ export default function RecurringOrderDetails({
   onViewOrder,
   onViewInvoice,
   onBack,
-  onPauseSubscription,
   onCancelSubscription,
+  onStatusChange,
 }: {
   order: RecurringOrderPreview;
   orders: RecurringOrderPreview[];
@@ -131,8 +132,8 @@ export default function RecurringOrderDetails({
   onViewOrder: (orderId: string) => void;
   onViewInvoice: (order: RecurringOrderPreview) => void;
   onBack: () => void;
-  onPauseSubscription?: (order: RecurringOrderPreview) => void;
   onCancelSubscription?: (order: RecurringOrderPreview) => void;
+  onStatusChange?: (orderId: string, status: RecurringOrderStatus) => void;
 }) {
   const recurringFallbackOrders = useMemo(
     () =>
@@ -191,9 +192,9 @@ export default function RecurringOrderDetails({
           schedule:
             selectedDays.length > 0
               ? formatRecurringSchedule(
-                selectedDays,
-                header.scheduleType || order.schedule,
-              )
+                  selectedDays,
+                  header.scheduleType || order.schedule,
+                )
               : header.scheduleType || order.schedule,
           deliveryType: header.deliveryType || order.deliveryType,
           scheduleTime: header.scheduleTime || order.scheduleTime,
@@ -202,6 +203,7 @@ export default function RecurringOrderDetails({
             ? formatOrdinalDate(header.ordersUntil)
             : "N/A",
           nextOrderDate: header.nextOrderDate ?? null,
+          pausedUntilEnd: Boolean(header.pausedUntilEnd),
         });
         setScheduledOrders(
           (data.orders || [])
@@ -234,7 +236,7 @@ export default function RecurringOrderDetails({
             })),
         );
       } catch {
-        setScheduledOrders(recurringFallbackOrders);
+        if (isMounted) setScheduledOrders(recurringFallbackOrders);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -269,11 +271,8 @@ export default function RecurringOrderDetails({
     }
   };
 
-  // Save the selected pause dates, then refresh the details
-  const handleConfirmPause = async (
-    selectedDates: string[],
-    subscriptionId: number | string,
-  ) => {
+  // Save the selected pause dates, then update this page and Order History
+  const handleConfirmPause = async (selectedDates: string[]) => {
     const orderId = pauseData?.orderId ?? details.orderId;
     if (!orderId) {
       throw new Error("Order ID not found");
@@ -281,8 +280,10 @@ export default function RecurringOrderDetails({
 
     await pauseOrderDates(token, orderId, selectedDates);
 
+    setDetails((prev) => ({ ...prev, status: "Paused" }));
     setPauseSaved(true);
     setReloadKey((k) => k + 1);
+    onStatusChange?.(String(orderId), "Paused");
   };
 
   // Cancel subscription handlers
@@ -308,6 +309,7 @@ export default function RecurringOrderDetails({
       setShowCancelModal(false);
       setReloadKey((k) => k + 1);
       onCancelSubscription?.(updatedDetails);
+      onStatusChange?.(String(orderId), "Cancelled");
     } catch (e: any) {
       setCancelError(e.message || "Failed to cancel subscription");
     } finally {
@@ -330,7 +332,6 @@ export default function RecurringOrderDetails({
   const canManageSubscription =
     isSubscription &&
     !cancelSaved &&
-    details.status !== "Cancelled" &&
     (details.status === "Active" || details.status === "Paused");
 
   return (
@@ -391,42 +392,43 @@ export default function RecurringOrderDetails({
           </div>
         </div>
 
-        {/* Next order message, shown only while paused */}
-        {details.status === "Paused" && details.nextOrderDate && (
-          <div className="mt-5 flex items-start gap-3 rounded-xl bg-[#FFECE7] px-4 py-3 text-sm text-[#1F2937]">
-            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#FF6232]" />
-            <p>
-              You will get your next order by{" "}
-              <strong>
-                {formatOrdinalDate(`${details.nextOrderDate}T00:00:00`)}
-              </strong>
-              . Confirm it by{" "}
-              <strong>
-                {formatOrdinalDate(getConfirmByDate(details.nextOrderDate))}
-              </strong>
-              .
-            </p>
-          </div>
-        )}
+        {details.status === "Paused" &&
+          (details.pausedUntilEnd || details.nextOrderDate) && (
+            <div className="mt-5 flex items-start gap-3 rounded-xl bg-[#FFECE7] px-4 py-3 text-sm text-[#1F2937]">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#FF6232]" />
+              {details.pausedUntilEnd ? (
+                <p>
+                  You won&rsquo;t receive any further orders under this
+                  subscription, as you&rsquo;ve paused deliveries until the
+                  final delivery date.
+                </p>
+              ) : (
+                <p>
+                  You will get your next order by{" "}
+                  <strong>
+                    {formatOrdinalDate(`${details.nextOrderDate}T00:00:00`)}
+                  </strong>
+                  . Confirm it by{" "}
+                  <strong>
+                    {formatOrdinalDate(getConfirmByDate(details.nextOrderDate!))}
+                  </strong>
+                  .
+                </p>
+              )}
+            </div>
+          )}
 
         {canManageSubscription && (
           <div className="mt-5 flex flex-col gap-3 border-t border-[#DCD8F5] pt-5 sm:flex-row sm:flex-wrap sm:justify-end">
-            {(details.status === "Paused" ||
-              (!pauseSaved && !hasPausedDates)) && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    details.status === "Paused"
-                      ? onPauseSubscription?.(details)
-                      : openPauseModal()
-                  }
-                  className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
-                >
-                  {details.status === "Paused"
-                    ? "Resume Subscription"
-                    : "Pause Subscription"}
-                </button>
-              )}
+            {details.status === "Active" && !pauseSaved && !hasPausedDates && (
+              <button
+                type="button"
+                onClick={openPauseModal}
+                className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
+              >
+                Pause Subscription
+              </button>
+            )}
 
             <button
               type="button"
