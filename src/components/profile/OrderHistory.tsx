@@ -289,14 +289,16 @@ export default function OrderHistory() {
   homeUrlRef.current = homeUrl;
 
   useEffect(() => {
+    // Restore only when returning to the entry we marked before opening an invoice
+    if (new URLSearchParams(window.location.search).get("restore") !== "1") return;
     try {
       const raw = sessionStorage.getItem("orderHistoryRestoreView");
       if (!raw) return;
-      sessionStorage.removeItem("orderHistoryRestoreView");
       const parsed = JSON.parse(raw);
       if (parsed?.activeTab === "one-time" || parsed?.activeTab === "recurring") {
         setActiveTab(parsed.activeTab);
       }
+      if (parsed?.filter) setFilter(parsed.filter);
       if (parsed?.selectedRecurringOrder) {
         setSelectedRecurringOrder(parsed.selectedRecurringOrder);
       }
@@ -822,8 +824,12 @@ export default function OrderHistory() {
     try {
       sessionStorage.setItem(
         "orderHistoryRestoreView",
-        JSON.stringify({ activeTab, selectedRecurringOrder }),
+        JSON.stringify({ activeTab, filter, selectedRecurringOrder }),
       );
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", "orderHistory");
+      url.searchParams.set("restore", "1");
+      window.history.replaceState(null, "", url.toString());
     } catch {
       // ignore storage errors
     }
@@ -903,7 +909,10 @@ export default function OrderHistory() {
             );
             setSelectedRecurringOrder(updatedOrder);
           }}
-          onBack={() => setSelectedRecurringOrder(null)}
+          onBack={() => {
+            sessionStorage.removeItem("orderHistoryRestoreView");
+            setSelectedRecurringOrder(null);
+          }}
         />
         {(selectedOrder || isFetchingDetails) &&
           typeof document !== "undefined" &&
