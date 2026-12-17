@@ -24,6 +24,9 @@ import {
   cancelOrder,
   getOrderConfirmation,
   confirmOrder,
+  getSubscriptionDeliveryConfirmation,
+  confirmSubscriptionDelivery,
+  cancelSubscriptionDelivery,
   type OrderConfirmationData,
 } from "@/services/retail-service";
 import { getCartInfo } from "@/services/auth-service";
@@ -83,14 +86,45 @@ const PaymentMethodCard: React.FC<{
   );
 };
 
+const ScheduledDateText: React.FC<{ label?: string | null }> = ({ label }) => {
+  const m = /^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/.exec(String(label || "").trim());
+  if (!m) return <>{label}</>;
+  const day = Number(m[2]);
+  const suffix =
+    day % 10 === 1 && day !== 11
+      ? "st"
+      : day % 10 === 2 && day !== 12
+        ? "nd"
+        : day % 10 === 3 && day !== 13
+          ? "rd"
+          : "th";
+  return (
+    <>
+      {day}
+      <sup>{suffix}</sup> {m[1]} {m[3]}
+    </>
+  );
+};
+
 const OrderConfirmationContent = () => {
   const searchParams = useSearchParams();
   const processedOrderId = searchParams.get("processedOrderId");
+  // Package Subscription delivery from the popup: no processorders row until confirm / cancel
+  const subscriptionOrderId = searchParams.get("subscriptionOrderId");
+  const sheduleDate = searchParams.get("sheduleDate");
+  const isSubscriptionDelivery =
+    !processedOrderId && !!subscriptionOrderId && !!sheduleDate;
+  const hasTarget = !!processedOrderId || isSubscriptionDelivery;
   const token = useSelector((state: RootState) => state.auth.token);
   const dispatch = useDispatch();
 
+  const loadOrder = () =>
+    isSubscriptionDelivery
+      ? getSubscriptionDeliveryConfirmation(token!, subscriptionOrderId!, sheduleDate!)
+      : getOrderConfirmation(token!, processedOrderId!);
+
   const [order, setOrder] = useState<OrderConfirmationData | null>(null);
-  const [loading, setLoading] = useState(!!processedOrderId);
+  const [loading, setLoading] = useState(hasTarget);
   const [error, setError] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -105,6 +139,8 @@ const OrderConfirmationContent = () => {
   const [showCardSelection, setShowCardSelection] = useState(false);
   const [cardChoice, setCardChoice] = useState<PaymentChoice>("new");
   const [saveCard, setSaveCard] = useState(false);
+  // Regular recurring delivery: processorders row created on the first confirm attempt
+  const [createdProcessOrderId, setCreatedProcessOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -126,12 +162,15 @@ const OrderConfirmationContent = () => {
     };
   }, [token]);
 
-  const notifyOrderConfirmed = async (paymentCompleted: boolean) => {
+  const notifyOrderConfirmed = async (
+    paymentCompleted: boolean,
+    invoiceNumber?: string | null, // subscription delivery: invoice is made on confirm
+  ) => {
     if (confirmationSmsSent.current || !order || !token) return;
 
     const message = buildOrderConfirmationSms({
       paymentType: order.summary.paymentType,
-      invNo: order.invoiceNumber,
+      invNo: invoiceNumber ?? order.invoiceNumber,
       paymentCompleted,
     });
     if (!message) return;
@@ -151,11 +190,11 @@ const OrderConfirmationContent = () => {
   };
 
   useEffect(() => {
-    if (!processedOrderId || !token) return;
+    if (!hasTarget || !token) return;
     let cancelled = false;
 
     setLoading(true);
-    getOrderConfirmation(token, processedOrderId)
+    loadOrder()
       .then((data) => {
         if (cancelled) return;
         setOrder(data);
@@ -173,7 +212,8 @@ const OrderConfirmationContent = () => {
     return () => {
       cancelled = true;
     };
-  }, [processedOrderId, token]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [processedOrderId, subscriptionOrderId, sheduleDate, token]);
 
   useEffect(() => {
     if (!processedOrderId || !token || !order || order.isConfirmed) return;
@@ -220,12 +260,47 @@ const OrderConfirmationContent = () => {
     );
   }
 
+  // processorders row to act on (a subscription delivery may not have one yet)
+  const targetProcessOrderId =
+    processedOrderId ??
+    createdProcessOrderId ??
+    (order.processOrderId ? String(order.processOrderId) : null);
+  const isNewSubscriptionDelivery = isSubscriptionDelivery && !targetProcessOrderId;
+  const isPrepaid = order.summary.paymentType === "PREPAID";
+
   const handleConfirm = async () => {
-    if (!token || !processedOrderId || submitting) return;
+    if (!token || submitting) return;
 
     // if (typeof window !== "undefined") {
     window.scrollTo({ top: 0, behavior: "smooth" });
     // }
+
+    // Package Subscription delivery: the backend creates the processorders row (with QR) now
+    if (isNewSubscriptionDelivery && isPrepaid) {
+      try {
+        setSubmitting(true);
+        setActionError(null);
+        const result = await confirmSubscriptionDelivery(
+          token,
+          subscriptionOrderId!,
+          sheduleDate!,
+        );
+        setOrder((prev) =>
+          prev ? { ...prev, isConfirmed: true, invoiceNumber: result.invoiceNumber } : prev,
+        );
+        setSubmitting(false);
+        notifyOrderConfirmed(true, result.invoiceNumber);
+        setSuccessVisible(true);
+      } catch (err: any) {
+        setActionError(
+          err?.message || "Could not confirm your order. Please try again.",
+        );
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    if (!targetProcessOrderId && !isNewSubscriptionDelivery) return;
 
     const isCardPayment =
       order?.summary.paymentType === "CARD" ||
@@ -240,6 +315,26 @@ const OrderConfirmationContent = () => {
     try {
       setSubmitting(true);
       setActionError(null);
+
+      let processedOrderId = targetProcessOrderId;
+      let invoiceNumber = order.invoiceNumber;
+
+      // Regular recurring delivery: create its processorders row first, then the normal flow
+      if (!processedOrderId) {
+        const created = await confirmSubscriptionDelivery(
+          token,
+          subscriptionOrderId!,
+          sheduleDate!,
+        );
+        processedOrderId = String(created.processOrderId);
+        invoiceNumber = created.invoiceNumber;
+        setCreatedProcessOrderId(processedOrderId);
+        setOrder((prev) =>
+          prev
+            ? { ...prev, invoiceNumber, processOrderId: created.processOrderId }
+            : prev,
+        );
+      }
 
       const result = await confirmOrder(
         token,
@@ -260,7 +355,7 @@ const OrderConfirmationContent = () => {
           if (fresh.isConfirmed) {
             setOrder(fresh);
             setSubmitting(false);
-            notifyOrderConfirmed(true);
+            notifyOrderConfirmed(true, invoiceNumber);
             setSuccessVisible(true);
             return;
           }
@@ -271,7 +366,7 @@ const OrderConfirmationContent = () => {
       }
 
       setSubmitting(false);
-      notifyOrderConfirmed(true);
+      notifyOrderConfirmed(true, invoiceNumber);
       setSuccessVisible(true);
     } catch (err: any) {
       if (
@@ -292,12 +387,17 @@ const OrderConfirmationContent = () => {
   };
 
   const handleCancelConfirm = async () => {
-    if (!token || !processedOrderId || submitting) return;
+    if (!token || submitting || (!targetProcessOrderId && !isNewSubscriptionDelivery)) return;
 
     try {
       setSubmitting(true);
       setActionError(null);
-      await cancelOrder(token, processedOrderId);
+      if (isNewSubscriptionDelivery) {
+        // Recurring delivery with no row yet: saved as a 'Cancelled' processorders row
+        await cancelSubscriptionDelivery(token, subscriptionOrderId!, sheduleDate!);
+      } else {
+        await cancelOrder(token, targetProcessOrderId!);
+      }
       try {
         const updatedCartInfo = await getCartInfo(token);
         dispatch(updateCartInfo(updatedCartInfo));
@@ -322,7 +422,8 @@ const OrderConfirmationContent = () => {
   return (
     <main
       aria-busy={submitting}
-      className="-mt-6 mx-auto w-full max-w-[1200px] px-4 pb-8 pt-3 sm:px-6 lg:px-8"
+      className={`mx-auto w-full max-w-[1200px] px-4 pb-8 sm:px-6 lg:px-8 ${showCardSelection ? "pt-4 md:pt-3 md:-mt-6" : "pt-4 md:-mt-6 md:pt-3"
+        }`}
     >
       <Loader
         isVisible={submitting}
@@ -338,7 +439,7 @@ const OrderConfirmationContent = () => {
               setActionError(null);
               setShowCardSelection(false);
             }}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-gray-900 underline underline-offset-2"
+            className="mt-8 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-gray-900 underline underline-offset-2 md:mt-0"
           >
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Go Back
@@ -350,7 +451,7 @@ const OrderConfirmationContent = () => {
       ) : (
         <>
           {/* Status pill */}
-          <span className="hidden items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2 md:inline-flex">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-2">
             <span className="h-2 w-2 rounded-full bg-[#FF6338]" />
             {/* Order Status: {order.statusLabel} */}
             <p className="text-[#475469] font-[600] text-xs md:text-sm">Order Status: Pending Review</p>
@@ -360,13 +461,13 @@ const OrderConfirmationContent = () => {
           <h1 className="mt-4 text-2xl font-bold text-gray-900 md:text-3xl">
             Order Confirmation
           </h1>
-          <p className="mt-1 text-sm text-gray-600 md:text-base">
-            Here is the updated total for your order{" "}
-            <span className="text-gray-900">
-              Invoice Number {order.invoiceNumber}
-            </span>{" "}
-            placed at {order.placedAt}.
-          </p>
+          {/* Subscription: no subtitle. Others: scheduled date (no invoice number) */}
+          {!isPrepaid && (
+            <p className="mt-1 text-sm text-gray-600 md:text-base">
+              Here is the updated total for your order scheduled to{" "}
+              <ScheduledDateText label={order.schedule.date} />.
+            </p>
+          )}
 
           {/* Action required */}
           <div className="mt-5 flex items-center gap-3 rounded-3xl bg-gray-100 px-5 py-4">
@@ -502,6 +603,14 @@ const OrderConfirmationContent = () => {
       <CancelOrderPopup
         open={cancelOpen}
         creditAmount={order.summary.creditApplied}
+        subscriptionRefund={
+          order.summary.paymentType === "PREPAID"
+            ? {
+                amount: order.summary.packagesTotal ?? order.summary.total,
+                endDate: order.summary.subscriptionEndDate,
+              }
+            : undefined
+        }
         onClose={() => setCancelOpen(false)}
         onConfirm={handleCancelConfirm}
       />

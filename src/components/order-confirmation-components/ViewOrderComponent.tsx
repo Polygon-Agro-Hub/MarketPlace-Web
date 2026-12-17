@@ -183,6 +183,8 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
   const isDelivery = summary.fulfillmentType === "delivery";
   const subTotal = (summary.packagesTotal ?? 0) + (summary.alaCarteTotal ?? 0);
   const creditApplied = summary.creditApplied ?? 0;
+  // Package Subscription delivery: already paid with the plan
+  const isPrepaid = summary.paymentType === "PREPAID";
   const amountToPay = Math.max(summary.total - creditApplied, 0);
   const payBy = ["COD", "COP", "CASH_CREDIT"].includes(summary.paymentType)
     ? "Cash"
@@ -207,24 +209,20 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
           }`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 px-4 py-4 sm:gap-3 sm:px-6 sm:py-5">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={onClose}
-              aria-label="Close order details"
-              className="rounded-full p-1 text-gray-800 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D]"
-            >
-              <ArrowRight className="h-6 w-6 cursor-pointer" />
-            </button>
-            <h2
-              id="view-order-title"
-              className="min-w-0 break-all text-sm font-bold leading-tight text-gray-900 sm:text-lg"
-            >
-              Order ID : #{details.invoiceNumber}
-            </h2>
-          </div>
+        {/* Close arrow on the left, order status centered (no invoice number) */}
+        <div className="relative flex items-center justify-center px-4 py-4 sm:px-6 sm:py-5">
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close order details"
+            className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-800 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E206D] sm:left-6"
+          >
+            <ArrowRight className="h-6 w-6 cursor-pointer" />
+          </button>
+          <h2 id="view-order-title" className="sr-only">
+            Order Details
+          </h2>
           <span
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium sm:px-6 sm:py-2 sm:text-sm ${getStatusClass(
               details.statusLabel,
@@ -418,7 +416,7 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
             <div className="space-y-4 border-t border-gray-200 px-5 py-5">
               {summary.packagesTotal !== undefined && (
                 <PriceRow
-                  label="Package(s)"
+                  label={isPrepaid ? "Package" : "Package(s)"}
                   value={formatMoney(summary.packagesTotal)}
                 />
               )}
@@ -479,21 +477,36 @@ const ViewOrderComponent: React.FC<ViewOrderComponentProps> = ({
                 </span>
               </div>
 
-              <div className="border-t border-gray-200 pt-4">
-                <PriceRow
-                  label="Paid Using Polygon wallet"
-                  value={formatMoney(creditApplied)}
-                />
-              </div>
+              {isPrepaid ? (
+                // Package Subscription: already paid with the plan
+                <div className="flex items-center gap-4 rounded-xl bg-emerald-50 px-5 py-5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-300">
+                    <Check className="h-4 w-4 text-gray-900" strokeWidth={3} />
+                  </span>
+                  <p className="text-sm text-emerald-700">
+                    You have already paid for this subscription, so you won&apos;t
+                    be charged again today!
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="border-t border-gray-200 pt-4">
+                    <PriceRow
+                      label="Paid Using Polygon wallet"
+                      value={formatMoney(creditApplied)}
+                    />
+                  </div>
 
-              <div className="flex items-center justify-between border-t border-gray-200 pt-5">
-                <span className="text-base font-bold text-gray-900">
-                  Amount to Pay in {payBy}
-                </span>
-                <span className="text-xl font-bold text-[#3E206D]">
-                  {formatMoney(amountToPay)}
-                </span>
-              </div>
+                  <div className="flex items-center justify-between border-t border-gray-200 pt-5">
+                    <span className="text-base font-bold text-gray-900">
+                      Amount to Pay in {payBy}
+                    </span>
+                    <span className="text-xl font-bold text-[#3E206D]">
+                      {formatMoney(amountToPay)}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
           </section>
         </div>

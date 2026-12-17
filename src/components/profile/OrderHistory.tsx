@@ -9,8 +9,8 @@ import Select, { ActionMeta, SingleValue } from "react-select";
 import Loader from "@/components/loader-spinner/Loader";
 import { getOrderHistory, getOrderDetails, getOrderComplaint } from "@/services/retail-order-service";
 import type { OrderComplaint } from "@/services/retail-order-service";
-import { FaAngleDown, FaInfoCircle, FaCommentDots, FaShoppingCart } from "react-icons/fa";
-import { ArrowLeft, ArrowRight, Truck, Store } from "lucide-react";
+import { FaAngleDown, FaCommentDots, FaShoppingCart } from "react-icons/fa";
+import { ArrowLeft, ArrowRight, CheckCircle2, Truck, Store } from "lucide-react";
 import SuccessPopup from "@/components/toast-messages/success-message";
 import {
   ReportComplaintModal,
@@ -19,6 +19,10 @@ import {
   COMPLAINT_STATUS,
 } from "@/components/complaints/OrderComplaintModals";
 import { cardTitleClass } from "@/components/profile/personal-details/shared";
+import RecurringOrderDetailsComponent, {
+  normalizeRecurringStatus,
+  type RecurringOrderPreview,
+} from "@/components/profile/RecurringOrderDetails";
 
 // Define interfaces based on the API responses
 interface DetailedItem {
@@ -99,10 +103,12 @@ interface DetailedOrder {
   additionalItems?: DetailedItem[];
   discount?: string;
   deliveryFee?: number;
+  displayDeliveryFee?: number;
   couponDiscount?: number;
   isFreeDeliveryCoupon?: boolean;
   serviceFee?: number;
   title: string;
+  ordType?: string;
 }
 
 // Service fee applies only to Dash retail orders without packages
@@ -141,6 +147,18 @@ function formatQuantity(quantity: string | number, unit: string = ""): string {
       : numQty.toFixed(2).replace(/\.?0+$/, "");
   return unit ? `${formattedQty}${unit}` : formattedQty;
 }
+
+const WEEK_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const DAY_ALIASES: Record<string, string> = {
+  mo: "Monday", mon: "Monday", monday: "Monday",
+  tu: "Tuesday", tue: "Tuesday", tues: "Tuesday", tuesday: "Tuesday",
+  we: "Wednesday", wed: "Wednesday", weds: "Wednesday", wednesday: "Wednesday",
+  th: "Thursday", thu: "Thursday", thur: "Thursday", thurs: "Thursday", thursday: "Thursday",
+  fr: "Friday", fri: "Friday", friday: "Friday",
+  sa: "Saturday", sat: "Saturday", saturday: "Saturday",
+  su: "Sunday", sun: "Sunday", sunday: "Sunday",
+};
 
 const ALLOWED_ORDER_STATUSES = [
   "ordered",
@@ -242,9 +260,18 @@ export default function OrderHistory() {
   const token = useSelector((state: RootState) => state.auth.token);
 
   const [orders, setOrders] = useState<OrderSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [recurringOrders, setRecurringOrders] = useState<RecurringOrderPreview[]>([]);
+  const [oneTimeCount, setOneTimeCount] = useState<number | null>(null);
+  const [recurringCount, setRecurringCount] = useState<number | null>(null);
+  const [fetching, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState("");
   const [filterLoading, setFilterLoading] = useState(false);
   const [filter, setFilter] = useState("this-week");
+  const [activeTab, setActiveTab] = useState<"one-time" | "recurring">(
+    "one-time",
+  );
+  const [selectedRecurringOrder, setSelectedRecurringOrder] =
+    useState<RecurringOrderPreview | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<DetailedOrder | null>(
     null,
   );
@@ -255,12 +282,55 @@ export default function OrderHistory() {
   const [hasMore, setHasMore] = useState(false);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [limit, setLimit] = useState(10);
-
+  const [refreshKey, setRefreshKey] = useState(0);
+  const requestKey = `${activeTab}|${filter}|${limit}|${refreshKey}`;
+  const loading = fetching || (!!token && loadedKey !== requestKey);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const detailDrawerRef = useRef<HTMLDivElement>(null);
   const user = useSelector((state: RootState) => state.auth.user);
   const homeUrl = user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
   const homeUrlRef = useRef(homeUrl);
   homeUrlRef.current = homeUrl;
+
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("restore") !== "1") return;
+
+    try {
+      const raw = sessionStorage.getItem("orderHistoryRestoreView");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.activeTab === "one-time" || parsed?.activeTab === "recurring") {
+          setActiveTab(parsed.activeTab);
+        }
+        if (parsed?.filter) setFilter(parsed.filter);
+        if (parsed?.selectedRecurringOrder) {
+          setSelectedRecurringOrder(parsed.selectedRecurringOrder);
+        }
+      }
+    } catch {
+      // ignore invalid saved data
+    }
+
+    // Used once: clear it so the next visit starts on the One-Time list
+    sessionStorage.removeItem("orderHistoryRestoreView");
+    url.searchParams.delete("restore");
+    url.searchParams.delete("tab");
+    window.history.replaceState(null, "", url.toString());
+  }, []);
+
+  useEffect(() => {
+    if (selectedRecurringOrder) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+  }, [selectedRecurringOrder]);
+
+  useEffect(() => {
+    if (detailDrawerRef.current) {
+      detailDrawerRef.current.scrollTop = 0;
+    }
+  }, [selectedOrder, isFetchingDetails]);
 
   useEffect(() => {
     if (sessionStorage.getItem("blockBackOnOrderHistory") !== "1") return;
@@ -296,6 +366,35 @@ export default function OrderHistory() {
     return () => window.removeEventListener("resize", update);
   }, []);
 
+
+  const toAmount = (value: unknown): number => {
+    if (typeof value === "number") return isNaN(value) ? 0 : value;
+    const n = parseFloat(
+      String(value ?? "")
+        .replace(/Rs\.?/gi, "")
+        .replace(/[^0-9.-]/g, ""),
+    );
+    return isNaN(n) ? 0 : n;
+  };
+
+  const getListTotal = (order: any): number => {
+    const fullTotal = toAmount(order.fullTotal);
+    const isDelivered =
+      String(order.processStatus || "").trim().toLowerCase() === "delivered";
+    if (
+      !isDelivered ||
+      order.curDlvrCharge == null ||
+      order.deliveryCharge == null ||
+      order.isFreeDeliveryCoupon ||
+      order.hasFreeDeliveryCoupon
+    ) {
+      return fullTotal;
+    }
+    const oldFee = toAmount(order.deliveryCharge);
+    const newFee = toAmount(order.curDlvrCharge);
+    return fullTotal - oldFee + newFee;
+  };
+
   // ── Normalize raw API rows → OrderSummary[] ──
   const normalizeOrders = (orderHistory: any[]): OrderSummary[] =>
     orderHistory
@@ -307,7 +406,7 @@ export default function OrderHistory() {
           : "N/A",
         scheduleTime: order.scheduleTime || "N/A",
         deliveryType: order.delivaryMethod || "N/A",
-        total: formatCurrency(order.fullTotal || "0"),
+        total: formatCurrency(getListTotal(order)),
         orderPlaced: order.createdAt
           ? formatDateTime(order.createdAt, "date")
           : "N/A",
@@ -327,52 +426,222 @@ export default function OrderHistory() {
         ALLOWED_ORDER_STATUSES.includes(order.status.toLowerCase())
       );
 
-  // ── Reset + initial fetch whenever filter or limit changes ──
+
+
+  const normalizeRecurringOrders = (orderHistory: any[]): RecurringOrderPreview[] =>
+    orderHistory.map((order: any) => {
+      return {
+        id: String(order.orderId || order.invoiceNo || order.createdAt || "recurring-order"),
+        title: getRecurringTitle(order),
+        status: normalizeRecurringStatus(order.recurringStatus),
+        schedule: getRecurringScheduleLabel(order),
+        deliveryType: order.delivaryMethod || "Delivery",
+        recentOrderId: String(order.invoiceNo || order.orderId || "N/A"),
+        recentOrderStatus: order.processStatus || "Pending",
+        scheduleDate: order.scheduleDate
+          ? formatDateTime(order.scheduleDate, "date")
+          : "N/A",
+        total: formatCurrency(getListTotal(order)),
+        orderPlaced: order.createdAt
+          ? formatDateTime(order.createdAt, "date")
+          : "N/A",
+        scheduleTime: order.scheduleTime || "N/A",
+        orderId: order.orderId ? String(order.orderId) : undefined,
+        invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
+        processStatus: order.processStatus || "Pending",
+        isFinalized: order.isFinalized === true || order.isFinalized === 1,
+        ordType: order.ordType,
+      };
+    });
+
+  const extractTotalCount = (data: any): number | null => {
+    const raw =
+      data?.pagination?.total ??
+      data?.pagination?.totalCount ??
+      data?.pagination?.totalItems ??
+      data?.pagination?.totalOrders ??
+      data?.total;
+    if (raw === null || raw === undefined || raw === "") return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+
+  const resolveOrderCount = async (
+    firstPageData: any,
+    scheduleType: "one-time" | "recurring",
+    currentFilter: string,
+  ): Promise<number> => {
+    const serverTotal = extractTotalCount(firstPageData);
+    if (serverTotal !== null) {
+      return serverTotal;
+    }
+
+    const firstRows = Array.isArray(firstPageData?.orderHistory)
+      ? firstPageData.orderHistory
+      : [];
+    const normalize = (rows: any[]) =>
+      scheduleType === "one-time"
+        ? normalizeOrders(rows)
+        : normalizeRecurringOrders(rows);
+
+    const hasMorePages = Boolean(firstPageData?.pagination?.hasMore);
+    if (!hasMorePages) {
+      return normalize(firstRows).length;
+    }
+
+    // Use a fixed page size independent of viewport (mobile 5 vs desktop 10)
+    // so both views always compute the exact same count.
+    const countLimit = 10;
+    const seenIds = new Set<string>();
+    let total = 0;
+    let nextPage = 1;
+    let more = true;
+    const maxPages = 50;
+
+    while (more && nextPage <= maxPages) {
+      const pageData = await getOrderHistory(
+        token,
+        currentFilter,
+        scheduleType,
+        nextPage,
+        countLimit,
+      );
+      const rows = Array.isArray(pageData?.orderHistory)
+        ? pageData.orderHistory
+        : [];
+      const normalized = normalize(rows);
+      for (const item of normalized) {
+        const key =
+          scheduleType === "one-time"
+            ? (item as OrderSummary).orderId
+            : (item as RecurringOrderPreview).id;
+        if (!seenIds.has(key)) {
+          seenIds.add(key);
+          total += 1;
+        }
+      }
+      more = Boolean(pageData?.pagination?.hasMore) && rows.length > 0;
+      nextPage += 1;
+    }
+
+    return total;
+  };
+
+  // ── Reset + initial fetch whenever filter, limit, or activeTab changes ──
   useEffect(() => {
     if (!token) {
       setLoading(false);
+      setOneTimeCount(null);
+      setRecurringCount(null);
       return;
     }
+
+    let cancelled = false;
 
     const fetchInitial = async () => {
       try {
         setLoading(true);
         setOrders([]);
+        setRecurringOrders([]);
+        setOneTimeCount(null);
+        setRecurringCount(null);
         setPage(1);
         setHasMore(false);
 
-        const data = await getOrderHistory(token, filter, 1, limit);
-        const orderHistory = data.orderHistory || [];
+        const [oneTimeData, recurringData] = await Promise.all([
+          getOrderHistory(token, filter, "one-time", 1, limit),
+          getOrderHistory(token, "all", "recurring", 1, limit),
+        ]);
 
-        if (!Array.isArray(orderHistory)) {
-          setOrders([]);
-          return;
+        if (cancelled) return;
+
+        const oneTimeHistory = Array.isArray(oneTimeData?.orderHistory)
+          ? oneTimeData.orderHistory
+          : [];
+        const recurringHistory = Array.isArray(recurringData?.orderHistory)
+          ? recurringData.orderHistory
+          : [];
+
+        if (activeTab === "one-time") {
+          setOrders(normalizeOrders(oneTimeHistory));
+          setHasMore(oneTimeData?.pagination?.hasMore ?? false);
+        } else {
+          setRecurringOrders(normalizeRecurringOrders(recurringHistory));
+          setHasMore(recurringData?.pagination?.hasMore ?? false);
         }
-
-        setOrders(normalizeOrders(orderHistory));
-        setHasMore(data.pagination?.hasMore ?? false);
         setPage(2);
+
+        const [resolvedOneTimeCount, resolvedRecurringCount] = await Promise.all([
+          resolveOrderCount(oneTimeData, "one-time", filter),
+          resolveOrderCount(recurringData, "recurring", "all"),
+        ]);
+
+        if (cancelled) return;
+        setOneTimeCount(resolvedOneTimeCount);
+        setRecurringCount(resolvedRecurringCount);
       } catch {
-        setOrders([]);
+        if (!cancelled) {
+          setOrders([]);
+          setRecurringOrders([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoadedKey(requestKey);
+          setLoading(false);
+        }
       }
     };
 
     fetchInitial();
-  }, [token, filter, limit]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, filter, limit, activeTab, refreshKey]);
 
   // ── Load next page ──
   const loadMore = async () => {
     if (!token || isFetchingMore || !hasMore) return;
     try {
       setIsFetchingMore(true);
-      const data = await getOrderHistory(token, filter, page, limit);
+      const scheduleType = activeTab === "one-time" ? "one-time" : "recurring";
+      const data = await getOrderHistory(
+        token,
+        activeTab === "recurring" ? "all" : filter,
+        scheduleType,
+        page,
+        limit,
+      );
       const orderHistory = data.orderHistory || [];
 
       if (Array.isArray(orderHistory)) {
-        setOrders((prev) => [...prev, ...normalizeOrders(orderHistory)]);
-        setHasMore(data.pagination?.hasMore ?? false);
+        const nextHasMore = data.pagination?.hasMore ?? false;
+        const serverTotal = extractTotalCount(data);
+
+        if (activeTab === "one-time") {
+          const newItems = normalizeOrders(orderHistory);
+          setOrders((prev) => {
+            const updated = [...prev, ...newItems];
+            if (serverTotal !== null) {
+              setOneTimeCount(serverTotal);
+            } else if (!nextHasMore) {
+              setOneTimeCount(updated.length);
+            }
+            return updated;
+          });
+        } else {
+          const newItems = normalizeRecurringOrders(orderHistory);
+          setRecurringOrders((prev) => {
+            const updated = [...prev, ...newItems];
+            if (serverTotal !== null) {
+              setRecurringCount(serverTotal);
+            } else if (!nextHasMore) {
+              setRecurringCount(updated.length);
+            }
+            return updated;
+          });
+        }
+        setHasMore(nextHasMore);
         setPage((p) => p + 1);
       }
     } catch {
@@ -398,7 +667,7 @@ export default function OrderHistory() {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasMore, isFetchingMore, page]);
+  }, [hasMore, isFetchingMore, page, activeTab, loading, filterLoading]);
 
   // ── Lock page scroll while the order drawer is open ──
   useEffect(() => {
@@ -440,6 +709,7 @@ export default function OrderHistory() {
             : "N/A",
           status: apiOrder.processStatus || "Pending",
           fullName: apiOrder.fullName || "N/A",
+          ordType: apiOrder.ordType || selectedRecurringOrder?.ordType || "",
           title: apiOrder.title || "N/A",
           phonecode1: apiOrder.phonecode1 || "",
           phone1: apiOrder.phone1 || "",
@@ -512,6 +782,13 @@ export default function OrderHistory() {
             totalDiscount > 0 ? ` ${totalDiscount.toFixed(2)}` : " 0.00",
           ),
           deliveryFee: parseFloat(apiOrder.deliveryCharge || "0") || 0,
+          displayDeliveryFee:
+            parseFloat(
+              String(apiOrder.processStatus || "").trim().toLowerCase() === "delivered" &&
+                apiOrder.curDlvrCharge != null
+                ? apiOrder.curDlvrCharge
+                : apiOrder.deliveryCharge || "0",
+            ) || 0,
           couponDiscount: parseFloat(apiOrder.couponDiscount || "0") || 0,
           isFreeDeliveryCoupon:
             !!(apiOrder.isFreeDeliveryCoupon ?? apiOrder.hasFreeDeliveryCoupon) ||
@@ -586,7 +863,21 @@ export default function OrderHistory() {
     setShowComplaintSuccess(true);
   };
 
-  const handleViewInvoice = (order: OrderSummary) => {
+  const handleViewInvoice = (
+    order: Pick<OrderSummary, "orderId" | "invoiceNo" | "status" | "isFinalized">,
+  ) => {
+    try {
+      sessionStorage.setItem(
+        "orderHistoryRestoreView",
+        JSON.stringify({ activeTab, filter, selectedRecurringOrder }),
+      );
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", "orderHistory");
+      url.searchParams.set("restore", "1");
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      // ignore storage errors
+    }
     if (order.isFinalized) {
       router.push(
         `/history/post-invoice?orderId=${order.orderId}` +
@@ -637,77 +928,229 @@ export default function OrderHistory() {
     );
   };
 
+  if (selectedRecurringOrder) {
+    return (
+      <>
+        <RecurringOrderDetailsComponent
+          order={selectedRecurringOrder}
+          orders={recurringOrders}
+          token={token}
+          onViewOrder={fetchDetailedOrder}
+          onViewInvoice={(scheduledOrder) =>
+            handleViewInvoice({
+              orderId: scheduledOrder.orderId || scheduledOrder.id,
+              invoiceNo: scheduledOrder.invoiceNo || scheduledOrder.recentOrderId,
+              status: scheduledOrder.processStatus || scheduledOrder.recentOrderStatus,
+              isFinalized: scheduledOrder.isFinalized || false,
+            })
+          }
+          onCancelSubscription={(updatedOrder) => {
+            setRecurringOrders((prev) =>
+              prev.map((item) =>
+                item.id === updatedOrder.id
+                  ? { ...item, status: updatedOrder.status }
+                  : item,
+              ),
+            );
+            setSelectedRecurringOrder(updatedOrder);
+          }}
+          onBack={() => {
+            sessionStorage.removeItem("orderHistoryRestoreView");
+            setSelectedRecurringOrder(null);
+            setRefreshKey((k) => k + 1);
+          }}
+        />
+        {(selectedOrder || isFetchingDetails) &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div className="fixed inset-0 z-[1000] flex justify-end bg-black/50">
+              <div
+                ref={detailDrawerRef}
+                className="relative h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl animate-slideInRight sm:rounded-l-[20px]"
+              >
+                <Loader isVisible={isFetchingDetails} />
+                {selectedOrder && !isFetchingDetails && (
+                  <OrderDetailView
+                    order={selectedOrder}
+                    onClose={() => setSelectedOrder(null)}
+                  />
+                )}
+              </div>
+            </div>,
+            document.body,
+          )}
+      </>
+    );
+  }
+
   return (
     <div className="relative bg-white p-4 sm:p-6">
       <Loader isVisible={loading} />
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-3">
+      <div>
         <h2 className={cardTitleClass}>Order History</h2>
-        <div className="relative w-[140px] sm:w-[170px]">
-          <Select
-            instanceId="order-history-filter"
-            options={filterOptions}
-            value={filterOptions.find((option) => option.value === filter)}
-            onChange={handleFilterChange}
-            isSearchable={false}
-            className="text-xs lg:text-sm"
-            styles={{
-              control: (base, { isFocused }) => ({
-                ...base,
-                border: `1px solid ${isFocused ? "#FF6232" : "#E4E1F5"}`,
-                borderRadius: "9999px",
-                minHeight: "36px",
-                height: "36px",
-                backgroundColor: "#F8F7FF",
-                cursor: "pointer",
-                paddingLeft: "6px",
-                paddingRight: "12px",
-                boxShadow: "none",
-                ":hover": { borderColor: "#FF6232" },
-              }),
-              option: (base, { isFocused, isSelected }) => ({
-                ...base,
-                cursor: "pointer",
-                backgroundColor: isFocused ? "#FFF4F0" : "white",
-                color: isSelected ? "#FF6232" : "#111827",
-                fontWeight: isSelected ? 600 : 400,
-                padding: "8px 14px",
-              }),
-              menu: (base) => ({
-                ...base,
-                marginTop: "6px",
-                borderRadius: "12px",
-                overflow: "hidden",
-                border: "1px solid #E4E1F5",
-                boxShadow: "0 8px 24px rgba(17,24,39,0.10)",
-                zIndex: 30,
-              }),
-              singleValue: (base) => ({ ...base, color: "#111827" }),
-            }}
-            components={{
-              DropdownIndicator: () => (
-                <FaAngleDown className="text-[#111827] text-xs" />
-              ),
-              IndicatorSeparator: () => null,
-            }}
+
+        {/* Price notice */}
+        <div className="mt-4 rounded-[22px] bg-[#FEFBE8] px-4 py-2 text-[13px] leading-[1.55] text-[#111827] sm:px-[18px] sm:py-2">
+          <p>Please Note:</p>
+          <ol className="mt-0.5 list-decimal space-y-0.5 pl-6">
+            <li>
+              The à la carte prices may vary depending on the day. Therefore, the
+              total amount confirmed on the order date may differ from the
+              applicable prices on the delivery date.
+            </li>
+            <li>
+              For delivery orders where a free delivery promotion is not applied,
+              any increase or decrease in delivery charges will be adjusted and
+              applied based on the delivery fee applicable on the delivery date.
+            </li>
+          </ol>
+        </div>
+
+        {/* Order type tabs */}
+        <div className="mt-7 grid w-full grid-cols-2 items-stretch rounded-full bg-[#F8F7FF] p-1 sm:inline-flex sm:h-11 sm:w-auto sm:items-center">
+          <button
+            type="button"
+            onClick={() => setActiveTab("one-time")}
+            className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-[1.15] transition-colors sm:h-9 sm:min-h-0 sm:whitespace-nowrap sm:px-5 sm:py-2 sm:text-sm sm:leading-none ${activeTab === "one-time"
+              ? "bg-[#FF6232] text-white shadow-sm"
+              : "text-[#4B5872] hover:bg-white"
+              }`}
+          >
+            One-Time Orders
+            {activeTab === "one-time" &&
+              !loading &&
+              !filterLoading &&
+              oneTimeCount !== null
+              ? ` (${oneTimeCount})`
+              : ""}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("recurring")}
+            className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-2.5 py-1.5 text-center text-[11px] font-semibold leading-[1.15] transition-colors sm:h-9 sm:min-h-0 sm:whitespace-nowrap sm:px-5 sm:py-2 sm:text-sm sm:leading-none ${activeTab === "recurring"
+              ? "bg-[#FF6232] text-white shadow-sm"
+              : "text-[#4B5872] hover:bg-white"
+              }`}
+          >
+            Recurring Orders
+            {activeTab === "recurring" &&
+              !loading &&
+              !filterLoading &&
+              recurringCount !== null
+              ? ` (${recurringCount})`
+              : ""}
+          </button>
+        </div>
+
+        {/* Date filters apply only to one-time orders. Recurring orders show the full schedule. */}
+        {activeTab === "one-time" && (
+          <div className="relative mt-4 w-[136px] sm:w-[156px]">
+            <Select
+              instanceId="order-history-filter"
+              options={filterOptions}
+              value={filterOptions.find((option) => option.value === filter)}
+              onChange={handleFilterChange}
+              isSearchable={false}
+              className="text-xs lg:text-sm"
+              styles={{
+                control: (base, { isFocused }) => ({
+                  ...base,
+                  border: `1px solid ${isFocused ? "#FF6232" : "#DCD8F5"}`,
+                  borderRadius: "9999px",
+                  minHeight: "36px",
+                  height: "36px",
+                  backgroundColor: "white",
+                  cursor: "pointer",
+                  paddingLeft: "8px",
+                  paddingRight: "12px",
+                  boxShadow: "none",
+                  alignItems: "center",
+                  ":hover": { borderColor: "#FF6232" },
+                }),
+                valueContainer: (base) => ({
+                  ...base,
+                  padding: "0 4px",
+                }),
+                dropdownIndicator: (base) => ({
+                  ...base,
+                  padding: "0 2px",
+                }),
+                option: (base, { isFocused, isSelected }) => ({
+                  ...base,
+                  cursor: "pointer",
+                  backgroundColor: isFocused ? "#FFF4F0" : "white",
+                  color: isSelected ? "#FF6232" : "#111827",
+                  fontWeight: isSelected ? 600 : 400,
+                  padding: "8px 14px",
+                }),
+                menu: (base) => ({
+                  ...base,
+                  marginTop: "6px",
+                  borderRadius: "12px",
+                  overflow: "hidden",
+                  border: "1px solid #E4E1F5",
+                  boxShadow: "0 8px 24px rgba(17,24,39,0.10)",
+                  zIndex: 30,
+                }),
+                singleValue: (base) => ({ ...base, color: "#111827" }),
+              }}
+              components={{
+                DropdownIndicator: () => (
+                  <FaAngleDown className="text-[#111827] text-xs" />
+                ),
+                IndicatorSeparator: () => null,
+              }}
+            />
+          </div>
+        )}
+      </div>
+
+      {activeTab === "recurring" ? loading ? null : filterLoading ? (
+        <div className="flex h-[40vh] flex-col items-center justify-center text-center">
+          <Loader isVisible={true} />
+        </div>
+      ) : recurringOrders.length > 0 ? (
+        <>
+          <RecurringOrdersList
+            orders={recurringOrders}
+            onViewAll={setSelectedRecurringOrder}
           />
-        </div>
-      </div>
-
-      {/* Price notice */}
-      <div className="mt-4 border-b border-[#E4E1F5] pb-4">
-        <div className="flex items-start gap-2.5 rounded-xl bg-[#FEFBE8] px-4 py-3 text-xs lg:text-sm text-[#31111D]">
-          <FaInfoCircle className="mt-[3px] flex-shrink-0 text-[12px] text-[#4A2A1A]" />
-          <p>
-            Please note that the total amount on the delivery date may differ from
-            the amount shown on the order date. If there is any price difference,
-            the final amount applicable on the delivery date will be charged later.
+          <div ref={sentinelRef} className="h-4" />
+          {isFetchingMore && (
+            <div className="flex justify-center py-4">
+              <Loader isVisible={true} />
+            </div>
+          )}
+          {!hasMore && recurringOrders.length > 0 && !loading && (
+            <p className="py-4 text-center text-sm italic text-[#9CA3AF]">
+              — You&apos;ve reached the end —
+            </p>
+          )}
+        </>
+      ) : (
+        <div className="flex flex-col items-center justify-center py-10 text-center">
+          <div className="relative">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#FF6232] bg-[#FFF4F0] md:h-20 md:w-20">
+              <FaShoppingCart className="text-[22px] text-[#FF6232] md:text-[30px]" />
+            </span>
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FF6232] px-1 text-[10px] font-semibold text-white md:h-6 md:min-w-6 md:px-1.5 md:text-[11px]">
+              0
+            </span>
+          </div>
+          <p className="mt-4 text-sm font-medium text-[#111827]">
+            --No orders available here--
           </p>
+          <button
+            type="button"
+            onClick={() => router.push(homeUrl)}
+            className="mt-4 inline-flex h-[40px] items-center gap-2 rounded-full bg-[#FF6232] px-6 text-sm font-medium text-white shadow-[0_6px_16px_rgba(255,98,50,0.28)] transition-colors hover:bg-[#F0521F] cursor-pointer"
+          >
+            Start Shopping <ArrowRight size={16} />
+          </button>
         </div>
-      </div>
-
-      {loading ? null : filterLoading ? (
+      ) : loading ? null : filterLoading ? (
         <div className="flex flex-col items-center justify-center h-[40vh] text-center">
           <Loader isVisible={true} />
         </div>
@@ -773,7 +1216,7 @@ export default function OrderHistory() {
                   {renderDeliveryType(order.deliveryType)}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start lg:justify-end">
                   {renderComplaintButton(order)}
                   <button
                     onClick={() => fetchDetailedOrder(order.orderId)}
@@ -841,7 +1284,10 @@ export default function OrderHistory() {
         typeof document !== "undefined" &&
         createPortal(
           <div className="fixed inset-0 z-[1000] flex justify-end bg-black/50">
-            <div className="relative h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl animate-slideInRight sm:rounded-l-[20px]">
+            <div
+              ref={detailDrawerRef}
+              className="relative h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl animate-slideInRight sm:rounded-l-[20px]"
+            >
               <Loader isVisible={isFetchingDetails} />
               {selectedOrder && !isFetchingDetails && (
                 <OrderDetailView
@@ -887,6 +1333,160 @@ export default function OrderHistory() {
 
 /* ───────────── Order detail drawer (delivery + pickup) ───────────── */
 
+function getRecurringStatusClass(status: string): string {
+  switch (status.trim().toLowerCase()) {
+    case "active":
+      return "bg-[#D7F99B] text-[#356300]";
+    case "finished":
+      return "bg-[#147D64] text-white";
+    case "paused":
+      return "bg-[#D1ECFF] text-[#002B80]";
+    case "cancelled":
+    case "canceled":
+      return "bg-[#FFD6D4] text-[#9B1111]";
+    default:
+      return "bg-[#E5E7EB] text-[#4B5563]";
+  }
+}
+
+// Reads the selected days from whichever field the API sends (array, JSON string, or "Mon, Thu")
+function parseScheduleDays(order: any): string[] {
+  let raw =
+    order.selectedDays ?? order.scheduleDays ?? order.weekDays ??
+    order.recurringDays ?? order.days ?? order.scheduleDay;
+  if (raw == null || raw === "") return [];
+
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      raw = Array.isArray(parsed) ? parsed : raw;
+    } catch { /* plain string */ }
+  }
+  const list: string[] = Array.isArray(raw)
+    ? raw.map(String)
+    : String(raw).split(/[,&/|]+|\band\b/i);
+
+  const days = list
+    .map((d) => DAY_ALIASES[d.trim().toLowerCase()])
+    .filter(Boolean);
+
+  return Array.from(new Set(days)); // dedupe, keep the API's order
+}
+
+function getPackageNames(order: any): string {
+  return String(order.recurringPackageNames || "").trim();
+}
+
+function getWeekdayFromDate(value: any): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("en-US", {
+    timeZone: "Asia/Colombo",
+    weekday: "long",
+  });
+}
+
+function getRecurringTitle(order: any): string {
+  // ordType: "Subscription" → "... Subscription", "Regular" → "... Recurring Order"
+  const ordType = String(order.ordType || "").trim().toLowerCase();
+  const isSubscription = ordType === "subscription";
+  const isRegular = ordType === "regular";
+  const suffix = isSubscription ? "Subscription" : "Recurring Order";
+
+  const type = String(order.scheduleType || "").toLowerCase();
+  const days = parseScheduleDays(order);
+  const frequencyPrefix = /twice/.test(type)
+    ? "Twice a Week"
+    : /once/.test(type)
+      ? "Once a Week"
+      : days.length === 2
+        ? "Twice a Week"
+        : days.length === 1
+          ? "Once a Week"
+          : "";
+
+  if (isRegular) {
+    return frequencyPrefix ? `${frequencyPrefix} ${suffix}` : suffix;
+  }
+
+  const packageNames = getPackageNames(order);
+  if (packageNames) return `${packageNames} ${suffix}`;
+
+  return frequencyPrefix ? `${frequencyPrefix} ${suffix}` : suffix;
+}
+
+function getRecurringScheduleLabel(order: any): string {
+  const days = parseScheduleDays(order);
+  if (days.length > 0) return `Every ${days.join(" & ")}`;
+
+  // Package subscription without selectedDays → weekday of the schedule date
+  if (getPackageNames(order)) {
+    const weekday = getWeekdayFromDate(order.scheduleDate);
+    if (weekday) return `Every ${weekday}`;
+  }
+  return order.scheduleType || "Recurring Schedule";
+}
+
+function RecurringOrdersList({
+  orders,
+  onViewAll,
+}: {
+  orders: RecurringOrderPreview[];
+  onViewAll: (order: RecurringOrderPreview) => void;
+}) {
+  return (
+    <div className="mt-5 space-y-4 sm:space-y-[18px]">
+      {orders.map((order) => (
+        <article
+          key={order.id}
+          className="rounded-[18px] border border-[#DCD8F5] bg-white p-4 sm:p-[18px]"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="w-full text-sm font-semibold text-[#1F2937] sm:mr-1 sm:w-auto sm:text-[14px]">
+              {order.title}
+            </h3>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-semibold ${getRecurringStatusClass(order.status)}`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              {order.status}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFEAE4] px-3 py-1 text-[10px] font-semibold text-[#7A2210]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FF6232]" />
+              {order.schedule}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFEAE4] px-3 py-1 text-[10px] font-semibold text-[#4E423F]">
+              <Truck size={11} className="text-[#FF6232]" />
+              {order.deliveryType}
+            </span>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-[#F9F9FE] px-4 py-3 text-[11px] text-[#5D6678] sm:flex-row sm:items-center sm:justify-between sm:rounded-full sm:px-4 sm:py-2.5">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={15} className="shrink-0 text-[#009B83]" />
+              <span>
+                <strong className="font-semibold text-[#1F2937]">Recent Order:</strong>{" "}
+                Last Order: #{order.recentOrderId} •{" "}
+                <span className="font-semibold text-[#585F6B]">
+                  {order.recentOrderStatus}
+                </span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onViewAll(order)}
+              className="inline-flex h-8 cursor-pointer items-center justify-center gap-2 self-center rounded-full bg-[#FF6232] px-4 text-xs font-medium text-white transition-colors hover:bg-[#F0521F] sm:self-auto"
+            >
+              View Orders <ArrowRight size={14} />
+            </button>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 const InfoLabel = ({ children }: { children: React.ReactNode }) => (
   <p className="text-xs text-[#6B7280] mb-1">{children}</p>
 );
@@ -899,6 +1499,13 @@ function OrderDetailView({
   onClose: () => void;
 }) {
   const isPickup = order.deliveryType.toLowerCase() === "pickup";
+
+
+  const isSubscription =
+    String(order.ordType || "").trim().toLowerCase() === "subscription";
+  const hasPackages =
+    order.familyPackItems?.some((pack) => pack.items.length > 0) ?? false;
+  const hasAlaCarteItems = (order.additionalItems?.length ?? 0) > 0;
 
   const familyPackTotalNum =
     order.familyPackItems?.reduce(
@@ -924,15 +1531,17 @@ function OrderDetailView({
     2,
   );
 
-  const deliveryFeeNum = order.isFreeDeliveryCoupon ? 0 : order.deliveryFee || 0;
+  const deliveryFeeNum = order.isFreeDeliveryCoupon
+    ? 0
+    : order.displayDeliveryFee ?? order.deliveryFee ?? 0;
   const couponDiscountNum = order.couponDiscount || 0;
   const serviceFeeNum = order.serviceFee || 0;
   const grandTotal = formatAmount(
     familyPackTotalNum +
-      additionalItemsTotalNum +
-      deliveryFeeNum +
-      serviceFeeNum -
-      couponDiscountNum,
+    additionalItemsTotalNum +
+    deliveryFeeNum +
+    serviceFeeNum -
+    couponDiscountNum,
     2,
   );
 
@@ -1057,14 +1666,18 @@ function OrderDetailView({
               </span>
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-semibold text-[#1F2937]">For Packages</span>
-                <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(familyPackTotalNum, 2)}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-semibold text-[#1F2937]">For Ala Carte Items</span>
-                <span className="text-[14px] font-bold text-[#161C26]">Rs. {additionalItemsTotal}</span>
-              </div>
+              {hasPackages && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-[#1F2937]">For Packages</span>
+                  <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(familyPackTotalNum, 2)}</span>
+                </div>
+              )}
+              {!isSubscription && hasAlaCarteItems && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-[#1F2937]">For Ala Carte Items</span>
+                  <span className="text-[14px] font-bold text-[#161C26]">Rs. {additionalItemsTotal}</span>
+                </div>
+              )}
               {!isPickup && (
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -1076,7 +1689,7 @@ function OrderDetailView({
                     )}
                   </div>
                   <span className="text-[14px] font-bold text-[#161C26]">
-                    Rs. {formatAmount(order.isFreeDeliveryCoupon ? 0 : deliveryFeeNum, 2)}
+                    Rs. {formatAmount(order.isFreeDeliveryCoupon ? 0 : order.displayDeliveryFee || 0, 2)}
                   </span>
                 </div>
               )}
@@ -1102,7 +1715,7 @@ function OrderDetailView({
             </span>
           </div>
 
-          {order.familyPackItems?.map((pack, packIndex) => (
+          {order.familyPackItems?.filter((pack) => pack.items.length > 0).map((pack, packIndex) => (
             <React.Fragment key={packIndex}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
                 <span className="font-bold text-[#111827]">

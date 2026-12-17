@@ -262,7 +262,17 @@ const DeleteAccount: React.FC<DeleteAccountProps> = ({
                                     type="text"
                                     value={confirmText}
                                     maxLength={CONFIRM_WORD.length}
-                                    onChange={(e) => setConfirmText(e.target.value.toUpperCase())}
+                                    onChange={(e) => {
+                                        // Only typed text counts: ignore paste / drop that got through
+                                        // (e.g. a mobile keyboard's clipboard suggestion)
+                                        const inputType = (e.nativeEvent as InputEvent).inputType || "";
+                                        if (inputType.startsWith("insertFromPaste") || inputType === "insertFromDrop") return;
+                                        setConfirmText(e.target.value.toUpperCase());
+                                    }}
+                                    // The user must type the word themselves: no paste or drag-and-drop
+                                    onPaste={(e) => e.preventDefault()}
+                                    onDrop={(e) => e.preventDefault()}
+                                    onDragOver={(e) => e.preventDefault()}
                                     placeholder={CONFIRM_WORD}
                                     autoComplete="off"
                                     autoCapitalize="characters"

@@ -5,10 +5,10 @@ export const dayOptions = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 // Blocking date only. Must match TEMP_MIN_DELIVERY_DATE in the backend.
 export const TEMP_MIN_DELIVERY_DATE = "2026-12-12";
 
-export const MAX_RECURRING_WEEKS = 12; // 84 days (was 4)
+export const MAX_RECURRING_WEEKS = 4; // 28 days (was 4)
 
 // Weeks offered in the "Valid Period" dropdown
-export const VALID_PERIOD_WEEKS = [2, 3, 4, 12];
+export const VALID_PERIOD_WEEKS = [2, 3, 4];
 
 export const validPeriodOptions = VALID_PERIOD_WEEKS.map((week) => {
   const padded = String(week).padStart(2, "0");

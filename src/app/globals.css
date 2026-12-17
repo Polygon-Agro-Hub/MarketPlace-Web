@@ -134,3 +134,18 @@ body {
   
 }
 
+.package-slider-container .slick-track {
+  display: flex;
+}
+.package-slider-container .slick-slide {
+  float: none;
+  height: auto;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

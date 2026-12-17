@@ -144,13 +144,15 @@ export function mapPostInvoiceResponse(
 
   // Delivery fee
   let deliveryFee = "0.00";
+  let grandTotal = parseNum(invoiceDetails.grandTotal);
   if (invoiceDetails.deliveryMethod === "Pickup") {
     deliveryFee = "0.00";
   } else {
     const effectiveStatus = String(
       orderStatus || invoiceDetails.orderStatus || invoiceDetails.status || "",
     ).trim();
-    const currentDeliveryCharge = invoiceDetails.currentDeliveryCharge;
+    const currentDeliveryCharge =
+      invoiceDetails.curDlvrCharge ?? invoiceDetails.currentDeliveryCharge;
 
     if (
       String(invoiceDetails.deliveryMethod).trim().toLowerCase() ===
@@ -161,6 +163,8 @@ export function mapPostInvoiceResponse(
       String(currentDeliveryCharge).trim() !== ""
     ) {
       deliveryFee = String(currentDeliveryCharge);
+      grandTotal =
+        grandTotal - parseNum(deliveryCharge) + parseNum(currentDeliveryCharge);
     } else {
       deliveryFee = deliveryCharge || "0.00";
     }
@@ -188,7 +192,7 @@ export function mapPostInvoiceResponse(
       invoiceDetails.orderStatus ||
       response.data?.status ||
       "",
-    grandTotal: invoiceDetails.grandTotal || "0.00",
+    grandTotal: grandTotal.toFixed(2),
     isPaid: invoiceDetails.isPaid,
     isCoupon: invoiceDetails.isCoupon,
     couponType: invoiceDetails.couponType,
@@ -428,7 +432,8 @@ export function buildSummary(invoice: PostInvoiceData): InvoiceSummary {
 
 async function getLogoDataUrl(): Promise<string | null> {
   try {
-    const res = await fetch(encodeURI("/POLYGON LOGO26.png"));
+    const res = await fetch(encodeURI("/images/POLYGON LOGO26.png"));
+    if (!res.ok) throw new Error(`Logo request failed: ${res.status}`);
     const blob = await res.blob();
 
     const original: string = await new Promise((resolve, reject) => {

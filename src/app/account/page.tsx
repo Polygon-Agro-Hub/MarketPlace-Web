@@ -13,8 +13,21 @@ import CardDetails from "@/components/profile/CardDetails";
 import OrderHistory from "@/components/profile/OrderHistory";
 import Wallet from "@/components/profile/wallet/Wallet";
 
-// Tabs that can be opened directly with /account?tab=<key>
 const LINKABLE_TABS = ["orderHistory", "polygonWallet"];
+
+const SELECTED_TAB_KEY = "account:selectedTab";
+
+function isReloadOfThisPage(): boolean {
+  const entry = performance.getEntriesByType("navigation")[0] as
+    | PerformanceNavigationTiming
+    | undefined;
+  if (!entry || entry.type !== "reload") return false;
+  try {
+    return new URL(entry.name).pathname === window.location.pathname;
+  } catch {
+    return false;
+  }
+}
 
 export default function AccountPage() {
   const buyerType = useSelector(
@@ -24,22 +37,35 @@ export default function AccountPage() {
   const [selectedMenu, setSelectedMenu] = useState("personalDetails");
   const [isRightContentVisible, setIsRightContentVisible] = useState(true);
 
-  // Open a tab from the URL:
-  //   /account?tab=orderHistory | /account?tab=polygonWallet
-  //   /account?wallet=return&reference=...  (back from the wallet payment gateway)
-  //   /account?card=return                  (back from the save-card gateway)
-  // The query string is left untouched here: Wallet / CardDetails read it
-  // themselves and clean it up after they finish.
+  const selectMenu = (menu: string) => {
+    setSelectedMenu(menu);
+    try {
+      sessionStorage.setItem(SELECTED_TAB_KEY, menu);
+    } catch {
+      // storage unavailable (e.g. private mode): the tab just isn't remembered
+    }
+  };
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab");
 
     if (params.get("wallet") === "return") {
-      setSelectedMenu("polygonWallet");
+      selectMenu("polygonWallet");
     } else if (params.get("card") === "return") {
-      setSelectedMenu("cardDetails");
+      selectMenu("cardDetails");
     } else if (tab && LINKABLE_TABS.includes(tab)) {
-      setSelectedMenu(tab);
+      selectMenu(tab);
+    } else if (isReloadOfThisPage()) {
+      let saved: string | null = null;
+      try {
+        saved = sessionStorage.getItem(SELECTED_TAB_KEY);
+      } catch {
+        saved = null;
+      }
+      if (saved) setSelectedMenu(saved);
+    } else {
+      selectMenu("personalDetails");
     }
   }, []);
 
@@ -64,7 +90,7 @@ export default function AccountPage() {
         <div className="flex items-start gap-3 md:gap-5 mt-5">
           <LeftSidebar
             selectedMenu={selectedMenu}
-            setSelectedMenu={setSelectedMenu}
+            setSelectedMenu={selectMenu}
             onComplaintIconClick={handleComplaintIconClick}
           />
           {isRightContentVisible && (
@@ -85,13 +111,13 @@ export default function AccountPage() {
               {selectedMenu === "polygonWallet" && <Wallet />}
               {selectedMenu === "ExcludedItemList" && <ViewMyList />}
               {selectedMenu === "ViewMyList" && (
-                <ViewMyList setSelectedMenu={setSelectedMenu} />
+                <ViewMyList setSelectedMenu={selectMenu} />
               )}
               {selectedMenu === "AddMoreItems" && <AddMoreItems />}
               {selectedMenu === "deleteAccount" && buyerType !== "Wholesale" && (
                 <DeleteAccount
-                  onBack={() => setSelectedMenu("personalDetails")}
-                  onClearNegativeBalance={() => setSelectedMenu("polygonWallet")}
+                  onBack={() => selectMenu("personalDetails")}
+                  onClearNegativeBalance={() => selectMenu("polygonWallet")}
                 />
               )}
             </div>

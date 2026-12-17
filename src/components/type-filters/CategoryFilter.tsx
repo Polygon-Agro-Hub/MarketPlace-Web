@@ -37,6 +37,7 @@ interface Product {
   cropNameTamil: string;
   category: string;
   inCart: boolean; // NEW
+  isEnable?: number;
 }
 
 interface Category {
@@ -465,6 +466,7 @@ export default function CategoryFilter({ }: CategoryFilterProps) {
                       changeby={product.changeby}
                       displayType={product.displayType}
                       initialInCart={product.inCart}   // NEW
+                      outOfStock={Number(product.isEnable) === 0}
                       homeCategoryStyle
                     />
                   ))

@@ -647,7 +647,20 @@ useEffect(() => {
                 aria-label="Add an Account"
                 title="Add an Account"
               >
-                <FontAwesomeIcon icon={faUser} className="text-xl" aria-hidden="true" />
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-6 w-6"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="6.75" r="3.75" />
+                  <path d="M4 21v-2.5a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5V21Z" />
+                </svg>
               </button>
             )}
 
@@ -1048,8 +1061,8 @@ useEffect(() => {
 
       {/* Home-page section links (Fresh produce / How it works / ...) — home pages only */}
       {isHomePage && (
-      <nav className="bg-white px-2 md:px-6">
-        <div className="mx-auto flex min-h-10 max-w-[1600px] items-center gap-2 overflow-x-auto px-2 text-[11px] font-semibold md:gap-6 md:text-sm">
+      <nav className="border-t border-[#EEEEEE] bg-white px-2 md:px-6">
+        <div className="mx-auto flex min-h-10 max-w-[1600px] items-center gap-2 overflow-x-auto no-scrollbar px-2 text-[11px] font-semibold md:gap-6 md:text-sm">
           <a
             href={`${homeUrl}#shop-by-category`}
             onClick={(event) =>
