@@ -289,22 +289,30 @@ export default function OrderHistory() {
   homeUrlRef.current = homeUrl;
 
   useEffect(() => {
-    // Restore only when returning to the entry we marked before opening an invoice
-    if (new URLSearchParams(window.location.search).get("restore") !== "1") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("restore") !== "1") return;
+
     try {
       const raw = sessionStorage.getItem("orderHistoryRestoreView");
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed?.activeTab === "one-time" || parsed?.activeTab === "recurring") {
-        setActiveTab(parsed.activeTab);
-      }
-      if (parsed?.filter) setFilter(parsed.filter);
-      if (parsed?.selectedRecurringOrder) {
-        setSelectedRecurringOrder(parsed.selectedRecurringOrder);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.activeTab === "one-time" || parsed?.activeTab === "recurring") {
+          setActiveTab(parsed.activeTab);
+        }
+        if (parsed?.filter) setFilter(parsed.filter);
+        if (parsed?.selectedRecurringOrder) {
+          setSelectedRecurringOrder(parsed.selectedRecurringOrder);
+        }
       }
     } catch {
-      sessionStorage.removeItem("orderHistoryRestoreView");
+      // ignore invalid saved data
     }
+
+    // Used once: clear it so the next visit starts on the One-Time list
+    sessionStorage.removeItem("orderHistoryRestoreView");
+    url.searchParams.delete("restore");
+    url.searchParams.delete("tab");
+    window.history.replaceState(null, "", url.toString());
   }, []);
 
   useEffect(() => {
