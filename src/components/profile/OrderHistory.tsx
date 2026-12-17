@@ -108,6 +108,7 @@ interface DetailedOrder {
   isFreeDeliveryCoupon?: boolean;
   serviceFee?: number;
   title: string;
+  ordType?: string;
 }
 
 // Service fee applies only to Dash retail orders without packages
@@ -418,6 +419,7 @@ export default function OrderHistory() {
         invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
         processStatus: order.processStatus || "Pending",
         isFinalized: order.isFinalized === true || order.isFinalized === 1,
+        ordType: order.ordType,
       };
     });
 
@@ -676,6 +678,7 @@ export default function OrderHistory() {
             : "N/A",
           status: apiOrder.processStatus || "Pending",
           fullName: apiOrder.fullName || "N/A",
+          ordType: apiOrder.ordType || selectedRecurringOrder?.ordType || "",
           title: apiOrder.title || "N/A",
           phonecode1: apiOrder.phonecode1 || "",
           phone1: apiOrder.phone1 || "",
@@ -1465,6 +1468,13 @@ function OrderDetailView({
 }) {
   const isPickup = order.deliveryType.toLowerCase() === "pickup";
 
+
+  const isSubscription =
+    String(order.ordType || "").trim().toLowerCase() === "subscription";
+  const hasPackages =
+    order.familyPackItems?.some((pack) => pack.items.length > 0) ?? false;
+  const hasAlaCarteItems = (order.additionalItems?.length ?? 0) > 0;
+
   const familyPackTotalNum =
     order.familyPackItems?.reduce(
       (sum, pack) =>
@@ -1623,14 +1633,18 @@ function OrderDetailView({
               </span>
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-semibold text-[#1F2937]">For Packages</span>
-                <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(familyPackTotalNum, 2)}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-semibold text-[#1F2937]">For Ala Carte Items</span>
-                <span className="text-[14px] font-bold text-[#161C26]">Rs. {additionalItemsTotal}</span>
-              </div>
+              {hasPackages && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-[#1F2937]">For Packages</span>
+                  <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(familyPackTotalNum, 2)}</span>
+                </div>
+              )}
+              {!isSubscription && hasAlaCarteItems && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-[#1F2937]">For Ala Carte Items</span>
+                  <span className="text-[14px] font-bold text-[#161C26]">Rs. {additionalItemsTotal}</span>
+                </div>
+              )}
               {!isPickup && (
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -1668,7 +1682,7 @@ function OrderDetailView({
             </span>
           </div>
 
-          {order.familyPackItems?.map((pack, packIndex) => (
+          {order.familyPackItems?.filter((pack) => pack.items.length > 0).map((pack, packIndex) => (
             <React.Fragment key={packIndex}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
                 <span className="font-bold text-[#111827]">
