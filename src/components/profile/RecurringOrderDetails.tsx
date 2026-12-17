@@ -63,7 +63,7 @@ const formatPlanDuration = (
     return `${validityPeriod} ${isSubscription ? "Months" : "Weeks"}`;
   }
   if (isSubscription) {
-    const months = Math.max(1, Math.round(num / 4));
+    const months = Math.max(1, Math.round((num * 12) / 52));
     return `${months} ${months === 1 ? "Month" : "Months"}`;
   }
   return `${num} ${num === 1 ? "Week" : "Weeks"}`;
@@ -191,9 +191,9 @@ export default function RecurringOrderDetails({
           schedule:
             selectedDays.length > 0
               ? formatRecurringSchedule(
-                  selectedDays,
-                  header.scheduleType || order.schedule,
-                )
+                selectedDays,
+                header.scheduleType || order.schedule,
+              )
               : header.scheduleType || order.schedule,
           deliveryType: header.deliveryType || order.deliveryType,
           scheduleTime: header.scheduleTime || order.scheduleTime,
@@ -413,20 +413,20 @@ export default function RecurringOrderDetails({
           <div className="mt-5 flex flex-col gap-3 border-t border-[#DCD8F5] pt-5 sm:flex-row sm:flex-wrap sm:justify-end">
             {(details.status === "Paused" ||
               (!pauseSaved && !hasPausedDates)) && (
-              <button
-                type="button"
-                onClick={() =>
-                  details.status === "Paused"
-                    ? onPauseSubscription?.(details)
-                    : openPauseModal()
-                }
-                className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
-              >
-                {details.status === "Paused"
-                  ? "Resume Subscription"
-                  : "Pause Subscription"}
-              </button>
-            )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    details.status === "Paused"
+                      ? onPauseSubscription?.(details)
+                      : openPauseModal()
+                  }
+                  className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
+                >
+                  {details.status === "Paused"
+                    ? "Resume Subscription"
+                    : "Pause Subscription"}
+                </button>
+              )}
 
             <button
               type="button"
