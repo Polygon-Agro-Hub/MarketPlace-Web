@@ -1486,7 +1486,8 @@ function OrderDetailView({
     2,
   );
 
-  const deliveryFeeNum = order.isFreeDeliveryCoupon ? 0 : order.deliveryFee || 0;
+  const deliveryFeeNum =
+    isPickup || order.isFreeDeliveryCoupon ? 0 : order.displayDeliveryFee || 0;
   const couponDiscountNum = order.couponDiscount || 0;
   const serviceFeeNum = order.serviceFee || 0;
   const grandTotal = formatAmount(
