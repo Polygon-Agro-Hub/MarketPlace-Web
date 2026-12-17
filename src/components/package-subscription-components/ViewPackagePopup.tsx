@@ -208,7 +208,7 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={`${packageItem.displayName} package details`}
-      className="relative mx-auto flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[22px] bg-white text-[#171d27] shadow-2xl"
+      className="relative mx-auto flex max-h-[78vh] sm:max-h-[90vh] w-full flex-col overflow-hidden rounded-[22px] bg-white text-[#171d27] shadow-2xl"
       data-package-popup={packageItem.id}
     >
       <Loader isVisible={isNavigating} portal />
@@ -243,8 +243,8 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
           />
         </div>
 
-        <h3 className="mb-1 text-base font-semibold text-[#ff5635] sm:text-lg">{packageItem.displayName}</h3>
-        <p className="mb-4 text-sm leading-relaxed text-[#46536a]">{packageItem.description}</p>
+        <h3 className="mb-1 text-base font-semibold text-[#ff5635] sm:text-lg [overflow-wrap:anywhere]">{packageItem.displayName}</h3>
+        <p className="mb-4 text-sm leading-relaxed text-[#46536a] [overflow-wrap:anywhere]">{packageItem.description}</p>
 
         {/* Package items */}
         <div className="mb-4 grid grid-cols-2 gap-x-6">

@@ -234,7 +234,7 @@ export const CancelOrderPopup = ({
             type="button"
             onClick={handleConfirm}
             disabled={!isValid || loading}
-            className={`flex h-11 items-center cursor-pointer justify-center gap-2 rounded-[100px] ${subscriptionRefund ? "bg-[#FF0000]" : "bg-[#475469]"} text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300`}
+            className={`flex h-11 items-center cursor-pointer justify-center gap-2 rounded-[100px] bg-[#FF0000] text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300`}
           >
             {/* <svg
               width="15"

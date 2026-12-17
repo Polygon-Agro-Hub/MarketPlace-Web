@@ -108,6 +108,7 @@ interface DetailedOrder {
   isFreeDeliveryCoupon?: boolean;
   serviceFee?: number;
   title: string;
+  ordType?: string;
 }
 
 // Service fee applies only to Dash retail orders without packages
@@ -262,7 +263,8 @@ export default function OrderHistory() {
   const [recurringOrders, setRecurringOrders] = useState<RecurringOrderPreview[]>([]);
   const [oneTimeCount, setOneTimeCount] = useState<number | null>(null);
   const [recurringCount, setRecurringCount] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [fetching, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState("");
   const [filterLoading, setFilterLoading] = useState(false);
   const [filter, setFilter] = useState("this-week");
   const [activeTab, setActiveTab] = useState<"one-time" | "recurring">(
@@ -280,7 +282,9 @@ export default function OrderHistory() {
   const [hasMore, setHasMore] = useState(false);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [limit, setLimit] = useState(10);
-
+  const [refreshKey, setRefreshKey] = useState(0);
+  const requestKey = `${activeTab}|${filter}|${limit}|${refreshKey}`;
+  const loading = fetching || (!!token && loadedKey !== requestKey);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const detailDrawerRef = useRef<HTMLDivElement>(null);
   const user = useSelector((state: RootState) => state.auth.user);
@@ -288,21 +292,32 @@ export default function OrderHistory() {
   const homeUrlRef = useRef(homeUrl);
   homeUrlRef.current = homeUrl;
 
+
   useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("restore") !== "1") return;
+
     try {
       const raw = sessionStorage.getItem("orderHistoryRestoreView");
-      if (!raw) return;
-      sessionStorage.removeItem("orderHistoryRestoreView");
-      const parsed = JSON.parse(raw);
-      if (parsed?.activeTab === "one-time" || parsed?.activeTab === "recurring") {
-        setActiveTab(parsed.activeTab);
-      }
-      if (parsed?.selectedRecurringOrder) {
-        setSelectedRecurringOrder(parsed.selectedRecurringOrder);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.activeTab === "one-time" || parsed?.activeTab === "recurring") {
+          setActiveTab(parsed.activeTab);
+        }
+        if (parsed?.filter) setFilter(parsed.filter);
+        if (parsed?.selectedRecurringOrder) {
+          setSelectedRecurringOrder(parsed.selectedRecurringOrder);
+        }
       }
     } catch {
-      sessionStorage.removeItem("orderHistoryRestoreView");
+      // ignore invalid saved data
     }
+
+    // Used once: clear it so the next visit starts on the One-Time list
+    sessionStorage.removeItem("orderHistoryRestoreView");
+    url.searchParams.delete("restore");
+    url.searchParams.delete("tab");
+    window.history.replaceState(null, "", url.toString());
   }, []);
 
   useEffect(() => {
@@ -351,6 +366,35 @@ export default function OrderHistory() {
     return () => window.removeEventListener("resize", update);
   }, []);
 
+
+  const toAmount = (value: unknown): number => {
+    if (typeof value === "number") return isNaN(value) ? 0 : value;
+    const n = parseFloat(
+      String(value ?? "")
+        .replace(/Rs\.?/gi, "")
+        .replace(/[^0-9.-]/g, ""),
+    );
+    return isNaN(n) ? 0 : n;
+  };
+
+  const getListTotal = (order: any): number => {
+    const fullTotal = toAmount(order.fullTotal);
+    const isDelivered =
+      String(order.processStatus || "").trim().toLowerCase() === "delivered";
+    if (
+      !isDelivered ||
+      order.curDlvrCharge == null ||
+      order.deliveryCharge == null ||
+      order.isFreeDeliveryCoupon ||
+      order.hasFreeDeliveryCoupon
+    ) {
+      return fullTotal;
+    }
+    const oldFee = toAmount(order.deliveryCharge);
+    const newFee = toAmount(order.curDlvrCharge);
+    return fullTotal - oldFee + newFee;
+  };
+
   // ── Normalize raw API rows → OrderSummary[] ──
   const normalizeOrders = (orderHistory: any[]): OrderSummary[] =>
     orderHistory
@@ -362,7 +406,7 @@ export default function OrderHistory() {
           : "N/A",
         scheduleTime: order.scheduleTime || "N/A",
         deliveryType: order.delivaryMethod || "N/A",
-        total: formatCurrency(order.fullTotal || "0"),
+        total: formatCurrency(getListTotal(order)),
         orderPlaced: order.createdAt
           ? formatDateTime(order.createdAt, "date")
           : "N/A",
@@ -397,7 +441,7 @@ export default function OrderHistory() {
         scheduleDate: order.scheduleDate
           ? formatDateTime(order.scheduleDate, "date")
           : "N/A",
-        total: formatCurrency(order.fullTotal || "0"),
+        total: formatCurrency(getListTotal(order)),
         orderPlaced: order.createdAt
           ? formatDateTime(order.createdAt, "date")
           : "N/A",
@@ -406,6 +450,7 @@ export default function OrderHistory() {
         invoiceNo: order.invoiceNo ? String(order.invoiceNo) : undefined,
         processStatus: order.processStatus || "Pending",
         isFinalized: order.isFinalized === true || order.isFinalized === 1,
+        ordType: order.ordType,
       };
     });
 
@@ -541,6 +586,7 @@ export default function OrderHistory() {
         }
       } finally {
         if (!cancelled) {
+          setLoadedKey(requestKey);
           setLoading(false);
         }
       }
@@ -551,7 +597,7 @@ export default function OrderHistory() {
     return () => {
       cancelled = true;
     };
-  }, [token, filter, limit, activeTab]);
+  }, [token, filter, limit, activeTab, refreshKey]);
 
   // ── Load next page ──
   const loadMore = async () => {
@@ -663,6 +709,7 @@ export default function OrderHistory() {
             : "N/A",
           status: apiOrder.processStatus || "Pending",
           fullName: apiOrder.fullName || "N/A",
+          ordType: apiOrder.ordType || selectedRecurringOrder?.ordType || "",
           title: apiOrder.title || "N/A",
           phonecode1: apiOrder.phonecode1 || "",
           phone1: apiOrder.phone1 || "",
@@ -822,8 +869,12 @@ export default function OrderHistory() {
     try {
       sessionStorage.setItem(
         "orderHistoryRestoreView",
-        JSON.stringify({ activeTab, selectedRecurringOrder }),
+        JSON.stringify({ activeTab, filter, selectedRecurringOrder }),
       );
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", "orderHistory");
+      url.searchParams.set("restore", "1");
+      window.history.replaceState(null, "", url.toString());
     } catch {
       // ignore storage errors
     }
@@ -903,7 +954,11 @@ export default function OrderHistory() {
             );
             setSelectedRecurringOrder(updatedOrder);
           }}
-          onBack={() => setSelectedRecurringOrder(null)}
+          onBack={() => {
+            sessionStorage.removeItem("orderHistoryRestoreView");
+            setSelectedRecurringOrder(null);
+            setRefreshKey((k) => k + 1);
+          }}
         />
         {(selectedOrder || isFetchingDetails) &&
           typeof document !== "undefined" &&
@@ -1297,7 +1352,7 @@ function getRecurringStatusClass(status: string): string {
 // Reads the selected days from whichever field the API sends (array, JSON string, or "Mon, Thu")
 function parseScheduleDays(order: any): string[] {
   let raw =
-    order.scheduleDays ?? order.selectedDays ?? order.weekDays ??
+    order.selectedDays ?? order.scheduleDays ?? order.weekDays ??
     order.recurringDays ?? order.days ?? order.scheduleDay;
   if (raw == null || raw === "") return [];
 
@@ -1315,7 +1370,7 @@ function parseScheduleDays(order: any): string[] {
     .map((d) => DAY_ALIASES[d.trim().toLowerCase()])
     .filter(Boolean);
 
-  return WEEK_DAYS.filter((d) => days.includes(d)); // dedupe + Mon→Sun order
+  return Array.from(new Set(days)); // dedupe, keep the API's order
 }
 
 function getPackageNames(order: any): string {
@@ -1388,11 +1443,11 @@ function RecurringOrdersList({
           className="rounded-[18px] border border-[#DCD8F5] bg-white p-4 sm:p-[18px]"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="mr-1 text-sm font-semibold text-[#1F2937] sm:text-[14px]">
+            <h3 className="w-full text-sm font-semibold text-[#1F2937] sm:mr-1 sm:w-auto sm:text-[14px]">
               {order.title}
             </h3>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-medium ${getRecurringStatusClass(order.status)}`}
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-semibold ${getRecurringStatusClass(order.status)}`}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-current" />
               {order.status}
@@ -1445,6 +1500,13 @@ function OrderDetailView({
 }) {
   const isPickup = order.deliveryType.toLowerCase() === "pickup";
 
+
+  const isSubscription =
+    String(order.ordType || "").trim().toLowerCase() === "subscription";
+  const hasPackages =
+    order.familyPackItems?.some((pack) => pack.items.length > 0) ?? false;
+  const hasAlaCarteItems = (order.additionalItems?.length ?? 0) > 0;
+
   const familyPackTotalNum =
     order.familyPackItems?.reduce(
       (sum, pack) =>
@@ -1469,7 +1531,9 @@ function OrderDetailView({
     2,
   );
 
-  const deliveryFeeNum = order.isFreeDeliveryCoupon ? 0 : order.deliveryFee || 0;
+  const deliveryFeeNum = order.isFreeDeliveryCoupon
+    ? 0
+    : order.displayDeliveryFee ?? order.deliveryFee ?? 0;
   const couponDiscountNum = order.couponDiscount || 0;
   const serviceFeeNum = order.serviceFee || 0;
   const grandTotal = formatAmount(
@@ -1602,14 +1666,18 @@ function OrderDetailView({
               </span>
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-semibold text-[#1F2937]">For Packages</span>
-                <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(familyPackTotalNum, 2)}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-semibold text-[#1F2937]">For Ala Carte Items</span>
-                <span className="text-[14px] font-bold text-[#161C26]">Rs. {additionalItemsTotal}</span>
-              </div>
+              {hasPackages && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-[#1F2937]">For Packages</span>
+                  <span className="text-[14px] font-bold text-[#161C26]">Rs. {formatAmount(familyPackTotalNum, 2)}</span>
+                </div>
+              )}
+              {!isSubscription && hasAlaCarteItems && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-[#1F2937]">For Ala Carte Items</span>
+                  <span className="text-[14px] font-bold text-[#161C26]">Rs. {additionalItemsTotal}</span>
+                </div>
+              )}
               {!isPickup && (
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -1647,7 +1715,7 @@ function OrderDetailView({
             </span>
           </div>
 
-          {order.familyPackItems?.map((pack, packIndex) => (
+          {order.familyPackItems?.filter((pack) => pack.items.length > 0).map((pack, packIndex) => (
             <React.Fragment key={packIndex}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
                 <span className="font-bold text-[#111827]">

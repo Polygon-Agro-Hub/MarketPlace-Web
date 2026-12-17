@@ -25,6 +25,7 @@ export interface RecurringOrderPreview {
   title: string;
   status: RecurringOrderStatus;
   schedule: string;
+  scheduleType?: string;
   deliveryType: string;
   recentOrderId: string;
   recentOrderStatus: string;
@@ -42,6 +43,7 @@ export interface RecurringOrderPreview {
   isFinalized?: boolean;
   ordType?: string;
   nextOrderDate?: string | null;
+  pausedUntilEnd?: boolean;
 }
 
 const outlineButtonClass =
@@ -63,7 +65,7 @@ const formatPlanDuration = (
     return `${validityPeriod} ${isSubscription ? "Months" : "Weeks"}`;
   }
   if (isSubscription) {
-    const months = Math.max(1, Math.round(num / 4));
+    const months = Math.max(1, Math.round((num * 12) / 52));
     return `${months} ${months === 1 ? "Month" : "Months"}`;
   }
   return `${num} ${num === 1 ? "Week" : "Weeks"}`;
@@ -122,8 +124,8 @@ export default function RecurringOrderDetails({
   onViewOrder,
   onViewInvoice,
   onBack,
-  onPauseSubscription,
   onCancelSubscription,
+  onStatusChange,
 }: {
   order: RecurringOrderPreview;
   orders: RecurringOrderPreview[];
@@ -131,8 +133,8 @@ export default function RecurringOrderDetails({
   onViewOrder: (orderId: string) => void;
   onViewInvoice: (order: RecurringOrderPreview) => void;
   onBack: () => void;
-  onPauseSubscription?: (order: RecurringOrderPreview) => void;
   onCancelSubscription?: (order: RecurringOrderPreview) => void;
+  onStatusChange?: (orderId: string, status: RecurringOrderStatus) => void;
 }) {
   const recurringFallbackOrders = useMemo(
     () =>
@@ -186,6 +188,7 @@ export default function RecurringOrderDetails({
             ? String(header.subscriptionId)
             : order.subscriptionId,
           ordType: header.ordType || order.ordType,
+          scheduleType: header.scheduleType || order.scheduleType,
           status: normalizeRecurringStatus(header.status),
           displayName: header.displayName || order.displayName,
           schedule:
@@ -202,6 +205,7 @@ export default function RecurringOrderDetails({
             ? formatOrdinalDate(header.ordersUntil)
             : "N/A",
           nextOrderDate: header.nextOrderDate ?? null,
+          pausedUntilEnd: Boolean(header.pausedUntilEnd),
         });
         setScheduledOrders(
           (data.orders || [])
@@ -234,7 +238,7 @@ export default function RecurringOrderDetails({
             })),
         );
       } catch {
-        setScheduledOrders(recurringFallbackOrders);
+        if (isMounted) setScheduledOrders(recurringFallbackOrders);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -269,11 +273,8 @@ export default function RecurringOrderDetails({
     }
   };
 
-  // Save the selected pause dates, then refresh the details
-  const handleConfirmPause = async (
-    selectedDates: string[],
-    subscriptionId: number | string,
-  ) => {
+  // Save the selected pause dates, then update this page and Order History
+  const handleConfirmPause = async (selectedDates: string[]) => {
     const orderId = pauseData?.orderId ?? details.orderId;
     if (!orderId) {
       throw new Error("Order ID not found");
@@ -281,8 +282,10 @@ export default function RecurringOrderDetails({
 
     await pauseOrderDates(token, orderId, selectedDates);
 
+    setDetails((prev) => ({ ...prev, status: "Paused" }));
     setPauseSaved(true);
     setReloadKey((k) => k + 1);
+    onStatusChange?.(String(orderId), "Paused");
   };
 
   // Cancel subscription handlers
@@ -308,6 +311,7 @@ export default function RecurringOrderDetails({
       setShowCancelModal(false);
       setReloadKey((k) => k + 1);
       onCancelSubscription?.(updatedDetails);
+      onStatusChange?.(String(orderId), "Cancelled");
     } catch (e: any) {
       setCancelError(e.message || "Failed to cancel subscription");
     } finally {
@@ -330,8 +334,13 @@ export default function RecurringOrderDetails({
   const canManageSubscription =
     isSubscription &&
     !cancelSaved &&
-    details.status !== "Cancelled" &&
     (details.status === "Active" || details.status === "Paused");
+
+  const pageTitle = formatRecurringTitle(
+    details.displayName || details.title,
+    details.ordType,
+    details.scheduleType,
+  );
 
   return (
     <div className="min-h-full bg-white p-6 sm:p-8">
@@ -347,10 +356,7 @@ export default function RecurringOrderDetails({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-lg font-semibold text-[#1F2937] sm:text-xl">
-              {formatRecurringTitle(
-                details.displayName || details.title,
-                details.ordType,
-              )}
+              {pageTitle}
             </h1>
             <span className="rounded-full border border-[#FF6232] px-4 py-1 text-xs font-semibold text-[#FF6232]">
               {details.schedule}
@@ -391,40 +397,41 @@ export default function RecurringOrderDetails({
           </div>
         </div>
 
-        {/* Next order message, shown only while paused */}
-        {details.status === "Paused" && details.nextOrderDate && (
-          <div className="mt-5 flex items-start gap-3 rounded-xl bg-[#FFECE7] px-4 py-3 text-sm text-[#1F2937]">
-            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#FF6232]" />
-            <p>
-              You will get your next order by{" "}
-              <strong>
-                {formatOrdinalDate(`${details.nextOrderDate}T00:00:00`)}
-              </strong>
-              . Confirm it by{" "}
-              <strong>
-                {formatOrdinalDate(getConfirmByDate(details.nextOrderDate))}
-              </strong>
-              .
-            </p>
-          </div>
-        )}
+        {details.status === "Paused" &&
+          (details.pausedUntilEnd || details.nextOrderDate) && (
+            <div className="mt-5 flex items-start gap-3 rounded-xl bg-[#FFECE7] px-4 py-3 text-sm text-[#1F2937]">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#FF6232]" />
+              {details.pausedUntilEnd ? (
+                <p>
+                  You won&rsquo;t receive any further orders under this
+                  subscription, as you&rsquo;ve paused deliveries until the
+                  final delivery date.
+                </p>
+              ) : (
+                <p>
+                  You will get your next order by{" "}
+                  <strong>
+                    {formatOrdinalDate(`${details.nextOrderDate}T00:00:00`)}
+                  </strong>
+                  . Confirm it by{" "}
+                  <strong>
+                    {formatOrdinalDate(getConfirmByDate(details.nextOrderDate!))}
+                  </strong>
+                  .
+                </p>
+              )}
+            </div>
+          )}
 
         {canManageSubscription && (
           <div className="mt-5 flex flex-col gap-3 border-t border-[#DCD8F5] pt-5 sm:flex-row sm:flex-wrap sm:justify-end">
-            {(details.status === "Paused" ||
-              (!pauseSaved && !hasPausedDates)) && (
+            {details.status === "Active" && !pauseSaved && !hasPausedDates && (
               <button
                 type="button"
-                onClick={() =>
-                  details.status === "Paused"
-                    ? onPauseSubscription?.(details)
-                    : openPauseModal()
-                }
+                onClick={openPauseModal}
                 className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
               >
-                {details.status === "Paused"
-                  ? "Resume Subscription"
-                  : "Pause Subscription"}
+                Pause Subscription
               </button>
             )}
 
@@ -526,10 +533,7 @@ export default function RecurringOrderDetails({
 
       <CancelSubscriptionModal
         open={showCancelModal}
-        subscriptionName={formatRecurringTitle(
-          details.displayName || details.title,
-          details.ordType,
-        )}
+        subscriptionName={pageTitle}
         scheduleLabel={details.schedule}
         loading={cancelLoading}
         error={cancelError}
@@ -598,10 +602,26 @@ function formatRecurringSchedule(days: string[], fallback: string): string {
   return fullDays.length > 0 ? `Every ${fullDays.join(" & ")}` : fallback;
 }
 
-function formatRecurringTitle(value: string, ordType?: string): string {
-  const normalized = value.trim();
-  if (!normalized) return "Recurring Order";
+// "once a week" -> "Once a Week"
+function formatScheduleType(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word, index) =>
+      index > 0 && word === "a"
+        ? word
+        : word.charAt(0).toUpperCase() + word.slice(1),
+    )
+    .join(" ");
+}
 
+function formatRecurringTitle(
+  value: string,
+  ordType?: string,
+  scheduleType?: string,
+): string {
+  const normalized = value.trim();
   const baseName = normalized
     .replace(/\s*(subscription|recurring order)$/i, "")
     .trim();
@@ -609,9 +629,14 @@ function formatRecurringTitle(value: string, ordType?: string): string {
     .trim()
     .toLowerCase();
 
+  // Regular orders: "<scheduleType> Recurring Order"
+  if (type === "reguler" || type === "regular") {
+    const label = formatScheduleType(scheduleType || "") || baseName;
+    return label ? `${label} Recurring Order` : "Recurring Order";
+  }
+
+  if (!normalized) return "Recurring Order";
   if (type === "subscription") return `${baseName} Subscription`;
-  if (type === "reguler" || type === "regular")
-    return `${baseName} Recurring Order`;
 
   if (/subscription$/i.test(normalized)) return normalized;
   const title = normalized.toLowerCase();

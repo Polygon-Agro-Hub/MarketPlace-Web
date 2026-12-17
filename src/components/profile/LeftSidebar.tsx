@@ -19,7 +19,7 @@ import { clearCart } from "@/store/slices/cartSlice";
 
 interface LeftSidebarProps {
   selectedMenu: string;
-  setSelectedMenu: React.Dispatch<React.SetStateAction<string>>;
+  setSelectedMenu: (menu: string) => void;
   onComplaintIconClick: (isOpen: boolean) => void;
 }
 
