@@ -351,6 +351,35 @@ export default function OrderHistory() {
     return () => window.removeEventListener("resize", update);
   }, []);
 
+
+  const toAmount = (value: unknown): number => {
+    if (typeof value === "number") return isNaN(value) ? 0 : value;
+    const n = parseFloat(
+      String(value ?? "")
+        .replace(/Rs\.?/gi, "") 
+        .replace(/[^0-9.-]/g, ""), 
+    );
+    return isNaN(n) ? 0 : n;
+  };
+
+  const getListTotal = (order: any): number => {
+    const fullTotal = toAmount(order.fullTotal);
+    const isDelivered =
+      String(order.processStatus || "").trim().toLowerCase() === "delivered";
+    if (
+      !isDelivered ||
+      order.curDlvrCharge == null ||
+      order.deliveryCharge == null ||
+      order.isFreeDeliveryCoupon ||
+      order.hasFreeDeliveryCoupon
+    ) {
+      return fullTotal;
+    }
+    const oldFee = toAmount(order.deliveryCharge);
+    const newFee = toAmount(order.curDlvrCharge);
+    return fullTotal - oldFee + newFee;
+  };
+
   // ── Normalize raw API rows → OrderSummary[] ──
   const normalizeOrders = (orderHistory: any[]): OrderSummary[] =>
     orderHistory
@@ -362,7 +391,7 @@ export default function OrderHistory() {
           : "N/A",
         scheduleTime: order.scheduleTime || "N/A",
         deliveryType: order.delivaryMethod || "N/A",
-        total: formatCurrency(order.fullTotal || "0"),
+        total: formatCurrency(getListTotal(order)),
         orderPlaced: order.createdAt
           ? formatDateTime(order.createdAt, "date")
           : "N/A",
@@ -397,7 +426,7 @@ export default function OrderHistory() {
         scheduleDate: order.scheduleDate
           ? formatDateTime(order.scheduleDate, "date")
           : "N/A",
-        total: formatCurrency(order.fullTotal || "0"),
+        total: formatCurrency(getListTotal(order)),
         orderPlaced: order.createdAt
           ? formatDateTime(order.createdAt, "date")
           : "N/A",
@@ -1469,7 +1498,9 @@ function OrderDetailView({
     2,
   );
 
-  const deliveryFeeNum = order.isFreeDeliveryCoupon ? 0 : order.deliveryFee || 0;
+  const deliveryFeeNum = order.isFreeDeliveryCoupon
+    ? 0
+    : order.displayDeliveryFee ?? order.deliveryFee ?? 0;
   const couponDiscountNum = order.couponDiscount || 0;
   const serviceFeeNum = order.serviceFee || 0;
   const grandTotal = formatAmount(
