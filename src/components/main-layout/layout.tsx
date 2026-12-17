@@ -30,10 +30,10 @@ export default function MainLayout({
   }, [])
 
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       {isHeaderLoaded ? <Header /> : <HeaderSkeleton />}
-      <main className={contentOffset}>{children}</main>
+      <main className={`flex-1 ${contentOffset}`}>{children}</main>
       <Footer />
-    </>
+    </div>
   )
 }
