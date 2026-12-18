@@ -30,6 +30,7 @@ export interface OrderSummaryData {
   isSubscription?: boolean;
   packageName?: string; // Package Subscription: shown instead of "Package(s)"
   subscriptionEndDate?: string | null; // Package Subscription: YYYY-MM-DD (lastSheduleDate + 1 day)
+  cancelRefundAmount?: number; 
   total: number;
   creditApplied?: number;
   savedCard?: SavedCard;
