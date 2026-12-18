@@ -1,7 +1,24 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, type ChangeEvent } from "react";
 import { AlertTriangle } from "lucide-react";
+
+const BLOCKED_INPUT_TYPES = [
+  "insertFromPaste",
+  "insertFromDrop",
+  "insertFromYank",
+  "insertReplacementText",
+];
+
+// true only when the change came from typing one character (or deleting)
+const isManualTyping = (
+  e: ChangeEvent<HTMLInputElement>,
+  previousValue: string,
+): boolean => {
+  const inputType = (e.nativeEvent as InputEvent).inputType;
+  if (inputType && BLOCKED_INPUT_TYPES.includes(inputType)) return false;
+  return e.target.value.length - previousValue.length <= 1;
+};
 
 interface CancelSubscriptionModalProps {
   open: boolean;
@@ -114,8 +131,14 @@ export default function CancelSubscriptionModal({
           id="cancel-confirm"
           type="text"
           value={confirmText}
-          // strip spaces, including leading, trailing and pasted ones
-          onChange={(e) => setConfirmText(e.target.value.replace(/\s/g, ""))}
+          onPaste={(e) => e.preventDefault()}
+          onDrop={(e) => e.preventDefault()}
+          onChange={(e) => {
+            // only allow manual typing (no paste, drop or autocomplete)
+            if (!isManualTyping(e, confirmText)) return;
+            // strip spaces, including leading and trailing ones
+            setConfirmText(e.target.value.replace(/\s/g, ""));
+          }}
           placeholder="CANCEL"
           autoCapitalize="characters"
           autoComplete="off"
