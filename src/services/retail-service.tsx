@@ -77,6 +77,7 @@ export interface PendingConfirmationOrder {
   subscriptionOrderId?: number;
   sheduleDate?: string;
   ordType?: string; // 'Subscription' | 'Regular' (recurring)
+  orderType?: "One Time" | "Recurring" | "Subscription";
   visibleSince: string;
   status: string;
   updatedAt: string;

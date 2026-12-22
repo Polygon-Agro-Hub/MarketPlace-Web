@@ -259,7 +259,7 @@ const TopBanner: React.FC = () => {
                   </p>
                   <p className="truncate text-[9px] font-normal text-white sm:text-xs md:text-sm">
                     {`${
-                      orderNotification.ordType ??
+                      orderNotification.orderType ??
                       (orderNotification.ordType === "Subscription"
                         ? "Subscription"
                         : "One Time")
