@@ -92,10 +92,9 @@ export default function CancelSubscriptionModal({
             <li className="flex gap-2">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#DC2626] sm:mt-2" />
               <span>
-                Any payments made for paused or upcoming orders that
-                haven&apos;t been processed will be automatically refunded to
-                your <strong>Polygon Wallet</strong> at 7:00 AM on the day after
-                your subscription ends.
+                Any payments made for paused or upcoming orders that haven&apos;t been
+                processed will be automatically refunded to your{" "}
+                <strong>Polygon Wallet</strong>.
               </span>
             </li>
             <li className="flex gap-2">
@@ -145,11 +144,10 @@ export default function CancelSubscriptionModal({
           autoCorrect="off"
           spellCheck={false}
           disabled={loading || submitting}
-          className={`mt-1.5 h-8 w-full rounded-full border px-4 text-base font-semibold outline-none transition-colors focus:border-[#DC2626] sm:h-9 sm:text-xs ${
-            isMatch
+          className={`mt-1.5 h-8 w-full rounded-full border px-4 text-base font-semibold outline-none transition-colors focus:border-[#DC2626] sm:h-9 sm:text-xs ${isMatch
               ? "border-[#DC2626] text-[#B91C1C]"
               : "border-[#DC2626]/70 text-[#9CA3AF] placeholder:text-[#9CA3AF]"
-          }`}
+            }`}
         />
 
         {error && (
@@ -172,11 +170,10 @@ export default function CancelSubscriptionModal({
             type="button"
             onClick={handleConfirm}
             disabled={!canConfirm}
-            className={`inline-flex h-8 items-center justify-center rounded-full px-5 text-[13px] font-semibold transition-colors sm:h-9 sm:text-xs ${
-              canConfirm
+            className={`inline-flex h-8 items-center justify-center rounded-full px-5 text-[13px] font-semibold transition-colors sm:h-9 sm:text-xs ${canConfirm
                 ? "cursor-pointer bg-[#B91C1C] text-white hover:bg-[#991B1B]"
                 : "cursor-not-allowed bg-[#E5E7EB] text-[#9CA3AF]"
-            }`}
+              }`}
           >
             {submitting || loading ? "Cancelling..." : "Confirm Cancellation"}
           </button>
