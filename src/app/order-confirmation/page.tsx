@@ -602,7 +602,7 @@ const OrderConfirmationContent = () => {
 
       <CancelOrderPopup
         open={cancelOpen}
-        creditAmount={order.summary.creditApplied}
+        creditAmount={order.summary.cancelRefundAmount ?? order.summary.creditApplied}
         subscriptionRefund={
           order.summary.paymentType === "PREPAID"
             ? {
@@ -626,7 +626,7 @@ const OrderConfirmationContent = () => {
         isVisible={cancelSuccessVisible}
         title="Order cancelled successfully!"
         description={
-          order.summary.creditApplied
+          order.summary.cancelRefundAmount || order.summary.creditApplied
             ? "Your order has been cancelled, and your Polygon Wallet amount has been refunded."
             : "Your order has been cancelled."
         }

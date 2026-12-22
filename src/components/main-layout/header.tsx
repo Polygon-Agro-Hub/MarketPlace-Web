@@ -372,6 +372,15 @@ useEffect(() => {
   const isHomePage =
     normalizedPath === "/" || normalizedPath === "/wholesale/home";
 
+  const handleLogoClick = () => {
+    setLocalSearchInput("");
+    setActiveHeaderSection(null);
+    if (isSearchActive || searchTerm) dispatch(clearSearch());
+    if (normalizedPath === homeUrl) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   const handleSectionNavigation = (
     event: React.MouseEvent<HTMLAnchorElement>,
     sectionId: string,
@@ -575,10 +584,8 @@ useEffect(() => {
       </div>
 
       <header className="bg-white px-3 py-3 shadow-sm md:px-5 md:py-4">
-        {/* min-h-12 keeps the header the same height before and after login
-            (the profile pill is 48px); sticky bars below rely on a fixed top offset */}
         <div className="relative mx-auto flex min-h-12 max-w-[1600px] items-center gap-3 md:gap-6">
-          <Link href={homeUrl} className="shrink-0">
+          <Link href={homeUrl} className="shrink-0" onClick={handleLogoClick}>
             <Image
               src={glogo}
               alt="Polygon"
@@ -608,7 +615,7 @@ useEffect(() => {
                     value={localSearchInput}
                     onChange={handleSearchChange}
                     onKeyPress={handleSearchKeyPress}
-                    className="w-full rounded-full border border-[#DBDBF8] bg-[#F9F9FF] py-2.5 pl-11 pr-10 text-sm text-[#3E206D] placeholder-[#596579] focus:outline-none focus:ring-2 focus:ring-[#dedcff]"
+                    className="w-full rounded-full border border-[#DBDBF8] bg-[#F9F9FF] py-2.5 pl-11 pr-10 text-sm text-[#3E206D] placeholder-[#596579] outline-none transition focus:border-[#FF6232]"
                   />
                   <FontAwesomeIcon
                     icon={faMagnifyingGlass}
@@ -720,7 +727,7 @@ useEffect(() => {
                 placeholder="Try tomatoes, bananas or broccoli..."
                 value={localSearchInput}
                 onChange={handleSearchChange}
-                className="w-full rounded-full border border-[#DBDBF8] bg-[#F9F9FF] py-2.5 pl-11 pr-10 text-sm text-[#3E206D] placeholder-[#596579] focus:outline-none focus:ring-2 focus:ring-[#dedcff]"
+                className="w-full rounded-full border border-[#DBDBF8] bg-[#F9F9FF] py-2.5 pl-11 pr-10 text-sm text-[#3E206D] placeholder-[#596579] outline-none transition focus:border-[#FF6232]"
               />
               <button
                 type="submit"

@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
   Truck,
 } from "lucide-react";
+import HideOutOfStockToggle from "./HideOutOfStockToggle";
 
 interface Product {
   id: number;
@@ -77,6 +78,7 @@ export default function CategoryFilterWholesale() {
   const [countsLoading, setCountsLoading] = useState(true);
   const [refreshTick, setRefreshTick] = useState(0);
   const [showStickyCategoryNav, setShowStickyCategoryNav] = useState(false);
+  const [hideOutOfStock, setHideOutOfStock] = useState(false);
   const token = useSelector((state: RootState) => state.auth.token);
 
   const categoryStripRef = useRef<HTMLDivElement>(null);
@@ -232,6 +234,12 @@ export default function CategoryFilterWholesale() {
         : "border-transparent bg-[#f8f8fc] hover:border-[#e6e2f5]"
     }`;
 
+  // The toggle is only shown when search is inactive, so only filter then.
+  const visibleProducts =
+    hideOutOfStock && !isSearchActive
+      ? products.filter((product) => Number(product.isEnable) !== 0)
+      : products;
+
   return (
     <>
       <div className="mx-auto w-full max-w-[1800px]">
@@ -352,8 +360,9 @@ export default function CategoryFilterWholesale() {
 
             <div
               ref={categoryTabsRef}
-              className="mt-3 flex gap-2 overflow-x-auto border-b border-[#e8e7e4] pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="mt-3 flex flex-col gap-3 border-b border-[#e8e7e4] pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
             >
+            <div className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button type="button" onClick={() => handleCategorySelect("All")} aria-pressed={selectedCategory === "All"} className={pillClass(selectedCategory === "All")}>
                 All Produce
               </button>
@@ -368,6 +377,12 @@ export default function CategoryFilterWholesale() {
                   {category.name === "Cereals & Pulses" ? "Cereal & Pulses" : category.name}
                 </button>
               ))}
+            </div>
+              <HideOutOfStockToggle
+                checked={hideOutOfStock}
+                onChange={setHideOutOfStock}
+                className="self-end sm:self-auto"
+              />
             </div>
           </section>
         )}
@@ -395,8 +410,8 @@ export default function CategoryFilterWholesale() {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-x-4 gap-y-12 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 lg:gap-y-14 xl:grid-cols-5 xl:gap-x-8">
-                {products.length > 0 ? (
-                  products.map((product) => (
+                {visibleProducts.length > 0 ? (
+                  visibleProducts.map((product) => (
                     <ItemCard
                       key={product.id}
                       id={product.id}
@@ -417,7 +432,9 @@ export default function CategoryFilterWholesale() {
                 ) : (
                   <div className="col-span-full py-10 text-center">
                     <p className="text-gray-500">
-                      {isSearchActive
+                      {products.length > 0
+                        ? "All products here are out of stock right now."
+                        : isSearchActive
                         ? `No wholesale products found for "${searchTerm}" in ${selectedCategory}.`
                         : "No wholesale products found in this category."}
                     </p>
