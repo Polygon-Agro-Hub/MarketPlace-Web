@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, type ChangeEvent } from "react";
 import { CalendarCheck, Check, Info } from "lucide-react";
 
 export interface PausableData {
@@ -22,6 +22,23 @@ interface Props {
     subscriptionId: number | string,
   ) => Promise<void>;
 }
+
+const BLOCKED_INPUT_TYPES = [
+  "insertFromPaste",
+  "insertFromDrop",
+  "insertFromYank",
+  "insertReplacementText",
+];
+
+// true only when the change came from typing one character (or deleting)
+const isManualTyping = (
+  e: ChangeEvent<HTMLInputElement>,
+  previousValue: string,
+): boolean => {
+  const inputType = (e.nativeEvent as InputEvent).inputType;
+  if (inputType && BLOCKED_INPUT_TYPES.includes(inputType)) return false;
+  return e.target.value.length - previousValue.length <= 1;
+};
 
 // "2026-12-23" -> "23rd December 2026" (no timezone shifting)
 const formatDate = (value: string | null): string => {
@@ -234,7 +251,13 @@ export default function PauseOrdersModal({
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  onChange={(e) => setConfirmText(e.target.value)}
+                  onPaste={(e) => e.preventDefault()}
+                  onDrop={(e) => e.preventDefault()}
+                  onChange={(e) => {
+                    // only allow manual typing (no paste, drop or autocomplete)
+                    if (!isManualTyping(e, confirmText)) return;
+                    setConfirmText(e.target.value);
+                  }}
                   className="mt-1.5 h-11 w-full rounded-full border border-[#FF6232] px-4 text-base font-semibold text-[#111827] outline-none placeholder:font-normal placeholder:text-[#8A86B3] sm:h-9 sm:px-3 sm:text-xs"
                 />
               </label>

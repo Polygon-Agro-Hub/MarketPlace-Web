@@ -10,6 +10,8 @@ import { RootState } from "@/store";
 import {
   ArrowRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Package,
   ShoppingBag,
@@ -23,6 +25,9 @@ interface Slide {
   type?: string;
   indexId: number;
 }
+
+const arrowClass =
+  "absolute top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/55 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:h-9 sm:w-9";
 
 const formatTimeAgo = (iso: string): string => {
   const ms = Date.now() - new Date(iso).getTime();
@@ -148,15 +153,19 @@ const TopBanner: React.FC = () => {
     return () => clearInterval(id);
   }, [orderNotification]);
 
+  // Restarts after every slide change, so a manual click gets the full 4s
   useEffect(() => {
     if (slides.length <= 1) return;
 
-    const interval = setInterval(() => {
+    const timer = setTimeout(() => {
       setCurrentIndex((prevIndex) => (prevIndex + 1) % slides.length);
     }, 4000);
 
-    return () => clearInterval(interval);
-  }, [slides]);
+    return () => clearTimeout(timer);
+  }, [slides, currentIndex]);
+
+  const goToSlide = (index: number) =>
+    setCurrentIndex((index + slides.length) % slides.length);
 
   if (loading) {
     return (
@@ -181,22 +190,61 @@ const TopBanner: React.FC = () => {
   const currentSlide = slides[currentIndex] ?? slides[0];
 
   return (
-    <div className="flex w-full flex-col">
+    <div className=" flex w-full flex-col">
       <div className="relative w-full overflow-hidden">
         <img
+          key={currentSlide.id}
           src={currentSlide.imageUrl}
           alt={currentSlide.details || "Slide image"}
           className="block h-auto w-full"
-          loading="lazy"
           onError={(e) => {
             console.error("Image failed to load:", currentSlide.imageUrl);
             (e.target as HTMLImageElement).style.display = "none";
           }}
         />
 
+        {slides.length > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="Previous banner"
+              onClick={() => goToSlide(currentIndex - 1)}
+              className={`${arrowClass} left-2 sm:left-4`}
+            >
+              <ChevronLeft className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Next banner"
+              onClick={() => goToSlide(currentIndex + 1)}
+              className={`${arrowClass} right-2 sm:right-4`}
+            >
+              <ChevronRight className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+            </button>
+
+            {/* Step indicator */}
+            <div className="absolute bottom-1.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 sm:bottom-3">
+              {slides.map((slide, idx) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  aria-label={`Go to slide ${idx + 1}`}
+                  aria-current={idx === currentIndex}
+                  onClick={() => goToSlide(idx)}
+                  className={`h-1.5 cursor-pointer rounded-full transition-all duration-200 ${
+                    idx === currentIndex
+                      ? "w-5 bg-[#FF5635]"
+                      : "w-1.5 bg-white/70 hover:bg-white"
+                  }`}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
         {orderNotification && showOrderPopup && (
           <div
-            className="absolute right-2 top-2 z-10 w-fit min-w-[200px] max-w-[calc(100%-1rem)]
+            className="absolute right-2 top-2 z-20 w-fit min-w-[200px] max-w-[calc(100%-1rem)]
            sm:right-6 sm:top-6 sm:w-[340px] lg:w-[400px]
            rounded-xl sm:rounded-3xl bg-[#1C2536] shadow-xl
            p-2 sm:p-4"
@@ -211,7 +259,7 @@ const TopBanner: React.FC = () => {
                   </p>
                   <p className="truncate text-[9px] font-normal text-white sm:text-xs md:text-sm">
                     {`${
-                      orderNotification.orderType ??
+                      orderNotification.ordType ??
                       (orderNotification.ordType === "Subscription"
                         ? "Subscription"
                         : "One Time")
@@ -300,23 +348,6 @@ const TopBanner: React.FC = () => {
           </div>
         )}
       </div>
-
-      {/* {slides.length > 1 && (
-        <div className="flex h-5 items-center justify-center gap-2 mt-2 sm:mt-3">
-          {slides.map((slide, idx) => (
-            <button
-              key={slide.id}
-              onClick={() => setCurrentIndex(idx)}
-              className={`rounded-full transition-all duration-200 ${
-                idx === currentIndex
-                  ? "bg-[#3E206D] w-2.5 h-2.5 sm:w-3 sm:h-3"
-                  : "bg-gray-300 hover:bg-gray-400 w-2 h-2 sm:w-2.5 sm:h-2.5"
-              }`}
-              aria-label={`Go to slide ${idx + 1}`}
-            />
-          ))}
-        </div>
-      )} */}
     </div>
   );
 };

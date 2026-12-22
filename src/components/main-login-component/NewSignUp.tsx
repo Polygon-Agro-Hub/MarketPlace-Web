@@ -90,13 +90,6 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({
         className={`signup-zoom-compact-control flex h-11 w-full cursor-pointer items-center justify-between gap-1 rounded-full border border-[#DDD6FE] bg-[#F7F5FF] px-4 text-sm font-medium outline-none transition focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20 md:text-base ${selectedValue ? "text-[#111827]" : "text-[#6B7280]"} ${className}`}
       >
         <span className="flex items-center gap-2">
-          {selectedOption?.flag && (
-            <img
-              src={selectedOption.flag}
-              alt=""
-              className="h-4 w-5 flex-shrink-0 object-cover"
-            />
-          )}
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <ChevronDown
@@ -121,13 +114,6 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({
                   : "text-gray-900"
               }`}
             >
-              {option.flag && (
-                <img
-                  src={option.flag}
-                  alt=""
-                  className="h-4 w-5 flex-shrink-0 object-cover"
-                />
-              )}
               <span className="truncate">{option.label}</span>
             </button>
           ))}
@@ -995,9 +981,11 @@ export default function NewSignUp({
 
           {/* Phone row */}
           <div className="flex items-start gap-2 md:gap-3">
-            <div className="w-[84px] flex-shrink-0 md:w-[100px]">
+            <div className="w-[76px] flex-shrink-0 md:w-[84px]">
               <PhoneCodeDropdown
                 selectedValue={formData.phoneCode}
+                showSelectedFlag={false}
+                centerLabel
                 onSelect={(value) => {
                   handleChange({
                     target: { name: "phoneCode", value },
@@ -1250,9 +1238,11 @@ export default function NewSignUp({
               </div>
 
               <div className="flex items-start gap-2 md:gap-3">
-                <div className="w-[96px] flex-shrink-0 md:w-[100px]">
+                <div className="w-[76px] flex-shrink-0 md:w-[84px]">
                   <PhoneCodeDropdown
                     selectedValue={formData.companyPhoneCode}
+                    showSelectedFlag={false}
+                    centerLabel
                     onSelect={(value) => {
                       handleChange({
                         target: { name: "companyPhoneCode", value },

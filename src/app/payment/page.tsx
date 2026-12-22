@@ -35,6 +35,7 @@ import { buildOrderPlacedSms } from "@/utils/order-sms";
 import SavedCardSelection, { PaymentChoice } from "@/components/payment/SavedCardSelection";
 import { markOrderSuccess, SUCCESS_ROUTE } from "@/utils/order-success";
 import Amex from "../../../public/AMEX.png";
+import OrderItemsDropdown from "@/components/payment/OrderItemsDropdown";
 
 
 const PAYMENT_SESSION_KEY = "paymentSessionExpiresAt";
@@ -1143,7 +1144,7 @@ const Page: React.FC = () => {
 
                       {/* Cash */}
                       <div className="mt-4">
-                       {isCashDisabled && !isImmediate ? (
+                        {isCashDisabled && !isImmediate ? (
                           <div className="flex items-center gap-3 rounded-xl bg-[#F7F6FD] px-4 py-3 text-[12.5px] text-[#4B5160]">
                             <Info size={15} className="shrink-0 text-[#3B6FE0]" />
                             <span>Cash on delivery payment is not available right now. Please use Online Payment.</span>
@@ -1223,6 +1224,11 @@ const Page: React.FC = () => {
                   {String(displayValues.totalItems).padStart(2, "0")} {displayValues.totalItems === 1 ? "Item" : "Items"}
                 </span>
               </div>
+              <OrderItemsDropdown
+                packages={cartItems.packages}
+                additionalItems={cartItems.additionalItems}
+                totalItems={displayValues.totalItems}
+              />
 
               {/* Promo / voucher */}
               <div className="mb-4">

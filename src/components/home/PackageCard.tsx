@@ -131,7 +131,7 @@ const PackageCard: React.FC<PackageProps> = ({
   return (
     <div className="w-full h-full">
         <div
-          className="flex h-[400px] w-[320px] min-h-0 flex-col overflow-hidden rounded-2xl border border-[#dedeea] bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#d2d2e2] hover:shadow-[0_16px_32px_-14px_rgba(23,29,39,0.3)] cursor-pointer min-[641px]:h-full min-[641px]:w-full min-[641px]:min-h-[350px]"
+          className="flex h-auto w-[320px] min-h-0 flex-col overflow-hidden rounded-2xl border border-[#dedeea] bg-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#d2d2e2] hover:shadow-[0_16px_32px_-14px_rgba(23,29,39,0.3)] cursor-pointer min-[641px]:h-full min-[641px]:w-full min-[641px]:min-h-[350px]"
           onClick={() => onPackageClick(packageItem.id)}
         >
           <div className="h-[170px] w-[320px] shrink-0 overflow-hidden min-[641px]:aspect-[16/9] min-[641px]:h-auto min-[641px]:w-full">

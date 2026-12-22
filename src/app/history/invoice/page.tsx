@@ -84,6 +84,7 @@ interface InvoiceData {
   grandTotal: string;
   billingInfo: BillingInfo;
   pickupInfo?: PickupInfo;
+  isSubscription?: boolean;
 }
 
 function formatDateTime(
@@ -305,7 +306,7 @@ function getPaymentStatusInfo(
       push("Cash On Pickup", amount, "pending");
     } else {
       push("Cash On Delivery", amount, "pending");
-      showDeliveryNote = !isFreeDelivery;
+      showDeliveryNote = !isFreeDelivery && !invoice.isSubscription;
     }
   };
 
@@ -732,7 +733,7 @@ function InvoiceView({
                       {!invoice.deliveryMethod
                         ?.toLowerCase()
                         .includes("pickup") &&
-                        parseCurrency(invoice.deliveryFee) > 0 && (
+                        (invoice.isSubscription || parseCurrency(invoice.deliveryFee) > 0) && (
                           <tr>
                             <td className="p-2 text-[#212121]">
                               Delivery Charges
@@ -887,7 +888,7 @@ function InvoicePageContent() {
           } catch (e) {
             console.error("Failed to convert logo to base64:", e);
           }
-          setImageLoaded(true); 
+          setImageLoaded(true);
         };
         img.onerror = () => {
           console.error(
@@ -1171,7 +1172,7 @@ function InvoicePageContent() {
     // Add delivery fee if not pickup — label changed to "Delivery Charges"
     if (
       !invoice.deliveryMethod?.toLowerCase().includes("pickup") &&
-      parseNum(invoice.deliveryFee) > 0
+      (invoice.isSubscription || parseNum(invoice.deliveryFee) > 0)
     ) {
       subtotal += parseNum(invoice.deliveryFee);
       grandTotalRows.push([
@@ -1691,6 +1692,8 @@ function InvoicePageContent() {
           amountDue: parseCurrency(apiInvoice.amountDue),
           isFreeDeliveryCoupon: !!apiInvoice.isFreeDeliveryCoupon,
           isDashUser: !!apiInvoice.isDashUser,
+          isSubscription:
+            String(apiInvoice.ordType || "").trim().toLowerCase() === "subscription",
           serviceFee:
             apiInvoice.serviceFee !== null && apiInvoice.serviceFee !== undefined
               ? parseCurrency(apiInvoice.serviceFee)
@@ -1762,6 +1765,7 @@ function InvoicePageContent() {
                 country: apiInvoice.pickupInfo.address?.country || "N/A",
                 zipCode: apiInvoice.pickupInfo.address?.zipCode || "N/A",
               },
+
             }
             : undefined,
         };
@@ -1770,7 +1774,7 @@ function InvoicePageContent() {
 
         // Generate PDF automatically
         if (imageLoaded && pdfMakeLoaded && downloadedForRef.current !== orderId) {
-          downloadedForRef.current = orderId; 
+          downloadedForRef.current = orderId;
           setTimeout(() => {
             try {
               generatePDF(invoiceData, buyerType);
