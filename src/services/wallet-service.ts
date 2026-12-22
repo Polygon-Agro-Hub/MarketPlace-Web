@@ -3,29 +3,39 @@ import axios from "@/lib/axios";
 export type WalletTransaction = {
   id: number;
   reference: string;
-  type: string;
+  type: "CLEAR_NEGATIVE" | "RECHARGE_BALANCE";
   status: "PENDING" | "SUCCEEDED" | "FAILED" | "EXPIRED";
   amount: number;
   createdAt: string;
 };
 
-export type Wallet = { balance: number; transactions: WalletTransaction[] };
+export type SavedCard = { cardId: string; scheme: string; last4: string };
+
+export type Wallet = {
+  balance: number;
+  transactions: WalletTransaction[];
+  savedCard: SavedCard | null;
+};
 
 const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
 
 export const getWallet = async (token: string): Promise<Wallet> => {
   const res = await axios.get("/payment/wallet", auth(token));
-  return res.data.data;111
+  return res.data.data;
 };
 
-// Returns the Payments.lk hosted checkout URL
-export const startClearNegativeBalance = async (token: string): Promise<string> => {
+// checkoutUrl is null for saved card payments (no redirect)
+export const rechargeWallet = async (
+  token: string,
+  amount: number,
+  useSavedCard: boolean
+): Promise<{ reference: string; checkoutUrl: string | null }> => {
   const res = await axios.post(
-    "/payment/wallet/clear",
-    { returnPath: window.location.pathname },
+    "/payment/wallet/recharge",
+    { amount, useSavedCard, returnPath: window.location.pathname },
     auth(token)
   );
-  return res.data.data.checkoutUrl;
+  return res.data.data;
 };
 
 export const getPaymentStatus = async (token: string, reference: string) => {
