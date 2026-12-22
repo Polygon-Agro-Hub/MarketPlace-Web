@@ -13,6 +13,24 @@ const headingClass = "mb-1.5 text-[10px] font-semibold uppercase tracking-wide t
 const rowClass = "flex justify-between gap-3 py-0.5 text-[12px] text-[#6B7280]";
 const valueClass = "whitespace-nowrap font-semibold text-[#1B1D21]";
 
+const itemName = (item: any): string =>
+  String(item.packageName ?? item.name ?? item.displayName ?? "").trim();
+
+const byName = (a: string, b: string) =>
+  a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
+
+// Merge packages with the same name and add up their quantities, sorted A-Z
+const groupPackages = (packages: any[]) => {
+  const totals = new Map<string, number>();
+  packages.forEach((pack) => {
+    const name = itemName(pack);
+    totals.set(name, (totals.get(name) ?? 0) + (Number(pack.quantity) || 1));
+  });
+  return Array.from(totals, ([name, quantity]) => ({ name, quantity })).sort((a, b) =>
+    byName(a.name, b.name),
+  );
+};
+
 export default function OrderItemsDropdown({
   packages = [],
   additionalItems = [],
@@ -21,8 +39,11 @@ export default function OrderItemsDropdown({
   const [open, setOpen] = useState(false);
 
   // Disabled packages are not part of the order total, so they are not listed
-  const activePackages = packages.filter((p) => p.status !== "Disabled");
-  const products = additionalItems.flatMap((group) => group.Items || []);
+  const activePackages = groupPackages(packages.filter((p) => p.status !== "Disabled"));
+  // flatMap returns a new array, so sorting it does not change the cart data
+  const products = additionalItems
+    .flatMap((group) => group.Items || [])
+    .sort((a: any, b: any) => byName(itemName(a), itemName(b)));
 
   if (activePackages.length === 0 && products.length === 0) return null;
 
@@ -43,10 +64,10 @@ export default function OrderItemsDropdown({
           {activePackages.length > 0 && (
             <div>
               <p className={headingClass}>Packages</p>
-              {activePackages.map((pack, i) => (
-                <div key={i} className={rowClass}>
-                  <span className="min-w-0 break-words">{pack.packageName ?? pack.name}</span>
-                  <span className={valueClass}>X {pack.quantity}</span>
+              {activePackages.map((pack) => (
+                <div key={pack.name} className={rowClass}>
+                  <span className="min-w-0 break-words">{pack.name}</span>
+                  <span className={valueClass}>× {pack.quantity}</span>
                 </div>
               ))}
             </div>
@@ -57,7 +78,7 @@ export default function OrderItemsDropdown({
               <p className={headingClass}>À la Carte Products</p>
               {products.map((item: any, i: number) => (
                 <div key={i} className={rowClass}>
-                  <span className="min-w-0 break-words">{item.name ?? item.displayName}</span>
+                  <span className="min-w-0 break-words">{itemName(item)}</span>
                   <span className={valueClass}>
                     {Number(item.quantity ?? item.qty)} {item.unit}
                   </span>

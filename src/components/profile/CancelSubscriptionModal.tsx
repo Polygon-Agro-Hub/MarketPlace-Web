@@ -135,8 +135,8 @@ export default function CancelSubscriptionModal({
           onChange={(e) => {
             // only allow manual typing (no paste, drop or autocomplete)
             if (!isManualTyping(e, confirmText)) return;
-            // strip spaces, including leading and trailing ones
-            setConfirmText(e.target.value.replace(/\s/g, ""));
+            // strip spaces and convert to capital letters
+            setConfirmText(e.target.value.replace(/\s/g, "").toUpperCase());
           }}
           placeholder="CANCEL"
           autoCapitalize="characters"

@@ -256,7 +256,8 @@ export default function PauseOrdersModal({
                   onChange={(e) => {
                     // only allow manual typing (no paste, drop or autocomplete)
                     if (!isManualTyping(e, confirmText)) return;
-                    setConfirmText(e.target.value);
+                    // strip spaces and convert to capital letters
+                    setConfirmText(e.target.value.replace(/\s/g, "").toUpperCase());
                   }}
                   className="mt-1.5 h-11 w-full rounded-full border border-[#FF6232] px-4 text-base font-semibold text-[#111827] outline-none placeholder:font-normal placeholder:text-[#8A86B3] sm:h-9 sm:px-3 sm:text-xs"
                 />
