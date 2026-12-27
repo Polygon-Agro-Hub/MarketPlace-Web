@@ -351,6 +351,7 @@ export interface OrderPayload {
     geoLatitude?: number | null;
     geoLongitude?: number | null;
     saveAs?: string;
+    couponCodes?: string[];
   };
   paymentMethod: "card" | "cash";
   discountAmount: number;
@@ -656,43 +657,28 @@ export const getPickupCenters = async (): Promise<PickupCentersResponse> => {
   }
 };
 
-export interface CouponValidationResponse {
-  status: boolean;
-  message: string;
+export interface AppliedCoupon {
+  code: string;
+  category: "Promos" | "Vouchers" | "Giveaway" | "Selling";
+  type: string;
+  percentage: number | null;
   discount: number;
-  type?: string;
-  percentage?: number | null;
 }
 
-export const validateCoupon = async (
-  couponCode: string,
+export const validateCoupons = async (
+  codes: string[],
   token: string,
   deliveryMethod: string,
-): Promise<CouponValidationResponse> => {
+): Promise<{ status: boolean; message: string; coupons: AppliedCoupon[] }> => {
   try {
-
-
-    const response = await axios.post(
+    const res = await axios.post(
       "/retail-order/check-coupon-avalability",
-      {
-        coupon: couponCode,
-        deliveryMethod: deliveryMethod,
-      },
-      {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      },
+      { coupons: codes, deliveryMethod },
+      { headers: { Authorization: `Bearer ${token}` } },
     );
-
-    return response.data;
+    return res.data;
   } catch (error: any) {
-    console.error("Error validating coupon:", error);
-
-    const errorMessage =
-      error.response?.data?.message || "Failed to validate coupon";
-    throw new Error(errorMessage);
+    throw new Error(error.response?.data?.message || "Failed to validate coupon");
   }
 };
 
