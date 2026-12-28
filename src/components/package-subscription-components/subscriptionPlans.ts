@@ -87,10 +87,94 @@ export const getSubscriptionPlans = (pkg: SubscriptionPackage): SubscriptionPlan
 export const SUBSCRIPTION_SELECTION_KEY = "packageSubscriptionSelection";
 export const PACKAGE_SUBSCRIPTION_ROUTE = "/package-subscription";
 
+export interface SubscriptionAddonItem {
+  productTypeId?: number;
+  displayName: string;
+  quantity: number;
+  marketplaceItems?: { id: number; name: string; quantity?: number; isEnable?: number }[];
+}
+
+export interface RawSubscriptionAddon {
+  id: number;
+  displayName: string;
+  image: string;
+  description?: string | null;
+  quarterlyPrice: number;
+  halfYearPrice: number;
+  annualPrice: number;
+  savings: number;
+  items: SubscriptionAddonItem[];
+}
+
+export interface SubscriptionAddon {
+  id: number;
+  displayName: string;
+  image: string;
+  description?: string | null;
+  pricePerDelivery: number;
+  savings: number;
+  items: SubscriptionAddonItem[];
+}
+
 export interface SubscriptionSelection {
   package: SubscriptionPackage;
   plan: SubscriptionPlan;
+  addons?: SubscriptionAddon[];
 }
+
+const PLAN_PRICE_KEY: Record<Exclude<PlanId, "TRIAL">, "annualPrice" | "halfYearPrice" | "quarterlyPrice"> = {
+  "12M": "annualPrice",
+  "6M": "halfYearPrice",
+  "3M": "quarterlyPrice",
+};
+
+export const priceAddonsForPlan = (addons: RawSubscriptionAddon[], plan: SubscriptionPlan): SubscriptionAddon[] => {
+  if (plan.isTrial) return [];
+  const key = PLAN_PRICE_KEY[plan.id as Exclude<PlanId, "TRIAL">];
+  return addons
+    .map((a) => ({
+      id: a.id,
+      displayName: a.displayName,
+      image: a.image,
+      description: a.description,
+      pricePerDelivery: round2(Number(a[key]) || 0),
+      savings: Math.max(round2(Number(a.savings) || 0), 0),
+      items: a.items || [],
+    }))
+    .filter((a) => a.pricePerDelivery > 0);
+};
+
+export interface SelectionTotals {
+  deliveries: number;
+  mainPerDelivery: number;
+  addonPerDelivery: number;
+  perDelivery: number;
+  mainTotal: number;
+  addonTotal: number;
+  grandTotal: number;
+  savings: number;
+  itemCount: number;
+}
+
+export const getSelectionTotals = (selection: SubscriptionSelection): SelectionTotals => {
+  const addons = selection.addons ?? [];
+  const deliveries = selection.plan.deliveries;
+  const mainPerDelivery = selection.plan.pricePerDelivery;
+  const addonPerDelivery = round2(addons.reduce((sum, a) => sum + a.pricePerDelivery, 0));
+  const mainTotal = round2(mainPerDelivery * deliveries);
+  const addonTotal = round2(addonPerDelivery * deliveries);
+  return {
+    deliveries,
+    mainPerDelivery,
+    addonPerDelivery,
+    perDelivery: round2(mainPerDelivery + addonPerDelivery),
+    mainTotal,
+    addonTotal,
+    grandTotal: round2(mainTotal + addonTotal),
+    savings: round2(addons.reduce((sum, a) => sum + (a.savings > 0 ? a.savings : 0), 0)),
+    itemCount: 1 + addons.length,
+  };
+};
 
 export const saveSubscriptionSelection = (selection: SubscriptionSelection): void => {
   try {
@@ -107,7 +191,9 @@ export const readSubscriptionSelection = (): SubscriptionSelection | null => {
     const parsed = JSON.parse(raw) as SubscriptionSelection;
     if (!parsed?.package?.id || !parsed?.plan?.id) return null;
     const plan = getSubscriptionPlans(parsed.package).find((p) => p.id === parsed.plan.id);
-    return plan ? { package: parsed.package, plan } : null;
+    if (!plan) return null;
+    const addons = Array.isArray(parsed.addons) && !plan.isTrial ? parsed.addons : [];
+    return { package: parsed.package, plan, addons };
   } catch {
     return null;
   }

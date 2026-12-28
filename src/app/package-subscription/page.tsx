@@ -12,16 +12,21 @@ import Loader from "@/components/loader-spinner/Loader";
 import CartStepper from "@/components/top-navigation/CartStepper";
 import Checkout from "@/components/package-subscription-components/Checkout";
 import Payment, { SubscriptionPaymentResult } from "@/components/package-subscription-components/Payment";
+import YourPackages from "@/components/package-subscription-components/YourPackages";
 import {
   clearSubscriptionCheckoutData,
   clearSubscriptionSelection,
   readSubscriptionCheckoutData,
   readSubscriptionSelection,
+  saveSubscriptionSelection,
   SubscriptionCheckoutData,
   SubscriptionSelection,
 } from "@/components/package-subscription-components/subscriptionPlans";
 
-type Step = "checkout" | "payment" | "success";
+type Step = "packages" | "checkout" | "payment" | "success";
+type FlowStep = Exclude<Step, "success">;
+
+const STEPPER_INDEX: Record<FlowStep, number> = { packages: 1, checkout: 2, payment: 3 };
 
 const STEP_LABELS = ["1. Your Package", "2. Checkout", "3. Payment & Bill"];
 const ORDERS_ROUTE = "/history/order";
@@ -56,16 +61,18 @@ export default function PackageSubscriptionPage() {
 
   const [selection, setSelection] = useState<SubscriptionSelection | null>(null);
   const [checkoutData, setCheckoutData] = useState<SubscriptionCheckoutData | null>(null);
-  const [step, setStep] = useState<Step>("checkout");
+  const [step, setStep] = useState<Step>("packages");
   const [ready, setReady] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const handledReturnRef = useRef(false);
   const smsSentRef = useRef(false);
-  const stepRef = useRef<Step>("checkout");
+  const stepRef = useRef<Step>("packages");
   stepRef.current = step;
   const hasCheckoutDataRef = useRef(false);
   hasCheckoutDataRef.current = !!checkoutData;
+  const stepStackRef = useRef<FlowStep[]>(["packages"]);
+  const stepIndexRef = useRef(0);
 
   // Order-placed SMS (once per order), same rule set as the normal order flow
   const notifyPlaced = (
@@ -101,12 +108,12 @@ export default function PackageSubscriptionPage() {
     if (!reference) return;
 
     const savedCheckout = readSubscriptionCheckoutData();
-    // Native replaceState (Next keeps its router in sync) so the Back entry we add
-    // for the payment step is not overwritten by a later router.replace
     window.history.replaceState(window.history.state, "", "/package-subscription");
     if (savedCheckout) {
       setCheckoutData(savedCheckout);
       setStep("payment");
+      stepStackRef.current = ["payment"];
+      stepIndexRef.current = 0;
     }
 
     if (params.get("status") === "cancel") {
@@ -124,47 +131,78 @@ export default function PackageSubscriptionPage() {
       })
       .catch((err: Error) => setErrorMessage(err.message || "Could not confirm the card payment."))
       .finally(() => setVerifyingPayment(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRehydrated, token, router]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [step]);
 
-  // Browser Back on the payment step returns to the checkout step (not the previous page).
-  // The payment step gets its own history entry; popping it shows the checkout step again.
   useEffect(() => {
-    if (step !== "payment") return;
-    if (window.history.state?.subscriptionStep === "payment") return;
-    window.history.pushState({ ...window.history.state, subscriptionStep: "payment" }, "", window.location.href);
-  }, [step]);
+    window.history.replaceState(
+      { ...window.history.state, subscriptionStepIndex: 0 },
+      "",
+      window.location.href,
+    );
+  }, []);
+
+  const goForward = (next: FlowStep) => {
+    const stack = stepStackRef.current.slice(0, stepIndexRef.current + 1);
+    stack.push(next);
+    stepStackRef.current = stack;
+    stepIndexRef.current = stack.length - 1;
+    window.history.pushState(
+      { ...window.history.state, subscriptionStepIndex: stepIndexRef.current },
+      "",
+      window.location.href,
+    );
+    setStep(next);
+  };
+
+  const goBackTo = (target: FlowStep) => {
+    const index = stepStackRef.current.lastIndexOf(target, stepIndexRef.current);
+    if (index >= 0 && index < stepIndexRef.current) {
+      window.history.go(index - stepIndexRef.current);
+      return;
+    }
+    stepStackRef.current = [target];
+    stepIndexRef.current = 0;
+    window.history.replaceState({ ...window.history.state, subscriptionStepIndex: 0 }, "", window.location.href);
+    setStep(target);
+  };
 
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
-      const current = stepRef.current;
-      if (current === "payment") {
-        setStep("checkout");
-      } else if (current === "success") {
+      if (stepRef.current === "success") {
         router.replace(homeUrl);
-      } else if (current === "checkout" && e.state?.subscriptionStep === "payment" && hasCheckoutDataRef.current) {
-        setStep("payment"); // browser Forward
+        return;
       }
+      const index = Number(e.state?.subscriptionStepIndex);
+      if (!Number.isInteger(index) || index < 0 || index >= stepStackRef.current.length) return;
+      const target = stepStackRef.current[index];
+      if (target === "payment" && !hasCheckoutDataRef.current) return;
+      stepIndexRef.current = index;
+      setStep(target);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [router, homeUrl]);
 
-  const goToCheckout = () => {
-    if (window.history.state?.subscriptionStep === "payment") {
-      window.history.back(); // the popstate handler switches to the checkout step
-    } else {
-      setStep("checkout");
-    }
+  const goToCheckout = () => goBackTo("checkout");
+
+  const handleSelectionChange = (next: SubscriptionSelection) => {
+    setSelection(next);
+    saveSubscriptionSelection(next);
+  };
+
+  const handleRemoveMain = () => {
+    clearSubscriptionCheckoutData();
+    clearSubscriptionSelection();
+    router.push(homeUrl);
   };
 
   const handleProceedToPayment = (data: SubscriptionCheckoutData) => {
     setCheckoutData(data);
-    setStep("payment");
+    goForward("payment");
   };
 
   const handlePaymentSuccess = (result: SubscriptionPaymentResult) => {
@@ -232,17 +270,27 @@ export default function PackageSubscriptionPage() {
         duration={5000}
       />
       <CartStepper
-        activeStep={step === "checkout" ? 2 : 3}
+        activeStep={STEPPER_INDEX[step as FlowStep]}
         labels={STEP_LABELS}
         className="!mt-0"
-        clickableSteps={step === "payment" ? [1, 2] : [1]}
+        clickableSteps={step === "payment" ? [1, 2] : step === "checkout" ? [1] : []}
         onStepClick={(s) => {
-          if (s === 1) router.push(homeUrl); // "Your Package": back to the home page to pick a package
+          if (s === 1) goBackTo("packages");
           else if (s === 2) goToCheckout();
         }}
       />
 
       <div className={step === "payment" ? "mt-6" : ""}>
+        {step === "packages" && (
+          <YourPackages
+            token={token}
+            selection={selection}
+            onChange={handleSelectionChange}
+            onProceed={() => goForward("checkout")}
+            onRemoveMain={handleRemoveMain}
+          />
+        )}
+
         {step === "checkout" && (
           <Checkout
             token={token}
