@@ -1,6 +1,6 @@
 import React from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { FaWallet, FaInfoCircle } from "react-icons/fa";
+import { FaWallet, FaInfoCircle, FaCheck, FaTimes } from "react-icons/fa";
 import { RootState } from "@/store";
 import { updateCreditBalance } from "@/store/slices/authSlice";
 import { cardTitleClass } from "@/components/profile/personal-details/shared";
@@ -14,14 +14,21 @@ import {
 import SubscriptionWalletSummary from "./SubscriptionWalletSummary";
 
 const PRESETS = [10000, 25000, 50000, 75000];
-const MIN_RECHARGE = 100; // keep in sync with the backend
-const MAX_RECHARGE = 1000000;
+const MIN_RECHARGE = 2; // keep in sync with the backend
+const MAX_RECHARGE = 100000;
 
 const money = (n: number) =>
   Math.abs(n).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+
+// "10000000.5" -> "10,000,000.5"
+const withCommas = (raw: string) => {
+  const [int, dec] = raw.split(".");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return dec === undefined ? grouped : `${grouped}.${dec}`;
+};
 
 /* ───────── Card brand badges ───────── */
 const Visa = () => (
@@ -64,17 +71,22 @@ const Method = ({
   right?: React.ReactNode;
 }) => (
   <label
-    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 ${
-      checked ? "border-[#FF6232] bg-[#FFF8F6]" : "border-[#E4E1F5] bg-white"
-    }`}
+    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 ${checked ? "border-[#FF6232] bg-[#FFF8F6]" : "border-[#E4E1F5] bg-white"
+      }`}
   >
     <input
       type="radio"
       name="method"
       checked={checked}
       onChange={onSelect}
-      className="accent-[#FF6232]"
+      className="peer sr-only"
     />
+    <span
+      aria-hidden
+      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[#FF6232] peer-focus-visible:ring-2 peer-focus-visible:ring-[#FF6232]/30"
+    >
+      {checked && <span className="h-2.5 w-2.5 rounded-full bg-[#FF6232]" />}
+    </span>
     {left}
     <span className="min-w-0 flex-1">
       <span className="block text-[13px] font-semibold text-[#111827]">
@@ -86,38 +98,81 @@ const Method = ({
   </label>
 );
 
+// Needs: import { FaInfoCircle, FaCheck, FaTimes } from "react-icons/fa";
+const WALLET_POINTS = [
+  "Polygon Wallet keeps track of your return related balance.",
+  "A negative balance means you have an outstanding amount to pay before placing your next order (such as handling or delivery fees).",
+  "A positive balance means you have available credit that you can use towards your next purchase, just like regular money.",
+];
+
 const InfoTooltip = () => {
   const [open, setOpen] = React.useState(false);
+  const ref = React.useRef<HTMLSpanElement>(null);
+
+  // close on outside tap or Escape
+  React.useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   return (
     <span
+      ref={ref}
       className="relative inline-flex"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
     >
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
-        onBlur={() => setOpen(false)}
+        onClick={() => setOpen(true)}
         aria-label="What is Polygon Wallet?"
+        aria-expanded={open}
         className="cursor-pointer"
       >
         <FaInfoCircle className="text-[11px] text-[#111827]" />
       </button>
+
       {open && (
-        <span className="absolute left-0 top-full z-50 w-[260px] pt-2 -translate-x-1/3 text-left">
-          <span className="block rounded-2xl border border-[#ECEAF5] bg-white p-4 text-[12px] text-[#4B5160] shadow-lg">
-            <b className="mb-2 block text-[14px] text-[#1B1D21]">
-              What is Polygon Wallet?
-            </b>
-            <span className="mb-1 block">
-              It keeps track of your return related balance.
+        // the arrow sits at 72% of the card width, directly under the icon
+        <span className="absolute left-1/2 top-full z-50 block w-[340px] max-w-[calc(100vw-2rem)] -translate-x-[72%] pt-3 text-left font-normal">
+          <span className="absolute left-[72%] top-[6px] h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-[#ECEAF5] bg-white" />
+
+          <span className="block rounded-[24px] border border-[#ECEAF5] bg-white px-4 pb-5 pt-4 shadow-[0_12px_36px_rgba(20,16,50,0.16)]">
+            <span className="flex items-center gap-3 border-b border-[#E5E7EB] pb-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E3FBE8]">
+                <FaCheck className="text-[11px] text-[#2E7D4F]" />
+              </span>
+              <b className="flex-1 text-[15px] font-semibold text-[#111111]">
+                What is Polygon Wallet?
+              </b>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close"
+                className="-mt-3 flex h-[18px] w-[18px] shrink-0 cursor-pointer items-center justify-center self-start rounded-full bg-[#4A4A64] text-white"
+              >
+                <FaTimes className="text-[9px]" />
+              </button>
             </span>
-            <span className="mb-1 block">
-              A negative balance must be paid before your next order (handling
-              or delivery fees).
-            </span>
-            <span className="block">
-              A positive balance is credit you can spend like money.
+
+            <span className="mt-3 block space-y-1 text-[13px] leading-[1.5] text-[#4B5160]">
+              {WALLET_POINTS.map((point) => (
+                <span key={point} className="flex gap-2 pl-2">
+                  <span aria-hidden>•</span>
+                  <span>{point}</span>
+                </span>
+              ))}
             </span>
           </span>
         </span>
@@ -269,13 +324,12 @@ const Wallet = () => {
         />
       ) : (
         <div
-          className={`mt-4 flex flex-col gap-3 rounded-2xl px-4 py-4 sm:flex-row sm:items-center sm:justify-between ${
-            isNegative
-              ? "bg-[#FFF1F1]"
-              : balance > 0
-                ? "bg-[#D5FDF0]"
-                : "bg-[#FAF9FF]"
-          }`}
+          className={`mt-4 flex flex-col gap-3 rounded-2xl px-4 py-4 sm:flex-row sm:items-center sm:justify-between ${isNegative
+            ? "bg-[#FFF1F1]"
+            : balance > 0
+              ? "bg-[#D5FDF0]"
+              : "bg-[#FAF9FF]"
+            }`}
         >
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111827] text-white">
@@ -296,11 +350,10 @@ const Wallet = () => {
           {balance !== 0 && (
             <div className="sm:text-right">
               <span
-                className={`inline-block rounded-full border px-3 py-0.5 text-[11px] font-semibold ${
-                  isNegative
-                    ? "border-[#FFD0D0] bg-[#FFE2E2] text-[#B91C1C]"
-                    : "border-[#12806A] text-[#12806A]"
-                }`}
+                className={`inline-block rounded-full border px-3 py-0.5 text-[11px] font-semibold ${isNegative
+                  ? "border-[#FFD0D0] bg-[#FFE2E2] text-[#B91C1C]"
+                  : "border-[#12806A] text-[#12806A]"
+                  }`}
               >
                 ● {isNegative ? "Action Required" : "Active"}
               </span>
@@ -361,11 +414,10 @@ const Wallet = () => {
                 type="button"
                 onClick={() => setPreset(c)}
                 aria-pressed={preset === c}
-                className={`min-w-[130px] flex-1 cursor-pointer rounded-full border px-3 py-2 text-[12px] font-semibold ${
-                  preset === c
-                    ? "border-[#FF6232] text-[#FF6232]"
-                    : "border-[#E4E1F5] text-[#4B5160]"
-                }`}
+                className={`min-w-[130px] flex-1 cursor-pointer rounded-full border px-3 py-2 text-[12px] font-semibold ${preset === c
+                  ? "border-[#FF6232] text-[#FF6232]"
+                  : "border-[#E4E1F5] text-[#4B5160]"
+                  }`}
               >
                 {c === "due"
                   ? `Due (Rs. ${money(due)})`
@@ -379,7 +431,10 @@ const Wallet = () => {
           <input
             type="checkbox"
             checked={isCustom}
-            onChange={(e) => setIsCustom(e.target.checked)}
+            onChange={(e) => {
+              setIsCustom(e.target.checked);
+              setCustom("");
+            }}
             className="accent-black"
           />
           Or enter custom amount (Rs.)
@@ -391,11 +446,24 @@ const Wallet = () => {
               type="text"
               inputMode="decimal"
               placeholder="0.00"
-              value={custom}
-              onChange={(e) =>
-                /^\d*\.?\d{0,2}$/.test(e.target.value) &&
-                setCustom(e.target.value)
-              }
+              value={withCommas(custom)}
+              onChange={(e) => {
+                const el = e.target;
+                const raw = el.value.replace(/,/g, "");
+                if (!/^\d*\.?\d{0,2}$/.test(raw)) return;
+
+                // keep the cursor in place when commas are added or removed
+                const typed = el.value.slice(0, el.selectionStart ?? 0).replace(/,/g, "").length;
+                setCustom(raw);
+                requestAnimationFrame(() => {
+                  const text = withCommas(raw);
+                  let pos = 0;
+                  for (let n = 0; n < typed && pos < text.length; pos++) {
+                    if (text[pos] !== ",") n++;
+                  }
+                  el.setSelectionRange(pos, pos);
+                });
+              }}
               className="mt-2 w-full rounded-full border border-[#E4E1F5] bg-[#FAF9FF] px-4 py-2 text-[13px] font-semibold outline-none focus:border-[#FF6232]"
             />
             {custom && !valid && (
