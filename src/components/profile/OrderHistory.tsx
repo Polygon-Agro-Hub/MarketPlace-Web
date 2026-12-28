@@ -462,6 +462,14 @@ export default function OrderHistory() {
           String(order.ordType || "").toLowerCase() === "subscription"
             ? getPlanLabel(order.validityPeriod, order.packFee)
             : undefined,
+        addon: order.addon
+          ? {
+            addonCount: Number(order.addon.addonCount || 0),
+            addonFeeSum: Number(order.addon.addonFeeSum || 0),
+          }
+          : { addonCount: 0, addonFeeSum: 0 },
+        recurringPackageNames: order.recurringPackageNames,
+        packFee: order.packFee
       };
     });
 
@@ -1474,9 +1482,24 @@ function RecurringOrdersList({
           </div>
 
           {order.plan && (
-            <p className="mt-2 text-[11px] text-[#536078] lg:text-xs">
-              {order.plan}
-            </p>
+            <>
+              <p className="mt-2 text-[11px] text-[#536078] lg:text-xs">
+                {order.plan}
+              </p>
+              <p className="mt-2 text-[10px] text-[#C8420E] lg:text-xs">
+                {order.recurringPackageNames} (Rs.
+                {Number(order.packFee).toLocaleString('en-LK', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+                ) + {order.addon.addonCount} Add-ons (Rs.
+                {Number(order.addon.addonFeeSum).toLocaleString('en-LK', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+                )
+              </p>
+            </>
           )}
 
           <div className="mt-3 flex flex-col gap-3 rounded-2xl bg-[#F9F9FE] px-4 py-3 text-[11px] text-[#5D6678] sm:flex-row sm:items-center sm:justify-between sm:rounded-full sm:px-4 sm:py-2.5">
