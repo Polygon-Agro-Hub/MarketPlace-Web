@@ -99,9 +99,7 @@ export interface RawSubscriptionAddon {
   displayName: string;
   image: string;
   description?: string | null;
-  quarterlyPrice: number;
-  halfYearPrice: number;
-  annualPrice: number;
+  packageFee: number; // add-on price per delivery (same for every plan)
   savings: number;
   items: SubscriptionAddonItem[];
 }
@@ -122,22 +120,15 @@ export interface SubscriptionSelection {
   addons?: SubscriptionAddon[];
 }
 
-const PLAN_PRICE_KEY: Record<Exclude<PlanId, "TRIAL">, "annualPrice" | "halfYearPrice" | "quarterlyPrice"> = {
-  "12M": "annualPrice",
-  "6M": "halfYearPrice",
-  "3M": "quarterlyPrice",
-};
-
 export const priceAddonsForPlan = (addons: RawSubscriptionAddon[], plan: SubscriptionPlan): SubscriptionAddon[] => {
   if (plan.isTrial) return [];
-  const key = PLAN_PRICE_KEY[plan.id as Exclude<PlanId, "TRIAL">];
   return addons
     .map((a) => ({
       id: a.id,
       displayName: a.displayName,
       image: a.image,
       description: a.description,
-      pricePerDelivery: round2(Number(a[key]) || 0),
+      pricePerDelivery: round2(Number(a.packageFee) || 0),
       savings: Math.max(round2(Number(a.savings) || 0), 0),
       items: a.items || [],
     }))
