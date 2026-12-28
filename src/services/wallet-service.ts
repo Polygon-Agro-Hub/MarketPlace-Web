@@ -11,10 +11,28 @@ export type WalletTransaction = {
 
 export type SavedCard = { cardId: string; scheme: string; last4: string };
 
+export type AllocatedSubscription = {
+  subscriptionId: number;
+  orderId: number;
+  packageName: string;
+  status: "Active" | "Paused";
+  remainingAmount: number;
+  endsOn: string | null;
+  pausedUntil: string | null;
+  createdAt: string;
+};
+
+export type SubscriptionAllocation = {
+  totalAllocated: number;
+  count: number;
+  subscriptions: AllocatedSubscription[]; // newest first
+};
+
 export type Wallet = {
   balance: number;
   transactions: WalletTransaction[];
   savedCard: SavedCard | null;
+  subscriptionAllocation?: SubscriptionAllocation;
 };
 
 const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
