@@ -78,12 +78,12 @@ export default function CouponSection({ coupons, promos }: Props) {
         <div className="mt-4">
           <div className="mb-2 flex items-center justify-between text-[11px]">
             <span className="font-semibold text-[#1B1D21]">Available Promos</span>
-            <span className="text-[#6B7280]">Select one promo per order</span>
+            <span className="text-[#6B7280]">Add a paid voucher first to use more than one</span>
           </div>
           <PromoScroller>
             {promos.map((p) => {
               const isApplied = applied.some((c) => c.code === p.code.toUpperCase());
-              const disabled = isApplied || loading || !canAddMore || hasPromo;
+              const disabled = isApplied || loading || !canAddMore;
               return (
                 <button
                   key={p.code}
