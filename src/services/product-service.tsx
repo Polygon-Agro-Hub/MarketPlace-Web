@@ -829,7 +829,8 @@ export interface CheckoutScheduleInfo {
   oneTimePackages: CheckoutOneTimePackage[];
   phoneCode: string;           // e.g. "+94"
   phoneNumber: string | null;
-   minDeliveryDate: string;
+  minDeliveryDate: string;
+  freeDeliveryDate: string | null;
 
 }
 
@@ -963,8 +964,8 @@ export const validateCartItems = async (
     if (error.response) {
       throw new Error(
         error.response.data?.message ||
-          error.response.data?.error ||
-          `Failed with status ${error.response.status}`,
+        error.response.data?.error ||
+        `Failed with status ${error.response.status}`,
       );
     } else if (error.request) {
       throw new Error("No response received from server");
