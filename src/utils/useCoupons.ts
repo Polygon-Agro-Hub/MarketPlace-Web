@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { validateCoupons, AppliedCoupon } from "@/services/cart-service";
 
-const MAX_COUPONS = 5;
+// const MAX_COUPONS = 5;
 
 export const isFreeDeliveryType = (type: string) =>
   type === "Free Delivery" || type === "Free Delivary";
@@ -13,8 +13,7 @@ export function useCoupons(token: string | null, deliveryMethod: string) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const canAddMore =
-    applied.length === 0 || (applied[0].category === "Selling" && applied.length < MAX_COUPONS);
+const canAddMore = applied.length === 0 || applied[0].category === "Selling";
 
   // The server re-checks the whole list and returns every discount
   const validate = async (codes: string[]) => {
