@@ -1494,7 +1494,8 @@ function RecurringOrdersList({
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}
-                ) + {order.addon.addonCount} Add-ons (Rs.
+                ) + {order.addon.addonCount}{" "}
+                {order.addon.addonCount === 1 ? "Add-on" : "Add-ons"} (Rs.
                 {Number(order.addon.addonFeeSum).toLocaleString('en-LK', {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,

@@ -397,7 +397,7 @@ export default function RecurringOrderDetails({
           </span>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-12">
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-[2fr_1fr_1.15fr_2.1fr] sm:gap-x-6">
           <div className="min-w-0">
             <p className={labelClass}>Time Slot</p>
             <p className={valueClass}>
