@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { Check, CheckCircle2, Trash, X } from "lucide-react";
+import { Check, CheckCircle2, Tag, Trash, X } from "lucide-react";
 
 export interface AddonItem {
   name: string;
@@ -20,6 +20,7 @@ export interface Addon {
   isAdded: boolean;
   isAvailable: boolean;
   items: AddonItem[];
+  savings: number;
 }
 
 interface Props {
@@ -68,10 +69,14 @@ export default function PackageAddons({
           return (
             <div
               key={addon.id}
-              className={`relative flex flex-col items-center rounded-xl border bg-white p-3 ${
-                addon.isAdded ? "border-[#FF6338]" : "border-[#E6E3F5]"
-              } ${busy ? "opacity-50" : ""}`}
+              className={`relative flex flex-col items-center rounded-xl border bg-white p-3 ${addon.isAdded ? "border-[#FF6338]" : "border-[#E6E3F5]"
+                } ${busy ? "opacity-50" : ""}`}
             >
+              {addon.savings > 0 && (
+                <span className="absolute -left-px -top-px flex items-center gap-1 rounded-br-xl rounded-tl-xl bg-[#12806A] px-2.5 py-1 text-[11px] font-semibold text-white">
+                  <Tag size={12} /> Saves Rs. {formatPrice(addon.savings)}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => setDetailsId(detailsId === addon.id ? null : addon.id)}
