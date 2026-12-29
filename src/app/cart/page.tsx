@@ -32,6 +32,7 @@ import {
   removePackage,
   adjustPackageQuantity,
   selectCartSummary,
+  getAddonTotals ,
 } from "@/store/slices/cartItemsSlice";
 import { useRouter } from "next/navigation";
 import empty from "../../../public/empty.jpg";
@@ -45,6 +46,7 @@ import SuccessPopup from "@/components/toast-messages/success-message";
 import invalidPackageIcon from "../../../public/invalid-package.png";
 // import socketService from "@/services/socketService";
 import { FaInfoCircle, FaClock } from "react-icons/fa";
+import PackageAddons, { Addon } from "@/components/cart/PackageAddons";
 
 interface MarketplaceItem {
   id: number;
@@ -81,6 +83,7 @@ interface CartPackage {
   packageType?: "One Time" | "Recurring";
   endDate?: string;
   seasonalNotice?: SeasonalNotice | null;
+  addons?: Addon[];
 }
 
 interface CartItem {
@@ -962,7 +965,7 @@ const Page: React.FC = () => {
     }
   };
 
-  const handleProductQuantityChange = (productId: number, delta: number) => {
+const handleProductQuantityChange = (productId: number, delta: number) => {
     let currentItem: CartItem | null = null;
 
     for (const itemGroup of cartData.additionalItems) {
@@ -999,56 +1002,30 @@ const Page: React.FC = () => {
       startValue = currentItem.startValue || 1;
     }
 
-    let newQuantity: number;
+    const newQuantity = parseFloat(
+      (currentQuantity + changeBy * delta).toFixed(3),
+    );
 
-    if (delta > 0) {
-      const potentialNewQuantity = parseFloat(
-        (currentQuantity + changeBy * delta).toFixed(3),
-      );
+    // Show the min / max tooltip for 2 seconds and stop
+    const limit =
+      delta > 0 && newQuantity > maxQuantity
+        ? "max"
+        : delta < 0 && newQuantity < startValue
+          ? "min"
+          : null;
 
-      if (potentialNewQuantity > maxQuantity) {
-        setTooltipStates((prev) => ({ ...prev, [productId]: "max" }));
-        setTimeout(() => {
-          setTooltipStates((prev) => ({ ...prev, [productId]: false }));
-        }, 2000);
-        return;
-      }
-
-      newQuantity = potentialNewQuantity;
-    } else {
-      const potentialNewQuantity = parseFloat(
-        (currentQuantity + changeBy * delta).toFixed(3),
-      );
-
-      if (potentialNewQuantity < startValue) {
-        setTooltipStates((prev) => ({ ...prev, [productId]: "min" }));
-        setTimeout(() => {
-          setTooltipStates((prev) => ({ ...prev, [productId]: false }));
-        }, 2000);
-        return;
-      }
-
-      newQuantity = potentialNewQuantity;
+    if (limit) {
+      setTooltipStates((prev) => ({ ...prev, [productId]: limit }));
+      setTimeout(() => {
+        setTooltipStates((prev) => ({ ...prev, [productId]: false }));
+      }, 2000);
+      return;
     }
 
     dispatch(updateProductQuantity({ productId, newQuantity }));
 
-    const updatedItems = cartData.additionalItems.flatMap(g => g.Items).map(item =>
-      item.id === productId ? { ...item, quantity: newQuantity } : item
-    );
-    const updatedPackageTotal =
-      cartData.packages?.reduce((sum, pkg) => sum + pkg.price * pkg.quantity, 0) ?? 0;
-    const updatedProductTotal = updatedItems.filter(isActiveItem).reduce((item_acc, item) => {
-      const unit = unitSelection[item.id] || item.unit;
-      const price = calculatePrice(item.normalPrice, unit, item.quantity);
-      const discount = calculateDiscount(item.discount, unit, item.quantity);
-      return item_acc + (price - discount);
-    }, 0);
-
-    dispatch(updateCartInfo({
-      price: parseFloat((updatedPackageTotal + updatedProductTotal).toFixed(2)),
-      count: authCart.count,
-    }));
+    // Header price and count, including packages and add-ons
+    syncHeaderFromStore();
 
     setPendingUpdates((prev) => {
       const existing = prev.find((update) => update.productId === productId);
@@ -1237,6 +1214,38 @@ const Page: React.FC = () => {
 
   const handleDecreasePackage = (pkg: CartPackage) => {
     if (pkg.quantity > 1) changePackageQty(pkg, -1);
+  };
+
+  const changeAddon = async (addon: Addon, action: "add" | "remove") => {
+    const key = `addon-${addon.id}`;
+    if (!token || removingItems.has(key)) return;
+    setRemovingItems((prev) => new Set(prev).add(key));
+
+    const task = pkgQueueRef.current.then(async () => {
+      try {
+        if (action === "add") {
+          await addPackageQty(addon.id, token, 1);
+        } else {
+          // the delete API lowers the quantity by 1 per call
+          for (let i = 0; i < addon.quantity; i++) {
+            await removeCartPackage(addon.id, token);
+          }
+        }
+      } catch (error: any) {
+        console.error("Error updating add-on:", error);
+        alert(error.message || "Failed to update add-on. Please try again.");
+      } finally {
+        await syncAfterPackageQueue();
+        setRemovingItems((prev) => {
+          const next = new Set(prev);
+          next.delete(key);
+          return next;
+        });
+      }
+    });
+
+    pkgQueueRef.current = task;
+    await task;
   };
 
   const getAllProductIds = (): number[] => {
@@ -1510,42 +1519,35 @@ const Page: React.FC = () => {
     }, 0);
   };
 
-  const computeSummaryFrom = (
-    packages: CartPackage[],
-    additionalItems: AdditionalItems[],
-    unitSel: Record<number, "kg" | "g">,
-  ) => {
-    let totalItems = 0;
-    let productTotal = 0;
-    let totalDiscount = 0;
-    let packageTotal = 0;
+const computeSummaryFrom = (
+  packages: CartPackage[],
+  additionalItems: AdditionalItems[],
+  unitSel: Record<number, "kg" | "g">,
+) => {
+  const validPackages = (packages || []).filter((p) => p.status !== "Disabled");
+  const addons = getAddonTotals(validPackages);
 
-    (packages || []).forEach((pkg) => {
-      if (pkg.status === "Disabled") return; // never count disabled packages
-      packageTotal += pkg.price * pkg.quantity;
-      totalItems += pkg.quantity;
+  let packageTotal =
+    validPackages.reduce((sum, p) => sum + p.price * p.quantity, 0) + addons.total;
+  let totalItems =
+    validPackages.reduce((sum, p) => sum + p.quantity, 0) + addons.count;
+  let productTotal = 0;
+  let totalDiscount = 0;
+
+  (additionalItems || []).forEach((group) => {
+    group.Items.filter(isActiveItem).forEach((item) => {
+      const unit = unitSel[item.id] || item.unit;
+      productTotal += calculatePrice(item.normalPrice, unit, item.quantity);
+      totalDiscount += calculateDiscount(item.discount, unit, item.quantity);
+      totalItems += 1;
     });
+  });
 
-    (additionalItems || []).forEach((itemGroup) => {
-      itemGroup.Items.forEach((item) => {
-        if (!isActiveItem(item)) return;   // ← add this
+  const grandTotal = packageTotal + productTotal;
+  const finalTotal = grandTotal - totalDiscount;
 
-        const selectedUnit = unitSel[item.id] || item.unit;
-        const itemPrice = calculatePrice(item.normalPrice, selectedUnit, item.quantity);
-        const itemDiscount = calculateDiscount(item.discount, selectedUnit, item.quantity);
-
-        productTotal += itemPrice;
-        totalDiscount += itemDiscount;
-        totalItems += 1;
-      });
-    });
-
-    const grandTotal = packageTotal + productTotal;
-    const finalTotal = grandTotal - totalDiscount;
-
-    return { totalItems, packageTotal, productTotal, totalDiscount, grandTotal, finalTotal };
-  };
-
+  return { totalItems, packageTotal, productTotal, totalDiscount, grandTotal, finalTotal };
+};
   const getUpdatedCartSummary = () => {
     const base = computeSummaryFrom(cartData.packages, cartData.additionalItems, unitSelection);
     const savedAmount = calculateSavedAmount();
@@ -1936,6 +1938,15 @@ const Page: React.FC = () => {
             ))}
           </div>
         </div>
+        <PackageAddons
+          addons={pkg.addons ?? []}
+          formatPrice={formatPrice}
+          isBusy={(id) => removingItems.has(`addon-${id}`)}
+          disabled={checkoutLoading}
+          onAdd={(a) => changeAddon(a, "add")}
+          onRemove={(a) => changeAddon(a, "remove")}
+          renderInfo={(item) => <PackageItemInfo item={item} isMobile={isMobile} />}
+        />
       </div>
     );
   };
