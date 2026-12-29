@@ -29,6 +29,7 @@ import Amex from "../../../public/AMEX.png";
 import OrderItemsDropdown from "@/components/payment/OrderItemsDropdown";
 import { useCoupons, isFreeDeliveryType } from "@/utils/useCoupons";
 import CouponSection from "@/components/payment/CouponSection";
+import { getAddonTotals } from "@/store/slices/cartItemsSlice";
 
 
 const PAYMENT_SESSION_KEY = "paymentSessionExpiresAt";
@@ -736,10 +737,17 @@ const Page: React.FC = () => {
     return paymentMethod === "cash" && showCashOption;
   };
 
-  const pkgTotal = (cartItems.packages || [])
-    .filter((p: any) => p.status !== "Disabled")
-    .reduce((sum: number, p: any) => sum + p.price * p.quantity, 0);
-  const alaCarteGross = Math.max((displayValues.totalPrice || 0) - pkgTotal, 0);
+  const activePkgs = (cartItems.packages || []).filter((p) => p.status !== "Disabled");
+
+  const pkgTotal =
+    activePkgs.reduce((sum, p) => sum + Number(p.price) * p.quantity, 0) +
+    getAddonTotals(activePkgs).total;
+
+  // Rounding stops a tiny float remainder from showing an empty À la Carte block
+  const alaCarteGross = Math.max(
+    Number(((displayValues.totalPrice || 0) - pkgTotal).toFixed(2)),
+    0,
+  );
   const alaCarteNet = alaCarteGross - displayValues.discountAmount;
 
 

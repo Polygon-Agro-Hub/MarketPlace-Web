@@ -99,14 +99,16 @@ export default function PackageAddons({
                       <X className="h-3 w-3" />
                     </button>
                   </div>
-                  <p className="mt-2 text-[11px] leading-snug text-[#626D76]">{addon.description}</p>
+                  <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-[11px] leading-snug text-[#626D76]">
+                    {addon.description}
+                  </p>
                 </div>
               )}
 
               <img
                 src={addon.image}
                 alt=""
-                className="h-14 w-14 rounded-full border border-[#E6E3F5] object-cover"
+                className="h-14 w-14 object-contain"
                 onError={(e) => (e.currentTarget.src = "/placeholder-image.jpg")}
               />
               <p className="mt-2 text-center text-[14px] font-semibold text-[#1B1D21]">
