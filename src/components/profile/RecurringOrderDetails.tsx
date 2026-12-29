@@ -46,8 +46,18 @@ export interface RecurringOrderPreview {
   pausedUntilEnd?: boolean;
 }
 
-const outlineButtonClass =
-  "inline-flex h-9 cursor-pointer items-center justify-center rounded-full border border-[#DCD8F5] bg-white px-5 text-xs font-semibold text-[#1F2937] transition-colors hover:border-[#FF6232] hover:text-[#FF6232]";
+/* ───────────── Shared UI classes (same scale as Order History) ───────────── */
+const pillBtn =
+  "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[11px] lg:text-xs font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60";
+const outlineBtn = `${pillBtn} border border-[#D1D5DB] bg-white text-[#111827] hover:bg-[#F8F7FF] hover:border-[#C9C3EA]`;
+const darkBtn = `${pillBtn} bg-[#111827] text-white hover:bg-black`;
+const dangerBtn = `${pillBtn} border border-[#DC2626] bg-white text-[#B91C1C] hover:bg-[#FEF2F2]`;
+
+const badgeClass =
+  "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium leading-tight";
+const cardClass = "rounded-2xl border border-[#DCD8F5] p-4 sm:p-5";
+const labelClass = "text-[11px] lg:text-xs text-[#536078]";
+const valueClass = "mt-0.5 text-xs lg:text-sm font-semibold text-[#1F2937]";
 
 const formatPlanDuration = (
   validityPeriod: unknown,
@@ -343,64 +353,60 @@ export default function RecurringOrderDetails({
   );
 
   return (
-    <div className="min-h-full bg-white p-6 sm:p-8">
+    <div className="min-h-full bg-white p-3 sm:p-6">
       <button
         type="button"
         onClick={onBack}
-        className="mb-8 inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-[#1F2937] hover:text-[#FF6232]"
+        className="mb-4 inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#1F2937] hover:text-[#FF6232] lg:text-sm"
       >
-        <ArrowLeft size={15} /> Back to Order History
+        <ArrowLeft size={14} /> Back to Order History
       </button>
 
-      <section className="rounded-[28px] border border-[#DCD8F5] p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-lg font-semibold text-[#1F2937] sm:text-xl">
+      <section className={cardClass}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="break-words text-sm font-semibold text-[#1F2937] lg:text-base">
               {pageTitle}
             </h1>
-            <span className="rounded-full border border-[#FF6232] px-4 py-1 text-xs font-semibold text-[#FF6232]">
+            <span
+              className={`${badgeClass} border border-[#FF6232] text-[#FF6232]`}
+            >
               {details.schedule}
             </span>
           </div>
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-xs font-semibold ${getRecurringStatusClass(details.status)}`}
+            className={`${badgeClass} shrink-0 ${getRecurringStatusClass(details.status)}`}
           >
-            <span className="h-2 w-2 rounded-full bg-current" />
+            <span className="h-1.5 w-1.5 rounded-full bg-current" />
             {details.status}
           </span>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 text-sm sm:grid-cols-[2fr_1fr_1fr_1fr] sm:gap-x-8">
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-12">
           <div className="min-w-0">
-            <p className="text-[#536078]">Time Slot</p>
-            <p className="font-semibold text-[#1F2937] sm:whitespace-nowrap">
+            <p className={labelClass}>Time Slot</p>
+            <p className={valueClass}>
               {formatDeliveryTime(details.scheduleTime)}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[#536078]">Method</p>
-            <p className="font-semibold text-[#1F2937]">
-              {details.deliveryType}
-            </p>
+            <p className={labelClass}>Method</p>
+            <p className={valueClass}>{details.deliveryType}</p>
           </div>
-          <div>
-            <p className="text-[#536078]">Plan</p>
-            <p className="font-semibold text-[#1F2937]">
-              {details.plan || "Recurring"}
-            </p>
+          <div className="min-w-0">
+            <p className={labelClass}>Plan</p>
+            <p className={valueClass}>{details.plan || "Recurring"}</p>
           </div>
-          <div>
-            <p className="text-[#536078]">Orders Until</p>
-            <p className="font-semibold text-[#1F2937]">
-              {details.ordersUntil || "N/A"}
-            </p>
+          <div className="min-w-0">
+            <p className={labelClass}>Orders Until</p>
+            <p className={valueClass}>{details.ordersUntil || "N/A"}</p>
           </div>
         </div>
 
         {details.status === "Paused" &&
           (details.pausedUntilEnd || details.nextOrderDate) && (
-            <div className="mt-5 flex items-start gap-3 rounded-xl bg-[#FFECE7] px-4 py-3 text-sm text-[#1F2937]">
-              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#FF6232]" />
+            <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#FFECE7] px-3 py-2.5 text-[11px] text-[#1F2937] lg:text-xs">
+              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF6232]" />
               {details.pausedUntilEnd ? (
                 <p>
                   You won&rsquo;t receive any further orders under this
@@ -424,13 +430,9 @@ export default function RecurringOrderDetails({
           )}
 
         {canManageSubscription && (
-          <div className="mt-5 flex flex-col gap-3 border-t border-[#DCD8F5] pt-5 sm:flex-row sm:flex-wrap sm:justify-end">
+          <div className="mt-4 flex flex-col gap-2 border-t border-[#DCD8F5] pt-4 sm:flex-row sm:justify-end">
             {details.status === "Active" && !pauseSaved && !hasPausedDates && (
-              <button
-                type="button"
-                onClick={openPauseModal}
-                className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-[#111827] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#1F2937]"
-              >
+              <button type="button" onClick={openPauseModal} className={darkBtn}>
                 Pause Subscription
               </button>
             )}
@@ -438,7 +440,7 @@ export default function RecurringOrderDetails({
             <button
               type="button"
               onClick={openCancelModal}
-              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-[#DC2626] bg-white px-7 text-sm font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEF2F2]"
+              className={dangerBtn}
             >
               Cancel Subscription
             </button>
@@ -446,42 +448,35 @@ export default function RecurringOrderDetails({
         )}
       </section>
 
-      <h2 className="mb-4 mt-9 text-base font-semibold text-[#1F2937] sm:text-lg">
+      <h2 className="mb-3 mt-6 text-sm font-semibold text-[#1F2937] lg:text-base">
         Scheduled Previous Orders
       </h2>
-      <div className="space-y-4">
+      <div className="space-y-3">
         {scheduledOrders.map((scheduledOrder) => (
-          <article
-            key={scheduledOrder.id}
-            className="rounded-[22px] border border-[#DCD8F5] p-5 sm:px-6"
-          >
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-[120px_95px_1fr_auto] sm:items-start sm:gap-5">
+          <article key={scheduledOrder.id} className={cardClass}>
+            <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3 sm:grid-cols-[120px_95px_1fr_auto]">
               <div className="min-w-0">
-                <p className="text-xs text-[#536078]">Scheduled Date</p>
-                <p className="font-semibold text-[#1F2937]">
-                  {scheduledOrder.scheduleDate}
-                </p>
+                <p className={labelClass}>Scheduled Date</p>
+                <p className={valueClass}>{scheduledOrder.scheduleDate}</p>
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[#536078]">Total</p>
-                <p className="font-semibold text-[#1F2937]">
-                  {scheduledOrder.total}
-                </p>
+                <p className={labelClass}>Total</p>
+                <p className={valueClass}>{scheduledOrder.total}</p>
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[#536078]">Order ID</p>
-                <p className="truncate text-[#1F2937] sm:overflow-visible sm:whitespace-normal">
+                <p className={labelClass}>Order ID</p>
+                <p className={`${valueClass} break-all`}>
                   #{scheduledOrder.recentOrderId}
                 </p>
               </div>
               <span
-                className={`inline-flex max-w-full items-center justify-center justify-self-start rounded-full px-2.5 py-1 text-[11px] font-semibold leading-tight sm:px-4 sm:py-2 sm:text-xs ${getStatusClass(scheduledOrder.recentOrderStatus)}`}
+                className={`${badgeClass} max-w-full self-center justify-self-start ${getStatusClass(scheduledOrder.recentOrderStatus)}`}
               >
                 {scheduledOrder.recentOrderStatus}
               </span>
             </div>
-            <div className="mt-4 flex flex-col gap-4 border-t border-[#DCD8F5] pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap gap-x-7 gap-y-2 text-[#536078]">
+            <div className="mt-3 flex flex-col gap-3 border-t border-[#DCD8F5] pt-3 text-[11px] sm:flex-row sm:items-center sm:justify-between lg:text-xs">
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[#536078]">
                 <span>
                   Order Placed:{" "}
                   <strong className="text-[#1F2937]">
@@ -495,24 +490,24 @@ export default function RecurringOrderDetails({
                   </strong>
                 </span>
                 <span className="inline-flex items-center gap-1 text-[#1F2937]">
-                  <Truck size={15} className="text-[#FF6232]" />
+                  <Truck size={14} className="text-[#FF6232]" />
                   {scheduledOrder.deliveryType}
                 </span>
               </div>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
                 <button
                   type="button"
                   onClick={() =>
                     onViewOrder(scheduledOrder.orderId || scheduledOrder.id)
                   }
-                  className={outlineButtonClass}
+                  className={outlineBtn}
                 >
                   View Order
                 </button>
                 <button
                   type="button"
                   onClick={() => onViewInvoice(scheduledOrder)}
-                  className={outlineButtonClass}
+                  className={outlineBtn}
                 >
                   View Invoice
                 </button>

@@ -4,8 +4,6 @@ import React, { useState, useEffect, useRef, MouseEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import TopNavigation from "@/components/top-navigation/CartStepper";
-import Visa from "../../../public/images/Visa.png";
-import MasterCard from "../../../public/images/Mastercard.png";
 import unavailableWarningIcon from "../../../public/unavailable-warning.png";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store";
@@ -14,19 +12,12 @@ import {
   validateOrderData,
   OrderPayload,
   formatValidationErrors,
-  validateCoupon,
   getCashPaymentLimit,
   getAvailableCoupons, AvailableCoupon
 } from "@/services/cart-service";
-import summary from "../../../public/summary.png";
 import { updateCartInfo } from "@/store/slices/authSlice";
 import { getCartInfo } from "@/services/auth-service";
 import { Info, CreditCard, Check } from "lucide-react";
-import creditWalletImage from "../../../public/credit-wallet.png";
-import cardPaymentIcon from "../../../public/pay-now-illustration.png";
-import cashPaymentIcon from "../../../public/cashicon.png";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faLock } from "@fortawesome/free-solid-svg-icons";
 import Loader from "@/components/loader-spinner/Loader";
 import { PaymentGatewayFactory } from "@/services/payment/payment.factory";
 import { getCheckoutScheduleInfo } from "@/services/product-service";
@@ -35,6 +26,9 @@ import { buildOrderPlacedSms } from "@/utils/order-sms";
 import SavedCardSelection, { PaymentChoice } from "@/components/payment/SavedCardSelection";
 import { markOrderSuccess, SUCCESS_ROUTE } from "@/utils/order-success";
 import Amex from "../../../public/AMEX.png";
+import OrderItemsDropdown from "@/components/payment/OrderItemsDropdown";
+import { useCoupons, isFreeDeliveryType } from "@/utils/useCoupons";
+import CouponSection from "@/components/payment/CouponSection";
 
 
 const PAYMENT_SESSION_KEY = "paymentSessionExpiresAt";
@@ -81,88 +75,8 @@ const Radio: React.FC<{ checked: boolean; disabled?: boolean }> = ({ checked, di
   </span>
 );
 
-
-const PromoScroller: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const listRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ x: number; scroll: number } | null>(null);
-  const [thumb, setThumb] = useState({ width: 100, left: 0 });
-
-  const updateThumb = () => {
-    const el = listRef.current;
-    if (!el) return;
-    setThumb({
-      width: (el.clientWidth / el.scrollWidth) * 100,
-      left: (el.scrollLeft / el.scrollWidth) * 100,
-    });
-  };
-
-  useEffect(() => {
-    updateThumb();
-    window.addEventListener("resize", updateThumb);
-    return () => window.removeEventListener("resize", updateThumb);
-  }, [children]);
-
-  const stopDrag = () => {
-    dragRef.current = null;
-  };
-
-  return (
-    <div>
-      <div
-        ref={listRef}
-        onScroll={updateThumb}
-        className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {children}
-      </div>
-
-      {thumb.width < 100 && (
-        <div
-          className="mt-1 cursor-pointer touch-none py-1"
-          onPointerDown={(e) => {
-            const el = listRef.current;
-            if (!el) return;
-            e.preventDefault();
-
-            // clicking outside the thumb jumps to that position
-            const rect = e.currentTarget.getBoundingClientRect();
-            const pos = ((e.clientX - rect.left) / rect.width) * 100;
-            if (pos < thumb.left || pos > thumb.left + thumb.width) {
-              el.scrollLeft = (pos / 100) * el.scrollWidth - el.clientWidth / 2;
-            }
-
-            dragRef.current = { x: e.clientX, scroll: el.scrollLeft };
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }}
-          onPointerMove={(e) => {
-            const el = listRef.current;
-            if (!el || !dragRef.current) return;
-            const ratio = el.scrollWidth / e.currentTarget.clientWidth;
-            el.scrollLeft = dragRef.current.scroll + (e.clientX - dragRef.current.x) * ratio;
-          }}
-          onPointerUp={stopDrag}
-          onPointerCancel={stopDrag}
-        >
-          <div className="h-1.5 rounded-full bg-[#F1F2F4]">
-            <div
-              className="h-full rounded-full bg-[#C9CCD3] hover:bg-[#FF6338]"
-              style={{ width: `${thumb.width}%`, marginLeft: `${thumb.left}%` }}
-            />
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
 const Page: React.FC = () => {
   const router = useRouter();
-  const NavArray = [
-    { name: "Cart", path: "/cart", status: true },
-    { name: "Checkout", path: "/checkout", status: false },
-    { name: "Payment", path: "/payment", status: true },
-  ];
-
   const cartItems = useSelector((state: RootState) => state.cartItems);
   const checkoutDetails = useSelector((state: RootState) => state.checkout);
   const token = useSelector((state: RootState) => state.auth?.token) || null;
@@ -177,13 +91,7 @@ const Page: React.FC = () => {
   const [showErrorPopup, setShowErrorPopup] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [orderId, setOrderId] = useState<number | null>(null);
-  const [couponCode, setCouponCode] = useState("");
-  const [isCouponApplied, setIsCouponApplied] = useState(false);
-  const [couponDiscount, setCouponDiscount] = useState(0);
-  const [couponValidationLoading, setCouponValidationLoading] = useState(false);
-  const [couponError, setCouponError] = useState("");
   const [deliveryCharge, setDeliveryCharge] = useState<number>(0);
-  const [couponType, setCouponType] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isError, setIsError] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
@@ -199,8 +107,14 @@ const Page: React.FC = () => {
   const [cardChoice, setCardChoice] = useState<PaymentChoice>("new");
   const [modalTitle, setModalTitle] = useState("");
   // const [saveCard, setSaveCard] = useState(false);
-  const [couponPercentage, setCouponPercentage] = useState<number | null>(null);
   const [availablePromos, setAvailablePromos] = useState<AvailableCoupon[]>([]);
+
+  const coupons = useCoupons(token, checkoutDetails.deliveryMethod || "home");
+  const isCouponApplied = coupons.applied.length > 0;
+  const couponDiscount = coupons.totalDiscount;
+  const couponType =
+    coupons.applied.find((c) => !isFreeDeliveryType(c.type))?.type ??
+    coupons.applied[0]?.type ?? "";
 
   useEffect(() => {
     sessionStorage.removeItem("cameFromGateway"); // a new payment attempt starts fresh
@@ -317,9 +231,7 @@ const Page: React.FC = () => {
     const couponDiscountAmount = isCouponApplied ? Number(couponDiscount) || 0 : 0;
     const shouldApplyDeliveryCharge = checkoutDetails.deliveryMethod === "home";
 
-    const isFreeDeliveryCoupon =
-      isCouponApplied &&
-      (couponType === "Free Delivery" || couponType === "Free Delivary");
+    const isFreeDeliveryCoupon = coupons.freeDelivery;
 
     const effectiveDeliveryCharge = shouldApplyDeliveryCharge
       ? isFreeDeliveryCoupon
@@ -372,7 +284,8 @@ const Page: React.FC = () => {
       centerId: null as number | null,
       couponValue: isCouponApplied ? Number(couponDiscountAmount) : 0,
       isCoupon: isCouponApplied,
-      couponCode: isCouponApplied ? couponCode : "",
+      couponCode: coupons.applied[0]?.code ?? "",
+      couponCodes: coupons.applied.map((c) => c.code),
       couponType: isCouponApplied ? couponType : "",
       geoLatitude: checkoutDetails.geoLatitude || null,
       geoLongitude: checkoutDetails.geoLongitude || null,
@@ -425,48 +338,6 @@ const Page: React.FC = () => {
     ? "Immediate finalization requires payment by card or through your Polygon Wallet."
     : `Pay By Cash is available only for orders equal to or less than Rs. ${formatPrice(cashPaymentLimit)}`;
 
-  const handleApplyCoupon = async (codeOverride?: string) => {
-    const code = (codeOverride ?? couponCode).trim();
-    if (!code) return;
-
-    setCouponCode(code);
-    setCouponValidationLoading(true);
-    setCouponError("");
-
-    try {
-      if (!token) {
-        throw new Error("Please log in to apply coupon");
-      }
-
-      const deliveryMethod = checkoutDetails.deliveryMethod || "home";
-      const response = await validateCoupon(code, token, deliveryMethod);
-
-      if (response.status) {
-        setIsCouponApplied(true);
-        const discountValue = parseFloat(response.discount.toString().replace(/,/g, "")) || 0;
-        setCouponDiscount(discountValue);
-        setCouponType(response.type || "");
-        setCouponPercentage(response.percentage ?? null);
-      } else {
-        setCouponError(response.message);
-        setIsCouponApplied(false);
-        setCouponDiscount(0);
-        setCouponType("");
-        setCouponPercentage(null);
-      }
-    } catch (error: any) {
-      console.error("Error applying coupon:", error);
-      setCouponError(
-        error?.response?.data?.message || error?.message || "Failed to apply coupon"
-      );
-      setIsCouponApplied(false);
-      setCouponDiscount(0);
-      setCouponType("");
-      setCouponPercentage(null);
-    } finally {
-      setCouponValidationLoading(false);
-    }
-  };
 
   const validateCartData = (): { isValid: boolean; error?: string } => {
     if (!cartItems.cartId || cartItems.cartId === 0) {
@@ -726,16 +597,13 @@ const Page: React.FC = () => {
       const cleanMsg = rawMsg.replace(/^Order submission failed:\s*/i, "");
 
       const isCouponError =
-        String(error.code || "").toUpperCase().includes("COUPON") ||
-        /coupon/i.test(cleanMsg);
+        /COUPON|VOUCHER|PROMO|PACKAGE_TOTAL/i.test(String(error.code || "")) ||
+        /coupon|voucher/i.test(cleanMsg);
 
       if (isCouponError) {
         setModalTitle("Coupon Unavailable");
         setModalMessage(cleanMsg);
-        setIsCouponApplied(false);
-        setCouponDiscount(0);
-        setCouponType("");
-        setCouponCode("");
+        coupons.reset();
       } else {
         setModalTitle("");
         setModalMessage(rawMsg);
@@ -781,9 +649,7 @@ const Page: React.FC = () => {
     const shouldShowDeliveryCharge = checkoutDetails.deliveryMethod === "home";
     const shouldApplyDeliveryCharge = checkoutDetails.deliveryMethod === "home";
 
-    const isFreeDeliveryCoupon =
-      isCouponApplied &&
-      (couponType === "Free Delivery" || couponType === "Free Delivary");
+    const isFreeDeliveryCoupon = coupons.freeDelivery;
 
     const effectiveDeliveryCharge = shouldApplyDeliveryCharge
       ? isFreeDeliveryCoupon
@@ -876,11 +742,6 @@ const Page: React.FC = () => {
   const alaCarteGross = Math.max((displayValues.totalPrice || 0) - pkgTotal, 0);
   const alaCarteNet = alaCarteGross - displayValues.discountAmount;
 
-  const couponSub = displayValues.isFreeDelivery
-    ? "Free Delivery"
-    : couponPercentage != null
-      ? `${couponPercentage}% OFF (- Rs. ${formatPrice(displayValues.couponDiscount)})`
-      : `Rs. ${formatPrice(displayValues.couponDiscount)} OFF`;
 
   const hasActivePackages = (cartItems.packages || []).some(
     (p: any) => p.status !== "Disabled",
@@ -1055,7 +916,9 @@ const Page: React.FC = () => {
                           </div>
                           <p className="text-[12px] text-[#6B7280]">
                             Available balance:{" "}
-                            <span className="font-semibold text-[#1B1D21]">Rs. {formatPrice(creditBalance)}</span>
+                            <span className="font-semibold text-[#1B1D21]">
+                              Rs. {formatPrice(creditBalance - creditApplied)}
+                            </span>
                           </p>
                         </div>
                       </div>
@@ -1143,7 +1006,7 @@ const Page: React.FC = () => {
 
                       {/* Cash */}
                       <div className="mt-4">
-                       {isCashDisabled && !isImmediate ? (
+                        {isCashDisabled && !isImmediate ? (
                           <div className="flex items-center gap-3 rounded-xl bg-[#F7F6FD] px-4 py-3 text-[12.5px] text-[#4B5160]">
                             <Info size={15} className="shrink-0 text-[#3B6FE0]" />
                             <span>Cash on delivery payment is not available right now. Please use Online Payment.</span>
@@ -1223,114 +1086,14 @@ const Page: React.FC = () => {
                   {String(displayValues.totalItems).padStart(2, "0")} {displayValues.totalItems === 1 ? "Item" : "Items"}
                 </span>
               </div>
+              <OrderItemsDropdown
+                packages={cartItems.packages}
+                additionalItems={cartItems.additionalItems}
+                totalItems={displayValues.totalItems}
+              />
 
               {/* Promo / voucher */}
-              <div className="mb-4">
-                <h3 className="mb-3 text-[13px] font-semibold text-[#1B1D21]">Promo Coupon or Voucher</h3>
-
-                {isCouponApplied ? (
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-[#BDEFDC] bg-[#E4FBF3] px-3 py-2.5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#12A77F] text-white">
-                        <Check size={13} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-[13px] font-bold text-[#1B1D21]">
-                          {couponCode.trim().toUpperCase()}
-                        </p>
-                        <p className="text-[11px] text-[#12806A]">{couponSub}</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsCouponApplied(false);
-                        setCouponDiscount(0);
-                        setCouponType("");
-                        setCouponPercentage(null);
-                        setCouponCode("");
-                        setCouponError("");
-                      }}
-                      className="cursor-pointer text-[12px] text-[#1B1D21] underline"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Type Promo or Voucher Code"
-                      value={couponCode}
-                      onChange={(e) => {
-                        setCouponCode(e.target.value.toUpperCase());
-                        if (couponError) setCouponError("");
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !isCouponApplied && !couponValidationLoading) {
-                          e.preventDefault();
-                          handleApplyCoupon();
-                        }
-                      }}
-                      disabled={couponValidationLoading}
-                      className={`h-11 min-w-0 flex-1 rounded-full border bg-[#F7F6FD] px-5 text-[13px] text-[#1B1D21] placeholder:text-[#9A9DB5] focus:outline-none focus:ring-2 focus:ring-[#FF6338]/20 ${couponError ? "border-red-400" : "border-[#E6E3F5]"
-                        }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleApplyCoupon()}
-                      disabled={!couponCode.trim() || couponValidationLoading}
-                      className={`h-11 rounded-full px-5 text-[13px] font-semibold transition ${couponCode.trim() && !couponValidationLoading
-                        ? "cursor-pointer bg-[#FF6338] text-white hover:bg-[#EB5530]"
-                        : "cursor-not-allowed border border-[#E6E3F5] bg-white text-[#1B1D21]"
-                        }`}
-                    >
-                      {couponValidationLoading ? "Verifying..." : "Apply"}
-                    </button>
-                  </div>
-                )}
-
-                {couponError && <p className="mt-2 text-[12px] text-red-600">{couponError}</p>}
-
-                {availablePromos.length > 0 && (
-                  <div className="mt-4">
-                    <div className="mb-2 flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-[#1B1D21]">Available Promos</span>
-                      <span className="text-[#6B7280]">Select one promo per order</span>
-                    </div>
-                    <PromoScroller>
-                      {availablePromos.map((p) => {
-                        const applied = isCouponApplied && couponCode.trim().toUpperCase() === p.code.toUpperCase();
-                        return (
-                          <button
-                            key={p.code}
-                            type="button"
-                            disabled={isCouponApplied || couponValidationLoading}
-                            onClick={() => handleApplyCoupon(p.code)}
-                            className={`flex min-w-[150px] items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left ${applied
-                              ? "border-[#BDEFDC] bg-[#E4FBF3]"
-                              : isCouponApplied
-                                ? "border-[#E6E3F5] bg-white opacity-60"
-                                : "cursor-pointer border-[#E6E3F5] bg-white hover:border-[#CFCBEA]"
-                              }`}
-                          >
-                            <span>
-                              <span className="block text-[11px] font-bold text-[#1B1D21]">{p.code}</span>
-                              <span className="block text-[10px] text-[#6B7280]">{p.label}</span>
-                            </span>
-                            <span
-                              className={`shrink-0 self-start rounded-full px-2 py-0.5 text-[10px] font-semibold ${applied ? "bg-[#BDEFDC] text-[#12806A]" : "bg-[#FFF1EC] text-[#FF6338]"
-                                }`}
-                            >
-                              {applied ? "✓ Applied" : "+ Apply"}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </PromoScroller>
-                  </div>
-                )}
-              </div>
+              <CouponSection coupons={coupons} promos={availablePromos} />
 
               {/* Breakdown */}
               <div className="space-y-2.5 border-t border-[#EEEEF2] pt-4 text-[12px]">

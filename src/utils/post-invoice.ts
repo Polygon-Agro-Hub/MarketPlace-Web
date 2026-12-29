@@ -51,6 +51,7 @@ export interface PostInvoiceData {
   additionalItemsTotal: string;
   deliveryFee: string;
   discount: string;
+  isSubscription?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
@@ -156,7 +157,7 @@ export function mapPostInvoiceResponse(
 
     if (
       String(invoiceDetails.deliveryMethod).trim().toLowerCase() ===
-        "delivery" &&
+      "delivery" &&
       effectiveStatus.toLowerCase() === "delivered" &&
       currentDeliveryCharge !== null &&
       currentDeliveryCharge !== undefined &&
@@ -222,17 +223,19 @@ export function mapPostInvoiceResponse(
     },
     pickupInfo: pickupCenter
       ? {
-          centerName: pickupCenter.centerName || "N/A",
-          address: {
-            city: pickupCenter.city || "",
-            district: pickupCenter.district || "",
-            province: pickupCenter.province || "",
-            country: pickupCenter.country || "",
-          },
-        }
+        centerName: pickupCenter.centerName || "N/A",
+        address: {
+          city: pickupCenter.city || "",
+          district: pickupCenter.district || "",
+          province: pickupCenter.province || "",
+          country: pickupCenter.country || "",
+        },
+      }
       : undefined,
     familyPackTotal: familyPackTotal.toFixed(2),
     additionalItemsTotal: additionalItemsTotal.toFixed(2),
+    isSubscription:
+      String(invoiceDetails.ordType || "").trim().toLowerCase() === "subscription",
   };
 }
 
@@ -275,11 +278,11 @@ export type SummaryRow =
   | { type: "note"; text: string }
   | { type: "total"; label: string; amount: number }
   | {
-      type: "payment";
-      label: string;
-      amount: number;
-      color: "green" | "orange";
-    };
+    type: "payment";
+    label: string;
+    amount: number;
+    color: "green" | "orange";
+  };
 
 export interface InvoiceSummary {
   rows: SummaryRow[];
@@ -342,7 +345,7 @@ export function buildSummary(invoice: PostInvoiceData): InvoiceSummary {
 
   const isPickup = isPickupMethod(invoice.deliveryMethod);
   const deliveryFeeValue = parseNum(invoice.deliveryFee);
-  if (!isPickup && deliveryFeeValue > 0) {
+  if (!isPickup && (invoice.isSubscription || deliveryFeeValue > 0)) {
     rows.push({ type: "line", label: "Delivery Fee", amount: deliveryFeeValue });
   }
 
@@ -405,7 +408,7 @@ export function buildSummary(invoice: PostInvoiceData): InvoiceSummary {
 
   const pushCash = (amount: number) => {
     pushPayment(cashLabel, amount, "orange");
-    if (!isPickup && !isDelivered && !isFreeDeliveryCouponApplied) {
+    if (!isPickup && !isDelivered && !isFreeDeliveryCouponApplied && !invoice.isSubscription) {
       showDeliveryNote = true;
     }
   };
@@ -567,19 +570,19 @@ export async function generatePostInvoicePDF(
     const lines =
       invoice.buildingType === "Apartment"
         ? [
-            `No : ${b.buildingNo || "N/A"},`,
-            `Name : ${b.buildingName || "N/A"},`,
-            `Flat : ${b.unitNo || "N/A"},`,
-            `Floor : ${b.floorNo || "N/A"},`,
-            `Plot No : ${b.houseNo || "N/A"},`,
-            `Street Name : ${b.street || "N/A"},`,
-            `City : ${b.city || "N/A"}`,
-          ]
+          `No : ${b.buildingNo || "N/A"},`,
+          `Name : ${b.buildingName || "N/A"},`,
+          `Flat : ${b.unitNo || "N/A"},`,
+          `Floor : ${b.floorNo || "N/A"},`,
+          `Plot No : ${b.houseNo || "N/A"},`,
+          `Street Name : ${b.street || "N/A"},`,
+          `City : ${b.city || "N/A"}`,
+        ]
         : [
-            `Plot No : ${b.houseNo || "N/A"},`,
-            `Street Name : ${b.street || "N/A"},`,
-            `City : ${b.city || "N/A"}`,
-          ];
+          `Plot No : ${b.houseNo || "N/A"},`,
+          `Street Name : ${b.street || "N/A"},`,
+          `City : ${b.city || "N/A"}`,
+        ];
     lines.forEach(drawLabelValue);
     y += 5;
   } else {
