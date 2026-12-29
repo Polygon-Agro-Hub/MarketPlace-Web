@@ -41,6 +41,7 @@ interface DetailedPackage {
   name: string;
   items: DetailedItem[];
   totalPrice: string;
+  isAddon?: boolean;
 }
 
 interface PickupInfo {
@@ -773,6 +774,7 @@ export default function OrderHistory() {
               ? packagesData.data.map((pack: any, index: number) => ({
                 packageId: `${pack.packageId}_${index}`,
                 name: pack.displayName || "Family Pack",
+                isAddon: Boolean(pack.isAddon),
                 items:
                   pack.products?.map((item: any) => ({
                     id: item.id || 0,
@@ -1758,15 +1760,16 @@ function OrderDetailView({
           {order.familyPackItems?.filter((pack) => pack.items.length > 0).map((pack, packIndex) => (
             <React.Fragment key={packIndex}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
-                <span className="font-bold text-[#111827]">
-                  {pack.name} (
-                  {String(
-                    pack.items?.reduce(
-                      (sum, item) => sum + (parseFloat(item.quantity) || 0),
-                      0,
-                    ) ?? 0,
-                  ).padStart(2, "0")}{" "}
-                  Items)
+                <span className="flex flex-wrap items-center gap-2.5 text-[14px] font-medium text-[#111827]">
+                  <span>
+                    {pack.name} ({String(pack.items.length).padStart(2, "0")}{" "}
+                    {pack.items.length === 1 ? "Item" : "Items"})
+                  </span>
+                  {pack.isAddon && (
+                    <span className="inline-flex items-center rounded-md bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#111827]">
+                      Add-on
+                    </span>
+                  )}
                 </span>
                 <span className="font-semibold text-[#FF6232]">{pack.totalPrice}</span>
               </div>
