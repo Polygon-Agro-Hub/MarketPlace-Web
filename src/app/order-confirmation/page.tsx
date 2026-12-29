@@ -589,6 +589,21 @@ const OrderConfirmationContent = () => {
               fulfillmentType={order.summary.fulfillmentType}
             />
           )}
+          {!order.isConfirmed && !!order.summary.deliveryFeeWaived && (
+            <div className="rounded-2xl bg-green-50 px-4 py-3 text-xs text-green-700 sm:text-sm">
+              <p className="font-semibold text-green-800">Free Delivery Unlocked!</p>
+              <p className="mt-0.5">
+                When you confirm your order, you&apos;ll enjoy free delivery because you
+                already have{" "}
+                {order.summary.freeDeliveryOrderType === "subscription"
+                  ? "a subscription order"
+                  : "another order"}{" "}
+                scheduled for <ScheduledDateText label={order.schedule.date} />. Since
+                both orders are scheduled for the same day, your delivery fee is waived.
+                Enjoy!
+              </p>
+            </div>
+          )}
         </aside>
       </div>
 

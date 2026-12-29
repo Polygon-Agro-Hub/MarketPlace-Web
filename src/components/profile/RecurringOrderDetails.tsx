@@ -44,6 +44,9 @@ export interface RecurringOrderPreview {
   ordType?: string;
   nextOrderDate?: string | null;
   pausedUntilEnd?: boolean;
+  addon : {addonCount : number , addonFeeSum : number};
+  recurringPackageNames?: string;
+  packFee: number;
 }
 
 /* ───────────── Shared UI classes (same scale as Order History) ───────────── */

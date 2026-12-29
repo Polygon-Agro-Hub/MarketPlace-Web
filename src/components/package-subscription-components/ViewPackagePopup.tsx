@@ -40,6 +40,8 @@ interface ViewPackagePopupProps {
   onAddToCartSuccess?: (packageId: number, message: string) => void;
   onAddToCartError?: (message: string) => void;
   onShowLoginPopup: () => void;
+  onSubscribe?: (plan: SubscriptionPlan) => void;
+  initialPlanId?: PlanId;
 }
 
 const PlanCard: React.FC<{
@@ -108,6 +110,8 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
   onAddToCartSuccess,
   onAddToCartError,
   onShowLoginPopup,
+  onSubscribe,
+  initialPlanId,
 }) => {
   const router = useRouter();
   const dispatch = useDispatch();
@@ -116,15 +120,20 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
   const isLoggedIn = !!token && !!user;
 
   const isRecurring = packageItem.packageType === "Recurring";
-  const plans = useMemo(() => getSubscriptionPlans(packageItem), [packageItem]);
-  // Default: the longest plan this package offers (12 months when it has an annual price)
-  const [selectedPlanId, setSelectedPlanId] = useState<PlanId>(plans[0].id);
+  const plans = useMemo(() => {
+    const all = getSubscriptionPlans(packageItem);
+    if (!onSubscribe) return all;
+    const subscriptions = all.filter((p) => !p.isTrial);
+    return subscriptions.length ? subscriptions : all;
+  }, [packageItem, onSubscribe]);
+  const defaultPlanId = plans.some((p) => p.id === initialPlanId) ? (initialPlanId as PlanId) : plans[0].id;
+  const [selectedPlanId, setSelectedPlanId] = useState<PlanId>(defaultPlanId);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
 
   useEffect(() => {
-    setSelectedPlanId(plans[0].id);
-  }, [plans]);
+    setSelectedPlanId(defaultPlanId);
+  }, [defaultPlanId]);
 
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) ?? plans[0];
   const isCartFlow = !isRecurring || selectedPlan.isTrial;
@@ -168,13 +177,15 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
       onShowLoginPopup();
       return;
     }
+    if (onSubscribe) {
+      onSubscribe(selectedPlan);
+      return;
+    }
     saveSubscriptionSelection({ package: packageItem, plan: selectedPlan });
-    // Keep the popup mounted so the loader stays up until the checkout page takes over
     setIsNavigating(true);
     router.push(PACKAGE_SUBSCRIPTION_ROUTE);
   };
 
-  /* Mobile scrollbar: phones hide native scrollbars, so draw a visible one (same idea as CityDropdown) */
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollIndicator, setScrollIndicator] = useState({ thumbSize: 100, thumbTop: 0 });
 
@@ -193,7 +204,6 @@ const ViewPackagePopup: React.FC<ViewPackagePopupProps> = ({
     const el = scrollRef.current;
     if (!el) return;
     updateScrollIndicator();
-    // Content height changes when the image loads or the plan list renders
     const observer = new ResizeObserver(updateScrollIndicator);
     observer.observe(el);
     Array.from(el.children).forEach((child) => observer.observe(child));

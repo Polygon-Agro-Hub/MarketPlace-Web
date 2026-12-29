@@ -1,4 +1,5 @@
 import { createSlice, PayloadAction, createSelector } from '@reduxjs/toolkit';
+import type { Addon } from '@/components/cart/PackageAddons';
 
 interface CartItem {
   id: number;
@@ -48,6 +49,7 @@ export interface CartPackage {
   packageType?: "One Time" | "Recurring";
   endDate?: string;
   seasonalNotice?: SeasonalNotice | null;
+  addons?: Addon[];
 }
 
 interface AdditionalItems {
@@ -117,17 +119,38 @@ const calculateDiscount = (baseDiscount: number, unit: 'kg' | 'g', quantity: num
   return parseFloat((baseDiscount * quantityInKg).toFixed(3));
 };
 
+// Each add-on is counted once, even if several package rows list it
+export const getAddonTotals = (packages: CartPackage[]) => {
+  const counted = new Set<number>();
+  let total = 0;
+  let count = 0;
+
+  packages.forEach((pkg) => {
+    if (pkg.status === "Disabled") return;
+    pkg.addons?.forEach((a) => {
+      if (!a.isAdded || !a.isAvailable || counted.has(a.id)) return;
+      counted.add(a.id);
+      total += a.price * a.quantity;
+      count += a.quantity;
+    });
+  });
+
+  return { total, count };
+};
+
 const calculateSummary = (
   packages: CartPackage[],
   additionalItems: AdditionalItems[],
   couponDiscount: number = 0
 ) => {
   const validPackages = packages.filter((pkg) => pkg.status !== "Disabled");
+  const addonTotals = getAddonTotals(validPackages);
 
   const packageTotal = parseFloat(
-    validPackages
-      .reduce((sum, pkg) => sum + pkg.price * pkg.quantity, 0)
-      .toFixed(3)
+    (
+      validPackages.reduce((sum, pkg) => sum + pkg.price * pkg.quantity, 0) +
+      addonTotals.total
+    ).toFixed(3)
   );
 
   let productTotal = 0;
@@ -136,11 +159,8 @@ const calculateSummary = (
 
   additionalItems.forEach((group) => {
     group.Items.filter((item) => item.isEnable !== 0).forEach((item) => {
-      const itemPrice = calculatePrice(item.normalPrice, item.unit, item.quantity);
-      const itemDiscount = calculateDiscount(item.discount, item.unit, item.quantity);
-
-      productTotal += itemPrice;
-      productDiscount += itemDiscount;
+      productTotal += calculatePrice(item.normalPrice, item.unit, item.quantity);
+      productDiscount += calculateDiscount(item.discount, item.unit, item.quantity);
       totalProducts += 1;
     });
   });
@@ -153,19 +173,21 @@ const calculateSummary = (
   const finalTotal = parseFloat((grandTotal - totalDiscount).toFixed(3));
 
   const totalPackageItems = validPackages.reduce((sum, pkg) => sum + pkg.quantity, 0);
-  const totalItems = totalPackageItems + totalProducts;
+  const totalItems = totalPackageItems + totalProducts + addonTotals.count;
 
-  return {
-    packageTotal,
-    productTotal,
-    grandTotal,
-    totalDiscount,
-    finalTotal,
-    totalItems,
-    couponDiscount,
-    totalPackages: validPackages.length,
-    totalProducts,
-  };
+  return { grandTotal, totalDiscount, finalTotal, totalItems };
+};
+
+// Recalculates the stored summary after any change to the cart
+const recalculate = (
+  state: CartItemsState,
+  couponDiscount: number = state.summary?.couponDiscount || 0
+) => {
+  state.calculatedSummary = calculateSummary(
+    state.packages,
+    state.additionalItems,
+    couponDiscount
+  );
 };
 
 const cartItemsSlice = createSlice({
@@ -188,22 +210,12 @@ const cartItemsSlice = createSlice({
       state.packages = packages;
       state.additionalItems = additionalItems;
       state.summary = summary;
-
-      const calculated = calculateSummary(packages, additionalItems, summary.couponDiscount);
-      state.calculatedSummary = {
-        grandTotal: calculated.grandTotal,
-        totalDiscount: calculated.totalDiscount,
-        finalTotal: calculated.finalTotal,
-        totalItems: calculated.totalItems,
-      };
+      recalculate(state);
     },
 
     updateProductQuantity: (
       state,
-      action: PayloadAction<{
-        productId: number;
-        newQuantity: number;
-      }>
+      action: PayloadAction<{ productId: number; newQuantity: number }>
     ) => {
       const { productId, newQuantity } = action.payload;
 
@@ -213,19 +225,7 @@ const cartItemsSlice = createSlice({
           item.id === productId ? { ...item, quantity: newQuantity } : item
         ),
       }));
-
-      const calculated = calculateSummary(
-        state.packages,
-        state.additionalItems,
-        state.summary?.couponDiscount || 0
-      );
-
-      state.calculatedSummary = {
-        grandTotal: calculated.grandTotal,
-        totalDiscount: calculated.totalDiscount,
-        finalTotal: calculated.finalTotal,
-        totalItems: calculated.totalItems,
-      };
+      recalculate(state);
     },
 
     updateProductUnit: (
@@ -246,46 +246,19 @@ const cartItemsSlice = createSlice({
             : item
         ),
       }));
-
-      // Recalculate summary
-      const calculated = calculateSummary(
-        state.packages,
-        state.additionalItems,
-        state.summary?.couponDiscount || 0
-      );
-
-      state.calculatedSummary = {
-        grandTotal: calculated.grandTotal,
-        totalDiscount: calculated.totalDiscount,
-        finalTotal: calculated.finalTotal,
-        totalItems: calculated.totalItems,
-      };
+      recalculate(state);
     },
 
     removeProduct: (state, action: PayloadAction<number>) => {
       const productId = action.payload;
 
-      // Remove from additionalItems array
       state.additionalItems = state.additionalItems
         .map(group => ({
           ...group,
           Items: group.Items.filter(item => item.id !== productId),
         }))
         .filter(group => group.Items.length > 0);
-
-      // Recalculate summary
-      const calculated = calculateSummary(
-        state.packages,
-        state.additionalItems,
-        state.summary?.couponDiscount || 0
-      );
-
-      state.calculatedSummary = {
-        grandTotal: calculated.grandTotal,
-        totalDiscount: calculated.totalDiscount,
-        finalTotal: calculated.finalTotal,
-        totalItems: calculated.totalItems,
-      };
+      recalculate(state);
     },
 
     // The same package can span several cart rows, so change one row per call
@@ -310,48 +283,17 @@ const cartItemsSlice = createSlice({
       } else {
         return;
       }
-
-      const calculated = calculateSummary(
-        state.packages,
-        state.additionalItems,
-        state.summary?.couponDiscount || 0
-      );
-
-      state.calculatedSummary = {
-        grandTotal: calculated.grandTotal,
-        totalDiscount: calculated.totalDiscount,
-        finalTotal: calculated.finalTotal,
-        totalItems: calculated.totalItems,
-      };
+      recalculate(state);
     },
 
     removePackage: (state, action: PayloadAction<number>) => {
-      const packageId = action.payload;
-
-      // Remove from packages array
-      state.packages = state.packages.filter(pkg => pkg.id !== packageId);
-
-      // Recalculate summary
-      const calculated = calculateSummary(
-        state.packages,
-        state.additionalItems,
-        state.summary?.couponDiscount || 0
-      );
-
-      state.calculatedSummary = {
-        grandTotal: calculated.grandTotal,
-        totalDiscount: calculated.totalDiscount,
-        finalTotal: calculated.finalTotal,
-        totalItems: calculated.totalItems,
-      };
+      state.packages = state.packages.filter(pkg => pkg.id !== action.payload);
+      recalculate(state);
     },
 
     applyCoupon: (
       state,
-      action: PayloadAction<{
-        couponValue: number;
-        isCoupon: boolean;
-      }>
+      action: PayloadAction<{ couponValue: number; isCoupon: boolean }>
     ) => {
       const { couponValue, isCoupon } = action.payload;
 
@@ -363,20 +305,7 @@ const cartItemsSlice = createSlice({
         state.cart.isCoupon = isCoupon ? 1 : 0;
         state.cart.couponValue = couponValue.toString();
       }
-
-      // Recalculate summary
-      const calculated = calculateSummary(
-        state.packages,
-        state.additionalItems,
-        isCoupon ? couponValue : 0
-      );
-
-      state.calculatedSummary = {
-        grandTotal: calculated.grandTotal,
-        totalDiscount: calculated.totalDiscount,
-        finalTotal: calculated.finalTotal,
-        totalItems: calculated.totalItems,
-      };
+      recalculate(state, isCoupon ? couponValue : 0);
     },
 
     clearCart: (state) => {
