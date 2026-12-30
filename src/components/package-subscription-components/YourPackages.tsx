@@ -358,7 +358,7 @@ const YourPackages: React.FC<YourPackagesProps> = ({ token, selection, onChange,
         {availableAddons.length > 0 && (
           <section>
             <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-[17px] font-semibold text-[#1B1D21] sm:text-[18px]">Optional Add-on packages</h2>
+              <h2 className="text-[17px] font-semibold text-[#1B1D21] sm:text-[18px]">Optional Add-on Packages</h2>
               <p className="text-[12px] font-semibold uppercase tracking-wide text-[#8A91A0]">
                 Add-on Subtotal{" "}
                 <span className="ml-1 text-[14px] normal-case tracking-normal text-[#1B1D21]">

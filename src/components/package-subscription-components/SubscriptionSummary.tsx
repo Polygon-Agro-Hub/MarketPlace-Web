@@ -54,7 +54,7 @@ const SubscriptionSummary: React.FC<SubscriptionSummaryProps> = ({
         {/* Main package */}
         <div>
           <div className="flex justify-between gap-3 text-[14px] font-medium text-[#1B1D21]">
-            <span>Main Packages</span>
+            <span>Main Package</span>
             <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(totals.mainTotal)}</span>
           </div>
           <div className="mt-1.5 flex justify-between gap-3 rounded-md bg-[#F7F6FD] px-2.5 py-1.5 text-[12px] text-[#4B5160]">
@@ -69,7 +69,7 @@ const SubscriptionSummary: React.FC<SubscriptionSummaryProps> = ({
         {addons.length > 0 && (
           <div className="border-t border-[#EEEEF2] pt-2.5">
             <div className="flex justify-between gap-3 text-[14px] font-medium text-[#1B1D21]">
-              <span>Add-on packages</span>
+              <span>Add-on Packages</span>
               <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(totals.addonTotal)}</span>
             </div>
             <div className="mt-1.5 space-y-1">
