@@ -461,7 +461,8 @@ export default function OrderHistory() {
         ordType: order.ordType,
         plan:
           String(order.ordType || "").toLowerCase() === "subscription"
-            ? getPlanLabel(order.validityPeriod, order.packFee)
+            ?
+              getPlanLabel(order.validityPeriod, order.allPackPrice ?? order.packFee)
             : undefined,
         addon: order.addon
           ? {
