@@ -1384,13 +1384,9 @@ const Page: React.FC = () => {
     const baseTotal = cartData?.grandTotal || 0;
     const discount = cartData?.discountAmount || 0;
 
-    // Only add delivery charge for home delivery
-    if (formData.deliveryMethod === "home") {
-      return baseTotal - discount + deliveryCharge;
-    } else {
-      // For pickup, no delivery charge
-      return baseTotal - discount;
-    }
+    // effectiveDeliveryFee is 0 when delivery is free
+    const fee = formData.deliveryMethod === "home" ? effectiveDeliveryFee : 0;
+    return baseTotal - discount + fee;
   };
 
   const handleCenterSelect = (centerId: string, centerName: string) => {
@@ -1974,7 +1970,7 @@ const Page: React.FC = () => {
         } as any),
       );
 
-      localStorage.setItem("deliveryCharge", deliveryCharge.toString());
+      localStorage.setItem("deliveryCharge", effectiveDeliveryFee.toString());
 
       await new Promise((resolve) => setTimeout(resolve, 2500));
       router.push("/payment");

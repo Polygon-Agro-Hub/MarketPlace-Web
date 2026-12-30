@@ -8,6 +8,7 @@ import { updateCartInfo } from "@/store/slices/authSlice";
 import { getCartInfo } from "@/services/auth-service";
 import { sendSubscriptionPlacedSms, waitForSubscriptionOrder } from "@/services/subscription-service";
 import ErrorPopup from "@/components/toast-messages/error-message";
+import SuccessPopup from "@/components/toast-messages/success-message";
 import Loader from "@/components/loader-spinner/Loader";
 import CartStepper from "@/components/top-navigation/CartStepper";
 import Checkout from "@/components/package-subscription-components/Checkout";
@@ -65,6 +66,7 @@ export default function PackageSubscriptionPage() {
   const [ready, setReady] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [showRemovedPopup, setShowRemovedPopup] = useState(false);
   const handledReturnRef = useRef(false);
   const smsSentRef = useRef(false);
   const stepRef = useRef<Step>("packages");
@@ -197,7 +199,7 @@ export default function PackageSubscriptionPage() {
   const handleRemoveMain = () => {
     clearSubscriptionCheckoutData();
     clearSubscriptionSelection();
-    router.push(homeUrl);
+    setShowRemovedPopup(true);
   };
 
   const handleProceedToPayment = (data: SubscriptionCheckoutData) => {
@@ -269,6 +271,13 @@ export default function PackageSubscriptionPage() {
         description={errorMessage}
         duration={5000}
       />
+      <SuccessPopup
+        isVisible={showRemovedPopup}
+        onClose={() => router.push(homeUrl)}
+        title="Package Removed!"
+        description="Your subscription package was removed successfully."
+        duration={2000}
+      />
       <CartStepper
         activeStep={STEPPER_INDEX[step as FlowStep]}
         labels={STEP_LABELS}
@@ -305,7 +314,7 @@ export default function PackageSubscriptionPage() {
             token={token}
             selection={selection}
             checkoutData={checkoutData}
-            onBack={goToCheckout}
+            onBack={() => goBackTo("packages")}
             onSuccess={handlePaymentSuccess}
           />
         )}

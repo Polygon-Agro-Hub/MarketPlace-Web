@@ -143,7 +143,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
       <div className="mt-5 space-y-2.5">
         {packagesTotal !== undefined && (
           <Row
-            label={isPrepaid && data.packageName ? data.packageName : "Package(s)"}
+            label="Package(s)"
             value={formatMoney(packagesTotal)}
           />
         )}

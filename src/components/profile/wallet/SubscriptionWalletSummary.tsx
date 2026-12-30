@@ -42,7 +42,7 @@ const IconCircle = ({ className }: { className: string }) => (
 
 const StatusBadge = ({ sub }: { sub: AllocatedSubscription }) =>
   sub.status === "Paused" ? (
-    <span className="whitespace-nowrap rounded-full bg-[#D8EEFF] px-2 py-0.5 text-[10px] font-medium text-[#0B3B66]">
+    <span className="whitespace-nowrap rounded-full bg-[#D8EEFF] px-2.5 py-0.5 text-[10px] font-semibold text-[#0B3B66]">
       ● Paused
       {sub.pausedUntil && (
         <>
@@ -52,10 +52,16 @@ const StatusBadge = ({ sub }: { sub: AllocatedSubscription }) =>
       )}
     </span>
   ) : (
-    <span className="rounded-full bg-[#BBF451] px-2 py-0.5 text-[10px] font-medium text-[#1E3A0B]">
+    <span className="whitespace-nowrap rounded-full bg-[#BBF451] px-2.5 py-0.5 text-[10px] font-semibold text-[#1E3A0B]">
       ● Active
     </span>
   );
+
+const NOTES = [
+  "As you confirm each scheduled order, the order amount is deducted from your allocated funds.",
+  "If an order is returned, a handling fee is deducted and the remaining amount for that order is returned to your allocated funds until the subscription ends.",
+  "After each subscription's last delivery date, any remaining balance from unconfirmed, paused or returned orders is automatically released to your Ready-to-Use Wallet.",
+];
 
 const AllocatedFundsModal = ({
   allocation,
@@ -77,20 +83,21 @@ const AllocatedFundsModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-3"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 p-3"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="allocated-funds-title"
     >
+      {/* overflow-hidden clips the content and scrollbar, so all 4 corners stay round */}
       <div
-        className="flex max-h-[96vh] w-full max-w-[420px] flex-col rounded-xl bg-white shadow-xl"
+        className="flex max-h-[96vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[12px] bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#E4E1F5] px-4 py-2.5">
+        <div className="flex h-[54px] shrink-0 items-center justify-between border-b border-[#E4E1F5] px-5">
           <h3
             id="allocated-funds-title"
-            className="text-[14px] font-semibold text-[#111827]"
+            className="m-0 text-[15px] font-semibold text-[#111827]"
           >
             Allocated Subscription Funds
           </h3>
@@ -98,64 +105,61 @@ const AllocatedFundsModal = ({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-[#3F4553] text-white hover:bg-[#2A2F3A]"
+            className="flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full bg-[#3F4553] text-white hover:bg-[#2A2F3A]"
           >
-            <FaTimes className="text-[10px]" />
+            <FaTimes className="text-[12px]" />
           </button>
         </div>
 
-        {/* still scrolls if there are many subscriptions or the screen is very short */}
-        <div className="space-y-2 overflow-y-auto px-4 py-3">
-          <div className="flex items-center justify-between rounded-lg bg-[#FFF1EC] px-3 py-2">
+        <div className="min-h-0 overflow-y-auto px-5 pb-6 pt-5">
+          <div className="flex h-12 items-center justify-between rounded-lg bg-[#FFF1EC] px-3">
             <span className="text-[13px] font-semibold text-[#111827]">
               Total Allocated
             </span>
-            <span className="text-[13px] font-semibold text-[#FF6232]">
+            <span className="text-[14px] font-semibold text-[#FF6232]">
               Rs. {money(allocation.totalAllocated)}
             </span>
           </div>
 
-          {allocation.subscriptions.map((sub) => (
-            <div
-              key={sub.subscriptionId}
-              className="rounded-lg border border-[#E4E1F5] px-3 py-2"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <p className="text-[12px] font-semibold text-[#111827]">
-                  {sub.packageName}
-                </p>
-                <StatusBadge sub={sub} />
-              </div>
-              <div className="mt-1 grid grid-cols-2 gap-2">
-                <div>
-                  <p className="text-[10px] text-[#4B5160]">
-                    Remaining Allocated Amount
+          <div className="mt-3 space-y-2.5">
+            {allocation.subscriptions.map((sub) => (
+              <div
+                key={sub.subscriptionId}
+                className="rounded-lg border border-[#E4E1F5] px-3 pb-3 pt-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <p className="m-0 text-[13px] font-semibold text-[#111827]">
+                    {sub.packageName}
                   </p>
-                  <p className="text-[12px] font-semibold text-[#111827]">
-                    Rs. {money(sub.remainingAmount)}
-                  </p>
+                  <StatusBadge sub={sub} />
                 </div>
-                <div>
-                  <p className="text-[10px] text-[#4B5160]">
-                    Subscription Plan Ends On
-                  </p>
-                  <p className="text-[12px] font-semibold text-[#111827]">
-                    <FormattedDate ymd={sub.endsOn} />
-                  </p>
+                <div className="mt-2.5 grid grid-cols-[56%_1fr]">
+                  <div>
+                    <p className="m-0 text-[11px] text-[#4B5160]">
+                      Remaining Allocated Amount
+                    </p>
+                    <p className="m-0 text-[13px] font-semibold text-[#111827]">
+                      Rs. {money(sub.remainingAmount)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="m-0 text-[11px] text-[#4B5160]">
+                      Subscription Plan Ends On
+                    </p>
+                    <p className="m-0 text-[13px] font-semibold text-[#111827]">
+                      <FormattedDate ymd={sub.endsOn} />
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
 
-          <ul className="space-y-1 rounded-lg bg-[#F9F9FF] px-3 py-2 text-[11px] leading-snug text-[#161C26]">
-            {[
-              "As you confirm each scheduled order, the order amount is deducted from your allocated funds.",
-              "If an order is returned, a handling fee is deducted and the remaining amount for that order is returned to your allocated funds until the subscription ends.",
-              "After each subscription's last delivery date, any remaining balance from unconfirmed, paused or returned orders is automatically released to your Ready-to-Use Wallet.",
-            ].map((t) => (
-              <li key={t} className="flex gap-1.5">
+          <ul className="m-0 mt-3 list-none space-y-1.5 rounded-lg bg-[#F9F9FF] px-3 py-3 text-[10px] leading-[1.35] text-[#161C26]">
+            {NOTES.map((t) => (
+              <li key={t} className="flex gap-2">
                 <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-[#FF6232]" />
-                {t}
+                <span>{t}</span>
               </li>
             ))}
           </ul>

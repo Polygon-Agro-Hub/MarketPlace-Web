@@ -32,7 +32,7 @@ import {
   removePackage,
   adjustPackageQuantity,
   selectCartSummary,
-  getAddonTotals ,
+  getAddonTotals,
 } from "@/store/slices/cartItemsSlice";
 import { useRouter } from "next/navigation";
 import empty from "../../../public/empty.jpg";
@@ -965,7 +965,7 @@ const Page: React.FC = () => {
     }
   };
 
-const handleProductQuantityChange = (productId: number, delta: number) => {
+  const handleProductQuantityChange = (productId: number, delta: number) => {
     let currentItem: CartItem | null = null;
 
     for (const itemGroup of cartData.additionalItems) {
@@ -1519,35 +1519,35 @@ const handleProductQuantityChange = (productId: number, delta: number) => {
     }, 0);
   };
 
-const computeSummaryFrom = (
-  packages: CartPackage[],
-  additionalItems: AdditionalItems[],
-  unitSel: Record<number, "kg" | "g">,
-) => {
-  const validPackages = (packages || []).filter((p) => p.status !== "Disabled");
-  const addons = getAddonTotals(validPackages);
+  const computeSummaryFrom = (
+    packages: CartPackage[],
+    additionalItems: AdditionalItems[],
+    unitSel: Record<number, "kg" | "g">,
+  ) => {
+    const validPackages = (packages || []).filter((p) => p.status !== "Disabled");
+    const addons = getAddonTotals(validPackages);
 
-  let packageTotal =
-    validPackages.reduce((sum, p) => sum + p.price * p.quantity, 0) + addons.total;
-  let totalItems =
-    validPackages.reduce((sum, p) => sum + p.quantity, 0) + addons.count;
-  let productTotal = 0;
-  let totalDiscount = 0;
+    let packageTotal =
+      validPackages.reduce((sum, p) => sum + p.price * p.quantity, 0) + addons.total;
+    let totalItems =
+      validPackages.reduce((sum, p) => sum + p.quantity, 0) + addons.count;
+    let productTotal = 0;
+    let totalDiscount = 0;
 
-  (additionalItems || []).forEach((group) => {
-    group.Items.filter(isActiveItem).forEach((item) => {
-      const unit = unitSel[item.id] || item.unit;
-      productTotal += calculatePrice(item.normalPrice, unit, item.quantity);
-      totalDiscount += calculateDiscount(item.discount, unit, item.quantity);
-      totalItems += 1;
+    (additionalItems || []).forEach((group) => {
+      group.Items.filter(isActiveItem).forEach((item) => {
+        const unit = unitSel[item.id] || item.unit;
+        productTotal += calculatePrice(item.normalPrice, unit, item.quantity);
+        totalDiscount += calculateDiscount(item.discount, unit, item.quantity);
+        totalItems += 1;
+      });
     });
-  });
 
-  const grandTotal = packageTotal + productTotal;
-  const finalTotal = grandTotal - totalDiscount;
+    const grandTotal = packageTotal + productTotal;
+    const finalTotal = grandTotal - totalDiscount;
 
-  return { totalItems, packageTotal, productTotal, totalDiscount, grandTotal, finalTotal };
-};
+    return { totalItems, packageTotal, productTotal, totalDiscount, grandTotal, finalTotal };
+  };
   const getUpdatedCartSummary = () => {
     const base = computeSummaryFrom(cartData.packages, cartData.additionalItems, unitSelection);
     const savedAmount = calculateSavedAmount();
@@ -1555,6 +1555,12 @@ const computeSummaryFrom = (
   };
 
   const dynamicSummary = getUpdatedCartSummary();
+
+  const activePackages = (cartData.packages || []).filter((p) => p.status !== "Disabled");
+
+  const packageCount =
+    activePackages.reduce((sum, p) => sum + (p.quantity || 1), 0) +
+    getAddonTotals(activePackages).count;
 
   const InvalidPackageCard: React.FC<{
     pkg: CartPackage;
@@ -2232,7 +2238,7 @@ const computeSummaryFrom = (
               <section>
                 {sectionHeader(
                   "Packages",
-                  cartData.packages.length,
+                  packageCount,
                   "Package subtotal",
                   dynamicSummary.packageTotal,
                 )}

@@ -42,7 +42,6 @@ interface PaymentProps {
   token: string | null;
   selection: SubscriptionSelection;
   checkoutData: SubscriptionCheckoutData;
-  /** Session expired -> go back to the checkout step */
   onBack: () => void;
   onSuccess: (result: SubscriptionPaymentResult) => void;
 }
@@ -217,14 +216,14 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
             <h2 className="text-[18px] font-semibold text-[#1B1D21]">Session Expired</h2>
             <p className="mt-2 text-[13px] text-[#4B5160]">
-              Your payment session has expired. Please review your checkout details and try again.
+              Your payment session has expired. Please review your package details and try again.
             </p>
             <button
               type="button"
               onClick={onBack}
               className="mt-5 w-full cursor-pointer rounded-full bg-[#FF6338] py-3 text-[14px] font-semibold text-white hover:bg-[#EB5530]"
             >
-              Go Back to Checkout
+              Go Back to Your Package
             </button>
           </div>
         </div>

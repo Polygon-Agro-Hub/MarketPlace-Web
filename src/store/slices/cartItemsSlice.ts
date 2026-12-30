@@ -120,23 +120,27 @@ const calculateDiscount = (baseDiscount: number, unit: 'kg' | 'g', quantity: num
 };
 
 // Each add-on is counted once, even if several package rows list it
-export const getAddonTotals = (packages: CartPackage[]) => {
-  const counted = new Set<number>();
-  let total = 0;
-  let count = 0;
+export const getCountedAddons = (packages: CartPackage[]): Addon[] => {
+  const counted = new Map<number, Addon>();
 
   packages.forEach((pkg) => {
     if (pkg.status === "Disabled") return;
     pkg.addons?.forEach((a) => {
-      if (!a.isAdded || !a.isAvailable || counted.has(a.id)) return;
-      counted.add(a.id);
-      total += a.price * a.quantity;
-      count += a.quantity;
+      if (a.isAdded && a.isAvailable && !counted.has(a.id)) counted.set(a.id, a);
     });
   });
 
-  return { total, count };
+  return Array.from(counted.values());
 };
+
+export const getAddonTotals = (packages: CartPackage[]) =>
+  getCountedAddons(packages).reduce(
+    (acc, a) => ({
+      total: acc.total + a.price * a.quantity,
+      count: acc.count + a.quantity,
+    }),
+    { total: 0, count: 0 },
+  );
 
 const calculateSummary = (
   packages: CartPackage[],
