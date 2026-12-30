@@ -209,6 +209,8 @@ export interface SubscriptionDeliveryAddress {
   buildingType: "Apartment" | "House";
   buildingNo: string;
   buildingName: string;
+  flatNumber?: string;
+  floorNumber?: string;
   houseNo: string;
   street: string;
   city: string;

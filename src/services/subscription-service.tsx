@@ -46,6 +46,8 @@ export interface SubscriptionOrderPayload {
     phone1: string;
     buildingNo: string;
     buildingName: string;
+    flatNumber: string;
+    floorNumber: string;
     houseNo: string;
     street: string;
     cityName: string;
@@ -104,6 +106,8 @@ export const buildSubscriptionPayload = (
       phone1: a.phone1,
       buildingNo: a.buildingNo,
       buildingName: a.buildingName,
+      flatNumber: a.buildingType === "Apartment" ? a.flatNumber || "" : "",
+      floorNumber: a.buildingType === "Apartment" ? a.floorNumber || "" : "",
       houseNo: a.houseNo,
       street: a.street,
       cityName: a.city,
