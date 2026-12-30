@@ -215,14 +215,26 @@ const Page: React.FC = () => {
     return user?.buyerType === "Wholesale" ? "/wholesale/home" : "/";
   };
 
+  const [isChargeLoaded, setIsChargeLoaded] = useState(false);
+
   useEffect(() => {
     const savedCharge = localStorage.getItem("deliveryCharge");
     if (savedCharge) {
       setDeliveryCharge(parseFloat(savedCharge));
     }
+    setIsChargeLoaded(true);
   }, []);
 
+  useEffect(() => {
+    if (!isChargeLoaded || checkoutDetails.deliveryMethod !== "home") return;
+    if (deliveryCharge > 0 || !coupons.freeDelivery) return;
 
+    coupons.reset();
+    setModalTitle("Coupon Not Applicable");
+    setModalMessage("Delivery is already free for this order.");
+    setIsError(true);
+    setIsModalOpen(true);
+  }, [isChargeLoaded, deliveryCharge, coupons.freeDelivery, checkoutDetails.deliveryMethod]);
 
   const prepareOrderPayload = (): OrderPayload => {
     const calculatedSummary = cartItems.calculatedSummary;
