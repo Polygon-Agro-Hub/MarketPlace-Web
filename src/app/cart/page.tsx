@@ -844,7 +844,8 @@ const Page: React.FC = () => {
   };
 
 
-  const pad2 = (n: number) => String(n).padStart(2, "0");
+
+  const pad2 = (n: number) => (n === 0 ? "0" : String(n).padStart(2, "0"));
   const isActiveItem = (item: CartItem) => item.isEnable !== 0;
 
   // min / max in the CURRENTLY SELECTED unit (same math your handler uses)
