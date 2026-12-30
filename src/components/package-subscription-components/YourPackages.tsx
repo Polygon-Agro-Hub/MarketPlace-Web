@@ -59,13 +59,13 @@ const ContentChip: React.FC<{ item: ContentItem }> = ({ item }) => {
   );
 };
 
-const AddonImage: React.FC<{ src: string; alt: string; size?: number }> = ({ src, alt, size = 64 }) => (
+const AddonImage: React.FC<{ src: string; alt: string; size?: number }> = ({ src, alt, size = 80 }) => (
   <div
-    className="mx-auto flex items-center justify-center overflow-hidden rounded-full bg-[#F4F2FA]"
+    className="mx-auto flex items-center justify-center"
     style={{ width: size, height: size }}
   >
     {src ? (
-      <Image src={src} alt={alt} width={size} height={size} className="h-full w-full object-cover" />
+      <Image src={src} alt={alt} width={size} height={size} className="h-full w-full object-contain" />
     ) : null}
   </div>
 );
@@ -122,7 +122,7 @@ const DetailsTooltip: React.FC<{ addon: SubscriptionAddon }> = ({ addon }) => {
               <X size={10} />
             </button>
           </div>
-          <p className="mt-2 text-[11.5px] leading-relaxed text-[#4B5160]">
+          <p className="mt-2 pr-2 text-[11.5px] leading-relaxed text-[#4B5160] [overflow-wrap:anywhere]">
             {addon.description?.trim() || "No description available for this package."}
           </p>
         </div>
