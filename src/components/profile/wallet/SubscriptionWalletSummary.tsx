@@ -83,7 +83,7 @@ const AllocatedFundsModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 p-3"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -91,9 +91,10 @@ const AllocatedFundsModal = ({
     >
       {/* overflow-hidden clips the content and scrollbar, so all 4 corners stay round */}
       <div
-        className="flex max-h-[96vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[12px] bg-white shadow-xl"
+        className="flex max-h-[min(540px,85vh)] w-full max-w-[520px] flex-col overflow-hidden rounded-[12px] bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Header (fixed) */}
         <div className="flex h-[54px] shrink-0 items-center justify-between border-b border-[#E4E1F5] px-5">
           <h3
             id="allocated-funds-title"
@@ -111,8 +112,9 @@ const AllocatedFundsModal = ({
           </button>
         </div>
 
-        <div className="min-h-0 overflow-y-auto px-5 pb-6 pt-5">
-          <div className="flex h-12 items-center justify-between rounded-lg bg-[#FFF1EC] px-3">
+        {/* Total (fixed) */}
+        <div className="shrink-0 px-5 pt-4">
+          <div className="flex h-11 items-center justify-between rounded-lg bg-[#FFF1EC] px-3">
             <span className="text-[13px] font-semibold text-[#111827]">
               Total Allocated
             </span>
@@ -120,12 +122,15 @@ const AllocatedFundsModal = ({
               Rs. {money(allocation.totalAllocated)}
             </span>
           </div>
+        </div>
 
-          <div className="mt-3 space-y-2.5">
+        {/* Scrollable area */}
+        <div className="mr-1 mt-3 min-h-0 overflow-y-auto overscroll-contain pb-5 pl-5 pr-4 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#C9CCD6] [&::-webkit-scrollbar]:w-1.5">
+          <div className="space-y-2.5">
             {allocation.subscriptions.map((sub) => (
               <div
                 key={sub.subscriptionId}
-                className="rounded-lg border border-[#E4E1F5] px-3 pb-3 pt-3"
+                className="rounded-lg border border-[#E4E1F5] px-3 py-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <p className="m-0 text-[13px] font-semibold text-[#111827]">
@@ -133,7 +138,7 @@ const AllocatedFundsModal = ({
                   </p>
                   <StatusBadge sub={sub} />
                 </div>
-                <div className="mt-2.5 grid grid-cols-[56%_1fr]">
+                <div className="mt-2 grid grid-cols-[56%_1fr]">
                   <div>
                     <p className="m-0 text-[11px] text-[#4B5160]">
                       Remaining Allocated Amount

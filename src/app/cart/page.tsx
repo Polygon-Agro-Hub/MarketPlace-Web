@@ -33,6 +33,7 @@ import {
   adjustPackageQuantity,
   selectCartSummary,
   getAddonTotals,
+  getCountedAddons,
 } from "@/store/slices/cartItemsSlice";
 import { useRouter } from "next/navigation";
 import empty from "../../../public/empty.jpg";
@@ -1562,6 +1563,11 @@ const Page: React.FC = () => {
     activePackages.reduce((sum, p) => sum + (p.quantity || 1), 0) +
     getAddonTotals(activePackages).count;
 
+  const addonSavings = getCountedAddons(cartData.packages || []).reduce(
+    (sum, a) => sum + (Number(a.savings) || 0) * a.quantity,
+    0,
+  );
+
   const InvalidPackageCard: React.FC<{
     pkg: CartPackage;
     onRemove: (packageId: number) => void;
@@ -2303,6 +2309,16 @@ const Page: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {addonSavings > 0 && (
+                <div className="mt-4 rounded-xl border border-[#CBF3E3] bg-[#E4FBF3] px-4 py-3 text-[#12806A]">
+                  <p className="text-[13px] font-semibold">Congratulations!</p>
+                  <p className="mt-0.5 text-[12px] leading-relaxed">
+                    You&apos;ve saved Rs. {formatPrice(addonSavings)} compared to the average market price
+                    by purchasing our Add-on Packages. Enjoy more value for less!
+                  </p>
+                </div>
+              )}
 
               {/* coupon applied block (existing logic, kept) */}
               {cartData.cart?.isCoupon === 1 && (
