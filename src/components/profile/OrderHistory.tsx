@@ -179,7 +179,7 @@ const ALLOWED_ORDER_STATUSES = [
 const getStatusClass = (status: string): string => {
   switch (status.toLowerCase()) {
     case "ordered":
-      return "bg-[#E9F9C9] text-[#4D7C0F]";
+      return "bg-[#ECFCCB] text-[#4D7C0F]";
     case "processing":
       return "bg-[#DBE8FF] text-[#2563EB]";
     case "out for delivery":
@@ -461,7 +461,8 @@ export default function OrderHistory() {
         ordType: order.ordType,
         plan:
           String(order.ordType || "").toLowerCase() === "subscription"
-            ? getPlanLabel(order.validityPeriod, order.packFee)
+            ?
+              getPlanLabel(order.validityPeriod, order.allPackPrice ?? order.packFee)
             : undefined,
         addon: order.addon
           ? {
