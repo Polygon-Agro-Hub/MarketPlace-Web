@@ -393,15 +393,11 @@ export default function OrderHistory() {
 
   const getListTotal = (order: any): number => {
     const fullTotal = toAmount(order.fullTotal);
-    // Returned orders: amount when it has a value, otherwise fullTotal
-    if (isReturnStatus(order.processStatus)) {
-      const paidAmount = toAmount(order.paidAmount);
-      return paidAmount > 0 ? paidAmount : fullTotal;
-    }
-    const isDelivered =
-      String(order.processStatus || "").trim().toLowerCase() === "delivered";
+    const usesCurrentCharge =
+      String(order.processStatus || "").trim().toLowerCase() === "delivered" ||
+      isReturnStatus(order.processStatus);
     if (
-      !isDelivered ||
+      !usesCurrentCharge ||
       order.curDlvrCharge == null ||
       order.deliveryCharge == null ||
       order.isFreeDeliveryCoupon ||
