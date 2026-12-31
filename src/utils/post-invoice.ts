@@ -308,29 +308,37 @@ export function buildSummary(invoice: PostInvoiceData): InvoiceSummary {
       finalGrandTotal,
     ) || "N/A";
 
-  const packGroups = new Map<
-    string,
-    { name: string; count: number; amount: number; reviewValue: number }
-  >();
+  // const packGroups = new Map<
+  //   string,
+  //   { name: string; count: number; amount: number; reviewValue: number }
+  // >();
+  // for (const pack of invoice.familyPackItems || []) {
+  //   const { reviewValue, packPrice } = getPackPricing(pack);
+  //   const name = pack.name || "Package";
+  //   const key = String(pack.packageId ?? name);
+  //   const group = packGroups.get(key);
+  //   if (group) {
+  //     group.count += 1;
+  //     group.amount += packPrice;
+  //     group.reviewValue += reviewValue;
+  //   } else {
+  //     packGroups.set(key, { name, count: 1, amount: packPrice, reviewValue });
+  //   }
+  // }
+  //
+  // for (const { name, count, amount, reviewValue } of packGroups.values()) {
+  //   rows.push({
+  //     type: "line",
+  //     label: count > 1 ? `${name} X${count}` : name,
+  //     amount,
+  //   });
+
   for (const pack of invoice.familyPackItems || []) {
     const { reviewValue, packPrice } = getPackPricing(pack);
-    const name = pack.name || "Package";
-    const key = String(pack.packageId ?? name);
-    const group = packGroups.get(key);
-    if (group) {
-      group.count += 1;
-      group.amount += packPrice;
-      group.reviewValue += reviewValue;
-    } else {
-      packGroups.set(key, { name, count: 1, amount: packPrice, reviewValue });
-    }
-  }
-
-  for (const { name, count, amount, reviewValue } of packGroups.values()) {
     rows.push({
       type: "line",
-      label: count > 1 ? `${name} X${count}` : name,
-      amount,
+      label: pack.name || "Package",
+      amount: packPrice,
     });
 
     if (reviewValue > 0) {
