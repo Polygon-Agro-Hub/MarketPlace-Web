@@ -158,7 +158,9 @@ export function mapPostInvoiceResponse(
     if (
       String(invoiceDetails.deliveryMethod).trim().toLowerCase() ===
       "delivery" &&
-      effectiveStatus.toLowerCase() === "delivered" &&
+      ["delivered", "return", "return received"].includes(
+        effectiveStatus.toLowerCase(),
+      ) &&
       currentDeliveryCharge !== null &&
       currentDeliveryCharge !== undefined &&
       String(currentDeliveryCharge).trim() !== ""
@@ -678,7 +680,7 @@ export async function generatePostInvoicePDF(
     const count = String(pack.packageDetails?.length || 0).padStart(2, "0");
     doc.setFontSize(9);
     doc.setFont("helvetica", "bold");
-    doc.text(`${pack.name || "N/A"} (${count} Items)`, 15, y);
+    doc.text(`${pack.name || "N/A"} (${count} ${count === "01" ? "Item" : "Items"})`, 15, y);
 
     const { packPrice, calculatedTotal, strike, fees } = getPackPricing(pack);
 

@@ -97,6 +97,8 @@ const emptyNewAddress: SubscriptionDeliveryAddress = {
   buildingType: "House",
   buildingNo: "",
   buildingName: "",
+  flatNumber: "",
+  floorNumber: "",
   houseNo: "",
   street: "",
   city: "",
@@ -115,6 +117,8 @@ const fromSaved = (a: SavedAddress): SubscriptionDeliveryAddress => ({
   buildingType: a.buildingType === "Apartment" ? "Apartment" : "House",
   buildingNo: a.buildingNo || "",
   buildingName: a.buildingName || "",
+  flatNumber: a.unitNo || "",
+  floorNumber: a.floorNo || "",
   houseNo: a.houseNo || "",
   street: a.streetName || "",
   city: a.city || "",
@@ -139,6 +143,8 @@ const fromRecent = (a: RecentAddressResult): SubscriptionDeliveryAddress => ({
   buildingType: a?.buildingType === "Apartment" ? "Apartment" : "House",
   buildingNo: a?.buildingNo || "",
   buildingName: a?.buildingName || "",
+  flatNumber: a?.unitNo || "",
+  floorNumber: a?.floorNo || "",
   houseNo: a?.houseNo || "",
   street: a?.streetName || "",
   city: a?.city || "",
@@ -148,7 +154,7 @@ const fromRecent = (a: RecentAddressResult): SubscriptionDeliveryAddress => ({
 
 const addressLine = (a: SubscriptionDeliveryAddress) =>
   (a.buildingType === "Apartment"
-    ? [a.buildingNo, a.buildingName, a.houseNo, a.street, a.city]
+    ? [a.flatNumber, a.floorNumber, a.buildingNo, a.buildingName, a.houseNo, a.street, a.city]
     : [a.houseNo, a.street, a.city]
   )
     .filter((p) => p && String(p).trim())
@@ -425,6 +431,8 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
     if (newAddress.buildingType === "Apartment") {
       if (!newAddress.buildingNo.trim()) e.buildingNo = "Apartment or Building No is required.";
       if (!newAddress.buildingName.trim()) e.buildingName = "Apartment or Building Name is required.";
+      if (!(newAddress.flatNumber || "").trim()) e.flatNumber = "Flat / Unit Number is required.";
+      if (!(newAddress.floorNumber || "").trim()) e.floorNumber = "Floor Number is required.";
     } else if (!newAddress.houseNo.trim()) {
       e.houseNo = "House Number is required.";
     }
@@ -481,7 +489,8 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
 
   const renderText = (
     label: string,
-    field: "fullName" | "buildingNo" | "buildingName" | "houseNo" | "street" | "saveAs",
+    field:
+      | "fullName" | "buildingNo" | "buildingName" | "flatNumber" | "floorNumber" | "houseNo" | "street" | "saveAs",
     placeholder: string,
     required = true,
   ) => (
@@ -492,7 +501,7 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
       </label>
       <input
         type="text"
-        value={newAddress[field] as string}
+        value={(newAddress[field] as string | undefined) ?? ""}
         onChange={(e) => updateNew(field, e.target.value.replace(/^\s+/, ""))}
         placeholder={placeholder}
         className={inputCls(fieldErr(field))}
@@ -715,6 +724,8 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
                       <>
                         {renderText("Apartment or Building No", "buildingNo", "Enter Building No")}
                         {renderText("Apartment or Building Name", "buildingName", "Enter Building Name")}
+                        {renderText("Flat / Unit Number", "flatNumber", "Enter flat number")}
+                        {renderText("Floor Number", "floorNumber", "Enter floor number")}
                       </>
                     ) : (
                       renderText("House Number", "houseNo", "Enter House Number")

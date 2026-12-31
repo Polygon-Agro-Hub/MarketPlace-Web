@@ -1275,38 +1275,48 @@ const Page: React.FC = () => {
     }));
   };
 
-  const handleAddressOptionChange = async (value: "recent" | "previous" | "new") => {
-    if (value === "recent") {
-      setAddressMode("recent");
-      setIsLoadingAddress(true);
-      setErrors(initioalError);
-      try {
-        const response = await getRecentOrderAddress(token);
-        if (response && response.status && response.hasAddress) {
-          prefillFromRecent(response.result);
-        }
-      } catch (error: any) {
-        console.error("Failed to fetch recent order address:", error);
-      } finally {
-        setIsLoadingAddress(false);
+const handleAddressOptionChange = async (value: "recent" | "previous" | "new") => {
+  if (value === "recent") {
+    setAddressMode("recent");
+    setIsLoadingAddress(true);
+    setErrors(initioalError);
+    try {
+      const response = await getRecentOrderAddress(token);
+      if (response && response.status && response.hasAddress) {
+        prefillFromRecent(response.result);
       }
-    } else if (value === "previous") {
-      setAddressMode("previous");
-      setRecentAddressInfo(null);
-      if (savedAddresses.length > 0 && !selectedAddressKey) {
-        selectSavedAddress(savedAddresses[0]);
-      }
-    } else {
-      setAddressMode("new");
-      setRecentAddressInfo(null);
-      setSelectedAddressKey(null);
-      setSelectedCity(null);
-      setCityNotAvailable(false);
-      setFormDataLocal((prev) => getFreshForm(prev.deliveryMethod));
-      setDeliveryCharge(0);
-      hasAutoFilledNearestCity.current = false;
+    } catch (error: any) {
+      console.error("Failed to fetch recent order address:", error);
+    } finally {
+      setIsLoadingAddress(false);
     }
-  };
+  } else if (value === "previous") {
+    setAddressMode("previous");
+    setRecentAddressInfo(null);
+
+    // Re-apply when coming from "New Address" or from Pickup, because both clear the city and fee
+    const needsApply =
+      addressMode !== "previous" || formData.deliveryMethod !== "home";
+
+    // Keep the previously selected address, or fall back to the first one
+    const addr =
+      savedAddresses.find((a) => a.addressKey === selectedAddressKey) ??
+      savedAddresses[0];
+
+    if (needsApply && addr) {
+      selectSavedAddress(addr);
+    }
+  } else {
+    setAddressMode("new");
+    setRecentAddressInfo(null);
+    setSelectedAddressKey(null);
+    setSelectedCity(null);
+    setCityNotAvailable(false);
+    setFormDataLocal((prev) => getFreshForm(prev.deliveryMethod));
+    setDeliveryCharge(0);
+    hasAutoFilledNearestCity.current = false;
+  }
+};
 
 
 

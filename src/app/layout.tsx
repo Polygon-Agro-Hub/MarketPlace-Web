@@ -1,11 +1,8 @@
-// app/layout.tsx
-
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import ClientLayoutWrapper from "@/components/main-layout/clientlayoutwrapper";
-import Snowfall from "@/components/seasonal/Snowfall";
-import ButtonSnowBurst from "@/components/seasonal/ButtonSnowBurst";
+import NewYearConfetti from "@/components/seasonal/NewYearConfetti";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -395,9 +392,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
-        {/* Temporary Christmas snow (auto-off after 30 Dec) — remove this line to turn off */}
-        <Snowfall />
-        <ButtonSnowBurst />
+        <NewYearConfetti />
       </body>
     </html>
   );
