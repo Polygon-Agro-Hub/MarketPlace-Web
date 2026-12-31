@@ -158,7 +158,9 @@ export function mapPostInvoiceResponse(
     if (
       String(invoiceDetails.deliveryMethod).trim().toLowerCase() ===
       "delivery" &&
-      effectiveStatus.toLowerCase() === "delivered" &&
+      ["delivered", "return", "return received"].includes(
+        effectiveStatus.toLowerCase(),
+      ) &&
       currentDeliveryCharge !== null &&
       currentDeliveryCharge !== undefined &&
       String(currentDeliveryCharge).trim() !== ""

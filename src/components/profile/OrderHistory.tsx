@@ -176,6 +176,12 @@ const ALLOWED_ORDER_STATUSES = [
   "cancelled",
 ];
 
+// "Return" / "Return Received" orders
+const isReturnStatus = (status: unknown): boolean =>
+  ["return", "return received"].includes(
+    String(status || "").trim().toLowerCase(),
+  );
+
 const getStatusClass = (status: string): string => {
   switch (status.toLowerCase()) {
     case "ordered":
@@ -387,6 +393,11 @@ export default function OrderHistory() {
 
   const getListTotal = (order: any): number => {
     const fullTotal = toAmount(order.fullTotal);
+    // Returned orders: amount when it has a value, otherwise fullTotal
+    if (isReturnStatus(order.processStatus)) {
+      const paidAmount = toAmount(order.paidAmount);
+      return paidAmount > 0 ? paidAmount : fullTotal;
+    }
     const isDelivered =
       String(order.processStatus || "").trim().toLowerCase() === "delivered";
     if (
@@ -806,7 +817,9 @@ export default function OrderHistory() {
           deliveryFee: parseFloat(apiOrder.deliveryCharge || "0") || 0,
           displayDeliveryFee:
             parseFloat(
-              String(apiOrder.processStatus || "").trim().toLowerCase() === "delivered" &&
+              // Delivered and returned orders use the charge recorded during delivery
+              (String(apiOrder.processStatus || "").trim().toLowerCase() === "delivered" ||
+                isReturnStatus(apiOrder.processStatus)) &&
                 apiOrder.curDlvrCharge != null
                 ? apiOrder.curDlvrCharge
                 : apiOrder.deliveryCharge || "0",
