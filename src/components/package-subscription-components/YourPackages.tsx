@@ -122,7 +122,7 @@ const DetailsTooltip: React.FC<{ addon: SubscriptionAddon }> = ({ addon }) => {
               <X size={10} />
             </button>
           </div>
-          <p className="mt-2 whitespace-pre-wrap pr-2 text-[11.5px] leading-relaxed text-[#4B5160] [overflow-wrap:anywhere]">
+          <p className="mt-2 max-h-[220px] overflow-y-auto whitespace-pre-wrap pr-2 text-[11.5px] leading-relaxed text-[#4B5160] [overflow-wrap:anywhere]">
             {addon.description?.trim() || "No description available for this package."}
           </p>
         </div>
