@@ -44,6 +44,19 @@ export interface RecurringOrderPreview {
   ordType?: string;
   nextOrderDate?: string | null;
   pausedUntilEnd?: boolean;
+  addon : {addonCount : number , addonFeeSum : number};
+  recurringPackageNames?: string;
+  packFee: number;
+  packages?: SubscribedPack[];
+  perDeliveryTotal?: number | null;
+}
+
+export interface SubscribedPack {
+  packageId: number;
+  name: string;
+  type: "Main" | "Add-on";
+  qty: number;
+  price: number;
 }
 
 /* ───────────── Shared UI classes (same scale as Order History) ───────────── */
@@ -84,7 +97,7 @@ const formatPlanDuration = (
 const getStatusClass = (status: string): string => {
   switch (status.trim().toLowerCase()) {
     case "ordered":
-      return "bg-[#E9F9C9] text-[#4D7C0F]";
+      return "bg-[#F5FF85] text-[#878216]";
     case "processing":
       return "bg-[#DBE8FF] text-[#2563EB]";
     case "out for delivery":
@@ -216,6 +229,8 @@ export default function RecurringOrderDetails({
             : "N/A",
           nextOrderDate: header.nextOrderDate ?? null,
           pausedUntilEnd: Boolean(header.pausedUntilEnd),
+          packages: Array.isArray(header.packages) ? header.packages : [],
+          perDeliveryTotal: header.perDeliveryTotal ?? null,
         });
         setScheduledOrders(
           (data.orders || [])
@@ -382,7 +397,7 @@ export default function RecurringOrderDetails({
           </span>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-12">
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-[2fr_1fr_1.15fr_2.1fr] sm:gap-x-6">
           <div className="min-w-0">
             <p className={labelClass}>Time Slot</p>
             <p className={valueClass}>
@@ -402,6 +417,13 @@ export default function RecurringOrderDetails({
             <p className={valueClass}>{details.ordersUntil || "N/A"}</p>
           </div>
         </div>
+
+        {isSubscription && !!details.packages?.length && (
+          <SubscribedPacks
+            packages={details.packages}
+            perDeliveryTotal={details.perDeliveryTotal}
+          />
+        )}
 
         {details.status === "Paused" &&
           (details.pausedUntilEnd || details.nextOrderDate) && (
@@ -537,6 +559,61 @@ export default function RecurringOrderDetails({
         }}
         onConfirm={handleConfirmCancel}
       />
+    </div>
+  );
+}
+
+function SubscribedPacks({
+  packages,
+  perDeliveryTotal,
+}: {
+  packages: SubscribedPack[];
+  perDeliveryTotal?: number | null;
+}) {
+  const addonCount = packages.filter((p) => p.type === "Add-on").length;
+  const mainCount = packages.length - addonCount;
+  const mainLabel = mainCount > 1 ? `${mainCount} Mains` : "Main";
+  const total =
+    perDeliveryTotal ?? packages.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
+
+  return (
+    <div className="mt-4 rounded-xl bg-[#F8F7FF] p-3 sm:p-4">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#536078] lg:text-xs">
+          Subscribed Packs
+          {addonCount > 0 &&
+            ` (${mainLabel} + ${addonCount} ${addonCount === 1 ? "Add-on" : "Add-ons"})`}
+        </p>
+        <p className="text-xs font-semibold text-[#1F2937] lg:text-sm">
+          Per Delivery Total: {formatRecurringAmount(total)}
+        </p>
+      </div>
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {packages.map((pack, index) => {
+          const isAddon = pack.type === "Add-on";
+          return (
+            <div
+              key={`${pack.packageId}-${index}`}
+              className="flex items-center justify-between gap-3 rounded-lg border border-[#DCD8F5] bg-white px-3 py-2.5"
+            >
+              <div className="min-w-0">
+                <p className="break-words text-xs font-semibold text-[#1F2937] lg:text-sm">
+                  {pack.name}
+                  {pack.qty > 1 && ` × ${pack.qty}`}
+                </p>
+                <p
+                  className={`mt-0.5 text-[11px] lg:text-xs ${isAddon ? "text-[#FF6232]" : "text-[#536078]"}`}
+                >
+                  {isAddon ? "Add-On Pack" : "Main Package"}
+                </p>
+              </div>
+              <p className="shrink-0 text-xs font-semibold text-[#1F2937] lg:text-sm">
+                {formatRecurringAmount(pack.price)}
+              </p>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

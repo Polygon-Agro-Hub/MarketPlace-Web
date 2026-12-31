@@ -212,7 +212,7 @@ function InvoiceView({
             <div key={`${pack.id}-${pi}`}>
               <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <h2 className="text-sm font-semibold sm:text-base">
-                  {`${pack.name || "N/A"} (${count} Items)`}
+                  {`${pack.name || "N/A"} (${count} ${count === "01" ? "Item" : "Items"})`}
                 </h2>
                 <span className="text-lg font-semibold">
                   {/* Struck-through original price hidden: show only the final package price

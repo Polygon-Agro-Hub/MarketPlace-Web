@@ -158,7 +158,9 @@ export function mapPostInvoiceResponse(
     if (
       String(invoiceDetails.deliveryMethod).trim().toLowerCase() ===
       "delivery" &&
-      effectiveStatus.toLowerCase() === "delivered" &&
+      ["delivered", "return", "return received"].includes(
+        effectiveStatus.toLowerCase(),
+      ) &&
       currentDeliveryCharge !== null &&
       currentDeliveryCharge !== undefined &&
       String(currentDeliveryCharge).trim() !== ""
@@ -306,7 +308,31 @@ export function buildSummary(invoice: PostInvoiceData): InvoiceSummary {
       finalGrandTotal,
     ) || "N/A";
 
-  // Each package individually
+  // const packGroups = new Map<
+  //   string,
+  //   { name: string; count: number; amount: number; reviewValue: number }
+  // >();
+  // for (const pack of invoice.familyPackItems || []) {
+  //   const { reviewValue, packPrice } = getPackPricing(pack);
+  //   const name = pack.name || "Package";
+  //   const key = String(pack.packageId ?? name);
+  //   const group = packGroups.get(key);
+  //   if (group) {
+  //     group.count += 1;
+  //     group.amount += packPrice;
+  //     group.reviewValue += reviewValue;
+  //   } else {
+  //     packGroups.set(key, { name, count: 1, amount: packPrice, reviewValue });
+  //   }
+  // }
+  //
+  // for (const { name, count, amount, reviewValue } of packGroups.values()) {
+  //   rows.push({
+  //     type: "line",
+  //     label: count > 1 ? `${name} X${count}` : name,
+  //     amount,
+  //   });
+
   for (const pack of invoice.familyPackItems || []) {
     const { reviewValue, packPrice } = getPackPricing(pack);
     rows.push({
@@ -678,7 +704,7 @@ export async function generatePostInvoicePDF(
     const count = String(pack.packageDetails?.length || 0).padStart(2, "0");
     doc.setFontSize(9);
     doc.setFont("helvetica", "bold");
-    doc.text(`${pack.name || "N/A"} (${count} Items)`, 15, y);
+    doc.text(`${pack.name || "N/A"} (${count} ${count === "01" ? "Item" : "Items"})`, 15, y);
 
     const { packPrice, calculatedTotal, strike, fees } = getPackPricing(pack);
 

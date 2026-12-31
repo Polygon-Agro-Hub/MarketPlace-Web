@@ -10,7 +10,7 @@ import { updateCartInfo } from "@/store/slices/authSlice";
 import SavedCardSelection, { PaymentChoice } from "@/components/payment/SavedCardSelection";
 import type { SavedCard } from "@/services/card-service";
 import Amex from "../../../public/AMEX.png";
-import { SubscriptionSummary } from "./Checkout";
+import SubscriptionSummary from "./SubscriptionSummary";
 import ErrorPopup from "@/components/toast-messages/error-message";
 import Loader from "@/components/loader-spinner/Loader";
 import {
@@ -42,7 +42,6 @@ interface PaymentProps {
   token: string | null;
   selection: SubscriptionSelection;
   checkoutData: SubscriptionCheckoutData;
-  /** Session expired -> go back to the checkout step */
   onBack: () => void;
   onSuccess: (result: SubscriptionPaymentResult) => void;
 }
@@ -112,16 +111,12 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
 
   /* ---------- wallet ---------- */
   const total = checkoutData.grandTotal;
-  // The wallet pays the whole subscription or nothing: it can only be used when the
-  // balance covers the full total (no part wallet / part card split).
   const canUseWallet = creditBalance > 0 && creditBalance + 0.001 >= total;
   const [useWallet, setUseWallet] = useState(false);
   const walletApplied = useWallet && canUseWallet ? total : 0;
   const remainingToPay = Math.max(total - walletApplied, 0);
   const isFullyCoveredByWallet = useWallet && remainingToPay === 0;
 
-  /* ---------- card ---------- */
-  // Step 1: choose a method (images 5-8). Step 2: saved / new card (images 9-10).
   const [showCardChoice, setShowCardChoice] = useState(false);
   const [cardChoice, setCardChoice] = useState<PaymentChoice>("new");
   const [savedCard, setSavedCard] = useState<SavedCard | null>(null);
@@ -132,7 +127,6 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
     if (!canUseWallet) setUseWallet(false);
   }, [canUseWallet]);
 
-  // Wallet now covers everything -> the card step no longer applies
   useEffect(() => {
     if (isFullyCoveredByWallet) setShowCardChoice(false);
   }, [isFullyCoveredByWallet]);
@@ -173,7 +167,6 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
       }
 
       // 3. Another card: hosted checkout. The gateway sends the customer back to
-      //    /package-subscription?reference=... and the page finishes the order there.
       const session = await initiateSubscriptionPayment(payload, token);
       if (!session?.checkoutUrl) throw new Error("Could not start the card payment.");
       saveSubscriptionCheckoutData(checkoutData);
@@ -194,14 +187,13 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
       return;
     }
     if (!showCardChoice) {
-      setShowCardChoice(true); // go to the saved / new card step first
+      setShowCardChoice(true);
       return;
     }
     void placeOrder();
   };
 
   const summaryLines = [
-    { label: "For Packages", value: `Rs. ${formatPrice(checkoutData.packageTotal)}` },
     ...(walletApplied > 0
       ? [{ label: "Polygon Wallet Applied", value: `- Rs. ${formatPrice(walletApplied)}` }]
       : []),
@@ -224,14 +216,14 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
             <h2 className="text-[18px] font-semibold text-[#1B1D21]">Session Expired</h2>
             <p className="mt-2 text-[13px] text-[#4B5160]">
-              Your payment session has expired. Please review your checkout details and try again.
+              Your payment session has expired. Please review your package details and try again.
             </p>
             <button
               type="button"
               onClick={onBack}
               className="mt-5 w-full cursor-pointer rounded-full bg-[#FF6338] py-3 text-[14px] font-semibold text-white hover:bg-[#EB5530]"
             >
-              Go Back to Checkout
+              Go Back to Your Package
             </button>
           </div>
         </div>
@@ -396,8 +388,9 @@ const Payment: React.FC<PaymentProps> = ({ token, selection, checkoutData, onBac
       {/* ═════════ RIGHT : ORDER SUMMARY ═════════ */}
       <aside className="w-full lg:sticky lg:top-6 lg:w-1/3">
         <SubscriptionSummary
-          lines={summaryLines}
-          remaining={remainingToPay}
+          selection={selection}
+          extraLines={summaryLines}
+          total={remainingToPay}
           buttonLabel="Place My Orders"
           buttonDisabled={isExpired}
           isLoading={isSubmitting}

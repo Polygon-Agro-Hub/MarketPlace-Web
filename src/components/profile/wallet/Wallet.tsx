@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { FaWallet, FaInfoCircle, FaCheck, FaTimes } from "react-icons/fa";
 import { RootState } from "@/store";
@@ -12,10 +13,15 @@ import {
   SubscriptionAllocation,
 } from "@/services/wallet-service";
 import SubscriptionWalletSummary from "./SubscriptionWalletSummary";
+import SuccessPopup from "@/components/toast-messages/success-message"; // adjust to your path
+import amexLogo from "../../../../public/AMEX.png";
+import Image from "next/image";
 
 const PRESETS = [10000, 25000, 50000, 75000];
 const MIN_RECHARGE = 2; // keep in sync with the backend
 const MAX_RECHARGE = 100000;
+// Remembers the amount while the user is away on the payment gateway
+const PENDING_AMOUNT_KEY = "walletRechargeAmount";
 
 const money = (n: number) =>
   Math.abs(n).toLocaleString("en-US", {
@@ -41,9 +47,7 @@ const Mastercard = () => (
   </span>
 );
 const Amex = () => (
-  <span className="rounded bg-[#1F72CF] px-1 py-1 text-[9px] font-bold text-white">
-    AMEX
-  </span>
+  <Image src={amexLogo} alt="American Express" className="h-5 w-auto object-contain" />
 );
 
 const SchemeLogo = ({ scheme }: { scheme: string }) => {
@@ -98,7 +102,6 @@ const Method = ({
   </label>
 );
 
-// Needs: import { FaInfoCircle, FaCheck, FaTimes } from "react-icons/fa";
 const WALLET_POINTS = [
   "Polygon Wallet keeps track of your return related balance.",
   "A negative balance means you have an outstanding amount to pay before placing your next order (such as handling or delivery fees).",
@@ -106,78 +109,116 @@ const WALLET_POINTS = [
 ];
 
 const InfoTooltip = () => {
-  const [open, setOpen] = React.useState(false);
-  const ref = React.useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = React.useState<{
+    top: number;
+    left: number;
+    width: number;
+    arrow: number;
+  } | null>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const popupRef = React.useRef<HTMLDivElement>(null);
+  const timer = React.useRef<number | undefined>(undefined);
+  const open = pos !== null;
 
-  // close on outside tap or Escape
+  // Position against the screen, so no parent box can cut the popup off
+  const show = () => {
+    window.clearTimeout(timer.current);
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(360, window.innerWidth - 24);
+    const center = rect.left + rect.width / 2;
+    const left = Math.min(
+      Math.max(12, center - 40),
+      window.innerWidth - width - 12,
+    );
+    setPos({ top: rect.bottom, left, width, arrow: center - left });
+  };
+  const hide = () => setPos(null);
+  // short delay, so the mouse can travel from the icon to the popup
+  const hideSoon = () => {
+    timer.current = window.setTimeout(hide, 150);
+  };
+
+  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+
   React.useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (
+        !triggerRef.current?.contains(target) &&
+        !popupRef.current?.contains(target)
+      )
+        hide();
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
+    const onKeyDown = (e: KeyboardEvent) => e.key === "Escape" && hide();
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", hide);
+    window.addEventListener("resize", hide);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", hide);
+      window.removeEventListener("resize", hide);
     };
   }, [open]);
 
   return (
-    <span
-      ref={ref}
-      className="relative inline-flex"
-      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
-      onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
-    >
+    <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        ref={triggerRef}
+        onClick={show}
+        onPointerEnter={(e) => e.pointerType === "mouse" && show()}
+        onPointerLeave={(e) => e.pointerType === "mouse" && hideSoon()}
         aria-label="What is Polygon Wallet?"
         aria-expanded={open}
-        className="cursor-pointer"
+        className="inline-flex cursor-pointer p-1"
       >
-        <FaInfoCircle className="text-[11px] text-[#111827]" />
+        <FaInfoCircle className="text-[13px] text-[#111827]" />
       </button>
 
-      {open && (
-        // the arrow sits at 72% of the card width, directly under the icon
-        <span className="absolute left-1/2 top-full z-50 block w-[340px] max-w-[calc(100vw-2rem)] -translate-x-[72%] pt-3 text-left font-normal">
-          <span className="absolute left-[72%] top-[6px] h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-[#ECEAF5] bg-white" />
-
-          <span className="block rounded-[24px] border border-[#ECEAF5] bg-white px-4 pb-5 pt-4 shadow-[0_12px_36px_rgba(20,16,50,0.16)]">
-            <span className="flex items-center gap-3 border-b border-[#E5E7EB] pb-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E3FBE8]">
-                <FaCheck className="text-[11px] text-[#2E7D4F]" />
-              </span>
-              <b className="flex-1 text-[15px] font-semibold text-[#111111]">
-                What is Polygon Wallet?
-              </b>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close"
-                className="-mt-3 flex h-[18px] w-[18px] shrink-0 cursor-pointer items-center justify-center self-start rounded-full bg-[#4A4A64] text-white"
-              >
-                <FaTimes className="text-[9px]" />
-              </button>
-            </span>
-
-            <span className="mt-3 block space-y-1 text-[13px] leading-[1.5] text-[#4B5160]">
-              {WALLET_POINTS.map((point) => (
-                <span key={point} className="flex gap-2 pl-2">
-                  <span aria-hidden>•</span>
-                  <span>{point}</span>
+      {pos &&
+        createPortal(
+          <div
+            ref={popupRef}
+            onPointerEnter={() => window.clearTimeout(timer.current)}
+            onPointerLeave={(e) => e.pointerType === "mouse" && hideSoon()}
+            className="fixed z-[9999] pt-2 text-left"
+            style={{ top: pos.top, left: pos.left, width: pos.width }}
+          >
+            <span
+              className="absolute top-[2px] h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-[#D9D6EA] bg-white"
+              style={{ left: pos.arrow }}
+            />
+            <div className="rounded-2xl border border-[#D9D6EA] bg-white p-5 shadow-[0_12px_36px_rgba(20,16,50,0.2)]">
+              <div className="flex items-center gap-3 border-b border-[#E5E7EB] pb-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E3FBE8]">
+                  <FaCheck className="text-[11px] text-[#2E7D4F]" />
                 </span>
-              ))}
-            </span>
-          </span>
-        </span>
-      )}
-    </span>
+                <b className="flex-1 text-[15px] font-semibold text-[#111111]">
+                  What is Polygon Wallet?
+                </b>
+                <button
+                  type="button"
+                  onClick={hide}
+                  aria-label="Close"
+                  className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F1F2F4] text-[#111827]"
+                >
+                  <FaTimes className="text-[10px]" />
+                </button>
+              </div>
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-[14px] leading-relaxed text-[#1F2937]">
+                {WALLET_POINTS.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 };
 
@@ -197,6 +238,8 @@ const Wallet = () => {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const [notice, setNotice] = React.useState("");
+  // null = popup hidden. amount 0 = paid, but the amount is unknown
+  const [success, setSuccess] = React.useState<{ amount: number } | null>(null);
 
   const isNegative = balance < 0;
   const due = isNegative ? Math.abs(balance) : 0;
@@ -223,13 +266,16 @@ const Wallet = () => {
 
   // Webhook may take a moment; the status endpoint also settles as a fallback
   const confirmPayment = React.useCallback(
-    async (reference: string) => {
+    async (reference: string, paidAmount: number) => {
       if (!token) return;
       for (let i = 0; i < 8; i++) {
         const s = await getPaymentStatus(token, reference);
-        if (s.isCompleted)
-          return setNotice("Payment successful. Your wallet is updated.");
+        if (s.isCompleted) {
+          sessionStorage.removeItem(PENDING_AMOUNT_KEY);
+          return setSuccess({ amount: paidAmount });
+        }
         if (s.sessionStatus === "FAILED" || s.sessionStatus === "EXPIRED") {
+          sessionStorage.removeItem(PENDING_AMOUNT_KEY);
           return setError("Your payment was not completed. Please try again.");
         }
         await new Promise((r) => setTimeout(r, 2000));
@@ -254,12 +300,16 @@ const Wallet = () => {
       setLoading(false);
       return;
     }
+    const params = new URLSearchParams(window.location.search);
+    const returning = params.get("wallet") === "return";
+    const reference = params.get("reference");
+    // Read before any await, so a repeated effect run still gets the value
+    const paidAmount = Number(sessionStorage.getItem(PENDING_AMOUNT_KEY)) || 0;
+
     (async () => {
-      const params = new URLSearchParams(window.location.search);
-      const returning = params.get("wallet") === "return";
-      const reference = params.get("reference");
       try {
-        if (returning && reference) await confirmPayment(reference);
+        if (returning && reference)
+          await confirmPayment(reference, paidAmount);
         await load();
       } catch {
         setError("Could not load your wallet.");
@@ -276,13 +326,15 @@ const Wallet = () => {
     setBusy(true);
     setError("");
     setNotice("");
+    setSuccess(null);
     try {
       const res = await rechargeWallet(token, amount, method === "saved");
       if (res.checkoutUrl) {
+        sessionStorage.setItem(PENDING_AMOUNT_KEY, String(amount));
         window.location.href = res.checkoutUrl;
         return; // stay busy while redirecting
       }
-      await confirmPayment(res.reference);
+      await confirmPayment(res.reference, amount);
       await load();
       setIsCustom(false);
       setCustom("");
@@ -336,9 +388,9 @@ const Wallet = () => {
               <FaWallet className="text-sm" />
             </span>
             <div>
-              <p className="flex items-center gap-1 text-[12px] text-[#374151]">
+              <div className="flex items-center gap-1 text-[12px] text-[#374151]">
                 My Polygon Wallet <InfoTooltip />
-              </p>
+              </div>
               <p
                 className={`text-[22px] font-bold ${isNegative ? "text-[#E00000]" : "text-[#111827]"}`}
               >
@@ -464,6 +516,11 @@ const Wallet = () => {
                   el.setSelectionRange(pos, pos);
                 });
               }}
+              // 1000 -> shows as 1,000.00 after leaving the field
+              onBlur={() => {
+                if (custom && custom !== ".") setCustom(Number(custom).toFixed(2));
+              }}
+              onFocus={() => setCustom((v) => v.replace(/\.00$/, ""))}
               className="mt-2 w-full rounded-full border border-[#E4E1F5] bg-[#FAF9FF] px-4 py-2 text-[13px] font-semibold outline-none focus:border-[#FF6232]"
             />
             {custom && !valid && (
@@ -518,6 +575,18 @@ const Wallet = () => {
               : `Proceed to Payment Gateway${amountLabel}`}
         </button>
       </div>
+
+      <SuccessPopup
+        isVisible={success !== null}
+        onClose={() => setSuccess(null)}
+        title="Payment Successful"
+        description={
+          success?.amount
+            ? `Your Polygon Wallet has been recharged with Rs. ${money(success.amount)}`
+            : "Your Polygon Wallet has been recharged."
+        }
+        duration={5000}
+      />
     </div>
   );
 };

@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import SuccessPopup from "@/components/toast-messages/success-message-with-button";
 import ErrorPopup from "@/components/toast-messages/error-message";
 import { getRecentOrderAddress, getSavedAddresses, SavedAddress } from "@/services/retail-service";
-import { selectCartForOrder } from "../../store/slices/cartItemsSlice";
+import { selectCartForOrder, getAddonTotals } from "../../store/slices/cartItemsSlice";
 import { getPickupCenters, PickupCenter } from "@/services/cart-service";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -272,49 +272,45 @@ const RadioPill: React.FC<{
   alignLeft = false,
   large = false,
 }) => {
-  /* ── Standalone pill: "Use a New Address" is the only option ──
-     Always rendered in the brand orange (#FF6338), per the Figma design. */
-  if (large) {
+    /* ── Standalone pill: "Use a New Address" is the only option ──
+       Always rendered in the brand orange (#FF6338), per the Figma design. */
+    if (large) {
+      return (
+        <button
+          type="button"
+          onClick={onClick}
+          className="flex h-[52px] w-full cursor-pointer items-center gap-3 whitespace-nowrap rounded-full border-2 border-[#FF6338] bg-white px-5 text-[15px] font-semibold text-[#FF6338] transition-colors sm:w-[360px] sm:text-[16px]"
+        >
+          <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#FF6338]">
+            <span className="h-1.5 w-1.5 rounded-full bg-white" />
+          </span>
+          {label}
+        </button>
+      );
+    }
+
+    /* ── Regular pill (multiple options) ── */
     return (
       <button
         type="button"
         onClick={onClick}
-        className="flex h-[52px] w-full cursor-pointer items-center gap-3 whitespace-nowrap rounded-full border-2 border-[#FF6338] bg-white px-5 text-[15px] font-semibold text-[#FF6338] transition-colors sm:w-[360px] sm:text-[16px]"
+        className={`flex h-11 w-max shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border text-[12px] font-medium transition-colors sm:w-full sm:text-[13px] ${alignLeft ? "justify-start px-5" : "justify-center px-3 sm:px-4"
+          } ${selected
+            ? `border-[#FF6338] bg-[#FFF8F5] ${accentText ? "text-[#FF6338]" : "text-[#1B1D21]"
+            }`
+            : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
+          }`}
       >
-        <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#FF6338]">
-          <span className="h-1.5 w-1.5 rounded-full bg-white" />
+        <span
+          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${selected ? "border-[#FF6338]" : "border-[#B8BBCB]"
+            }`}
+        >
+          {selected && <span className="h-2 w-2 rounded-full bg-[#FF6338]" />}
         </span>
         {label}
       </button>
     );
-  }
-
-  /* ── Regular pill (multiple options) ── */
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex h-11 w-max shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border text-[12px] font-medium transition-colors sm:w-full sm:text-[13px] ${
-        alignLeft ? "justify-start px-5" : "justify-center px-3 sm:px-4"
-      } ${
-        selected
-          ? `border-[#FF6338] bg-[#FFF8F5] ${
-              accentText ? "text-[#FF6338]" : "text-[#1B1D21]"
-            }`
-          : "border-[#E6E3F5] bg-white text-[#4B5160] hover:border-[#CFCBEA]"
-      }`}
-    >
-      <span
-        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
-          selected ? "border-[#FF6338]" : "border-[#B8BBCB]"
-        }`}
-      >
-        {selected && <span className="h-2 w-2 rounded-full bg-[#FF6338]" />}
-      </span>
-      {label}
-    </button>
-  );
-};
+  };
 
 /* ---------- pill dropdown (replaces CustomDropdown on this page) ---------- */
 const PillSelect: React.FC<{
@@ -694,13 +690,16 @@ const Page: React.FC = () => {
   const [twoRowHeight, setTwoRowHeight] = useState<number | null>(null);
   const cartPackagesAll = cartPackages; // already declared above, shown for clarity
 
-  const packageTotal = useMemo(
-    () =>
-      (cartPackages || [])
-        .filter((p: any) => p.status !== "Disabled")
-        .reduce((sum: number, p: any) => sum + p.price * p.quantity, 0),
-    [cartPackages],
-  );
+  const packageTotal = useMemo(() => {
+    const active = (cartPackages || []).filter((p: any) => p.status !== "Disabled");
+
+    const mainTotal = active.reduce(
+      (sum: number, p: any) => sum + Number(p.price) * p.quantity,
+      0,
+    );
+
+    return mainTotal + getAddonTotals(active).total;
+  }, [cartPackages]);
 
   /* 2c. ADD right after the `isUndeliverable` useMemo */
   const scheduledOrders = useMemo(() => {
@@ -719,6 +718,18 @@ const Page: React.FC = () => {
     );
   }, [formData.scheduleType, formData.selectedDays, formData.validPeriod, scheduleInfo]);
 
+  const firstDeliveryDate =
+    formData.scheduleType === "One Time"
+      ? formData.deliveryDate
+      : scheduledOrders?.[0] ? toDateStr(scheduledOrders[0]) : "";
+
+  const isFreeDelivery =
+    formData.deliveryMethod === "home" &&
+    !!firstDeliveryDate &&
+    firstDeliveryDate === scheduleInfo?.freeDeliveryDate;
+
+  const effectiveDeliveryFee = isFreeDelivery ? 0 : deliveryCharge;
+
   /* 2d. ADD just before the `return (` */
   const isHome = formData.deliveryMethod === "home";
   const isPickup = formData.deliveryMethod === "pickup";
@@ -727,7 +738,10 @@ const Page: React.FC = () => {
   const scheduleStepNo = hideDeliveryInfoSection ? "01" : "02";
 
   // order summary numbers (display only – same totals you already use)
-  const alaCarteGross = Math.max((cartData?.grandTotal || 0) - packageTotal, 0);
+  const alaCarteGross = Math.max(
+    Number(((cartData?.grandTotal || 0) - packageTotal).toFixed(2)),
+    0,
+  );
   const discountAmt = cartData?.discountAmount || 0;
   const alaCarteNet = alaCarteGross - discountAmt;
 
@@ -903,16 +917,14 @@ const Page: React.FC = () => {
   useEffect(() => {
     const baseTotal = cartData?.grandTotal || 0;
     const discount = cartData?.discountAmount || 0;
-    const finalTotal = formData.deliveryMethod === "home"
-      ? baseTotal - discount + deliveryCharge
-      : baseTotal - discount;
+    const fee = formData.deliveryMethod === "home" ? effectiveDeliveryFee : 0;
 
     dispatch(updateCartInfo({
-      price: parseFloat(finalTotal.toFixed(2)),
+      price: parseFloat((baseTotal - discount + fee).toFixed(2)),
       count: authCart.count,
       creditBalance: authCart.creditBalance,
     }));
-  }, [deliveryCharge, formData.deliveryMethod]);
+  }, [effectiveDeliveryFee, formData.deliveryMethod]);
 
   useEffect(() => {
     // Only run on client side
@@ -1263,38 +1275,48 @@ const Page: React.FC = () => {
     }));
   };
 
-  const handleAddressOptionChange = async (value: "recent" | "previous" | "new") => {
-    if (value === "recent") {
-      setAddressMode("recent");
-      setIsLoadingAddress(true);
-      setErrors(initioalError);
-      try {
-        const response = await getRecentOrderAddress(token);
-        if (response && response.status && response.hasAddress) {
-          prefillFromRecent(response.result);
-        }
-      } catch (error: any) {
-        console.error("Failed to fetch recent order address:", error);
-      } finally {
-        setIsLoadingAddress(false);
+const handleAddressOptionChange = async (value: "recent" | "previous" | "new") => {
+  if (value === "recent") {
+    setAddressMode("recent");
+    setIsLoadingAddress(true);
+    setErrors(initioalError);
+    try {
+      const response = await getRecentOrderAddress(token);
+      if (response && response.status && response.hasAddress) {
+        prefillFromRecent(response.result);
       }
-    } else if (value === "previous") {
-      setAddressMode("previous");
-      setRecentAddressInfo(null);
-      if (savedAddresses.length > 0 && !selectedAddressKey) {
-        selectSavedAddress(savedAddresses[0]);
-      }
-    } else {
-      setAddressMode("new");
-      setRecentAddressInfo(null);
-      setSelectedAddressKey(null);
-      setSelectedCity(null);
-      setCityNotAvailable(false);
-      setFormDataLocal((prev) => getFreshForm(prev.deliveryMethod));
-      setDeliveryCharge(0);
-      hasAutoFilledNearestCity.current = false;
+    } catch (error: any) {
+      console.error("Failed to fetch recent order address:", error);
+    } finally {
+      setIsLoadingAddress(false);
     }
-  };
+  } else if (value === "previous") {
+    setAddressMode("previous");
+    setRecentAddressInfo(null);
+
+    // Re-apply when coming from "New Address" or from Pickup, because both clear the city and fee
+    const needsApply =
+      addressMode !== "previous" || formData.deliveryMethod !== "home";
+
+    // Keep the previously selected address, or fall back to the first one
+    const addr =
+      savedAddresses.find((a) => a.addressKey === selectedAddressKey) ??
+      savedAddresses[0];
+
+    if (needsApply && addr) {
+      selectSavedAddress(addr);
+    }
+  } else {
+    setAddressMode("new");
+    setRecentAddressInfo(null);
+    setSelectedAddressKey(null);
+    setSelectedCity(null);
+    setCityNotAvailable(false);
+    setFormDataLocal((prev) => getFreshForm(prev.deliveryMethod));
+    setDeliveryCharge(0);
+    hasAutoFilledNearestCity.current = false;
+  }
+};
 
 
 
@@ -1372,13 +1394,9 @@ const Page: React.FC = () => {
     const baseTotal = cartData?.grandTotal || 0;
     const discount = cartData?.discountAmount || 0;
 
-    // Only add delivery charge for home delivery
-    if (formData.deliveryMethod === "home") {
-      return baseTotal - discount + deliveryCharge;
-    } else {
-      // For pickup, no delivery charge
-      return baseTotal - discount;
-    }
+    // effectiveDeliveryFee is 0 when delivery is free
+    const fee = formData.deliveryMethod === "home" ? effectiveDeliveryFee : 0;
+    return baseTotal - discount + fee;
   };
 
   const handleCenterSelect = (centerId: string, centerName: string) => {
@@ -1962,7 +1980,7 @@ const Page: React.FC = () => {
         } as any),
       );
 
-      localStorage.setItem("deliveryCharge", deliveryCharge.toString());
+      localStorage.setItem("deliveryCharge", effectiveDeliveryFee.toString());
 
       await new Promise((resolve) => setTimeout(resolve, 2500));
       router.push("/payment");
@@ -1973,6 +1991,8 @@ const Page: React.FC = () => {
       setIsLoading(false);
     }
   };
+
+
 
   // const handlePackagePopupContinue = async () => {
   //   setShowPackagePopup(false);
@@ -2900,7 +2920,18 @@ const Page: React.FC = () => {
                   {isHome && (
                     <div className="flex justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[14px] font-medium text-[#1B1D21]">
                       <span>Delivery Fee</span>
-                      <span className="whitespace-nowrap font-semibold">Rs. {formatPrice(deliveryCharge)}</span>
+                      {isFreeDelivery ? (
+                        <span className="flex items-center gap-2">
+                          {deliveryCharge > 0 && (
+                            <s className="text-[#9A9DB5]">+ Rs. {deliveryCharge.toFixed(2)}</s>
+                          )}
+                          <span className="rounded-full bg-[#E4FBF3] px-3 py-1 font-semibold text-[#12806A]">
+                            FREE
+                          </span>
+                        </span>
+                      ) : (
+                        <span>+ Rs. {deliveryCharge.toFixed(2)}</span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -2939,6 +2970,21 @@ const Page: React.FC = () => {
                   )}
                 </div>
               </div>
+              {isFreeDelivery && (
+                <div className="mt-3 rounded-xl bg-[#E4FBF3] px-4 py-3 text-[12.5px] leading-relaxed text-[#12806A]">
+                  <p className="font-semibold">Free Delivery Unlocked!</p>
+                  <p>
+                    {formData.scheduleType === "One Time" ? "Your order's" : "Your first order's"} delivery
+                    is free because it's scheduled for{" "}
+                    {getOrdinal(parseDateStr(firstDeliveryDate).getDate())}{" "}
+                    {parseDateStr(firstDeliveryDate).toLocaleDateString("en-GB", {
+                      month: "long",
+                      year: "numeric",
+                    })}
+                    , the same day as your subscription order. Enjoy free delivery with no additional charges!
+                  </p>
+                </div>
+              )}
             </aside>
           </div>
         </div>

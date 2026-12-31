@@ -28,9 +28,11 @@ export interface OrderSummaryData {
   serviceFee?: number;
   couponApplied?: boolean;
   isSubscription?: boolean;
-  packageName?: string; // Package Subscription: shown instead of "Package(s)"
-  subscriptionEndDate?: string | null; // Package Subscription: YYYY-MM-DD (lastSheduleDate + 1 day)
-  cancelRefundAmount?: number; 
+  packageName?: string;
+  subscriptionEndDate?: string | null; 
+  cancelRefundAmount?: number;
+  deliveryFeeWaived?: number;
+  freeDeliveryOrderType?: "subscription" | "regular";
   total: number;
   creditApplied?: number;
   savedCard?: SavedCard;
@@ -141,7 +143,7 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
       <div className="mt-5 space-y-2.5">
         {packagesTotal !== undefined && (
           <Row
-            label={isPrepaid && data.packageName ? data.packageName : "Package(s)"}
+            label="Package(s)"
             value={formatMoney(packagesTotal)}
           />
         )}
@@ -162,14 +164,27 @@ const UpdatedOrderSummary: React.FC<UpdatedOrderSummaryProps> = ({
             valueClassName="text-red-600"
           />
         )}
-        {showDeliveryFee && (
-          <Row
-            label="Delivery Fee"
-            value={`+ ${formatMoney(deliveryFee! > 0 ? deliveryFee! : 0)}`}
-          />
-        )}
+        {showDeliveryFee &&
+          (data.deliveryFeeWaived ? (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-gray-600">Delivery Fee</span>
+              <span className="flex items-center gap-2">
+                <span className="font-medium text-gray-400 line-through">
+                  + {formatMoney(data.deliveryFeeWaived)}
+                </span>
+                <span className="rounded-md bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-600">
+                  FREE
+                </span>
+              </span>
+            </div>
+          ) : (
+            <Row
+              label="Delivery Fee"
+              value={`+ ${formatMoney(deliveryFee! > 0 ? deliveryFee! : 0)}`}
+            />
+          ))}
 
-        {/* ✅ ADD THIS — Service Fee (Dash only) */}
+        {/* ADD THIS — Service Fee (Dash only) */}
         {serviceFee !== undefined && (
           <Row label="Service Fee" value={`+ ${formatMoney(serviceFee)}`} />
         )}
