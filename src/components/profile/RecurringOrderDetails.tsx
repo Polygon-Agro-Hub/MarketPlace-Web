@@ -97,7 +97,7 @@ const formatPlanDuration = (
 const getStatusClass = (status: string): string => {
   switch (status.trim().toLowerCase()) {
     case "ordered":
-      return "bg-[#ECFCCB] text-[#4D7C0F]";
+      return "bg-[#F5FF85] text-[#878216]";
     case "processing":
       return "bg-[#DBE8FF] text-[#2563EB]";
     case "out for delivery":
