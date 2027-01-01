@@ -529,13 +529,15 @@ const NewForgotPassword: React.FC<NewForgotPasswordProps> = ({
                     Mobile Number
                   </label>
                   <div className="flex items-start gap-3">
-                    <div className="w-[110px] flex-shrink-0">
+                    <div className="w-[84px] flex-shrink-0 md:w-[92px]">
                       <PhoneCodeDropdown
                         selectedValue={dialCode}
                         onSelect={handleDialCodeChange}
                         showSelectedFlag={false}
+                        centerLabel
+                        labelClassName="text-[15px] font-normal"
                         menuClassName="!max-h-[168px] min-w-full"
-                        className="!h-[52px] !justify-center !gap-2 !rounded-full !border-[#DDD6FE] !bg-[#FAF9FF] !px-4 !text-[#111827]"
+                        className="!h-[52px] !rounded-full !border-[#DDD6FE] !bg-[#FAF9FF] !text-[#111827]"
                       />
                     </div>
                     <input

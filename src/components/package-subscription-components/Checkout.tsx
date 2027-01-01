@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronDown, ExternalLink, Heart, Info, MapPin } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Heart, Info, MapPin } from "lucide-react";
 import { getRecentOrderAddress, getSavedAddresses, SavedAddress } from "@/services/retail-service";
 import { getCities, City } from "@/services/cart-service";
 import { fetchProfile } from "@/services/auth-service";
@@ -18,7 +18,7 @@ import {
 } from "@/utils/schedule";
 import { getSubscriptionScheduleInfo, SubscriptionScheduleInfo } from "@/services/subscription-service";
 import {
-  formatPrice,
+  getSelectionTotals,
   SubscriptionCheckoutData,
   SubscriptionDeliveryAddress,
   SubscriptionSelection,
@@ -26,6 +26,7 @@ import {
 } from "./subscriptionPlans";
 import Loader from "@/components/loader-spinner/Loader";
 import MobileScrollArea from "./MobileScrollArea";
+import SubscriptionSummary from "./SubscriptionSummary";
 
 type AddressMode = "saved" | "recent" | "new";
 
@@ -96,6 +97,8 @@ const emptyNewAddress: SubscriptionDeliveryAddress = {
   buildingType: "House",
   buildingNo: "",
   buildingName: "",
+  flatNumber: "",
+  floorNumber: "",
   houseNo: "",
   street: "",
   city: "",
@@ -114,6 +117,8 @@ const fromSaved = (a: SavedAddress): SubscriptionDeliveryAddress => ({
   buildingType: a.buildingType === "Apartment" ? "Apartment" : "House",
   buildingNo: a.buildingNo || "",
   buildingName: a.buildingName || "",
+  flatNumber: a.unitNo || "",
+  floorNumber: a.floorNo || "",
   houseNo: a.houseNo || "",
   street: a.streetName || "",
   city: a.city || "",
@@ -138,6 +143,8 @@ const fromRecent = (a: RecentAddressResult): SubscriptionDeliveryAddress => ({
   buildingType: a?.buildingType === "Apartment" ? "Apartment" : "House",
   buildingNo: a?.buildingNo || "",
   buildingName: a?.buildingName || "",
+  flatNumber: a?.unitNo || "",
+  floorNumber: a?.floorNo || "",
   houseNo: a?.houseNo || "",
   street: a?.streetName || "",
   city: a?.city || "",
@@ -147,7 +154,7 @@ const fromRecent = (a: RecentAddressResult): SubscriptionDeliveryAddress => ({
 
 const addressLine = (a: SubscriptionDeliveryAddress) =>
   (a.buildingType === "Apartment"
-    ? [a.buildingNo, a.buildingName, a.houseNo, a.street, a.city]
+    ? [a.flatNumber, a.floorNumber, a.buildingNo, a.buildingName, a.houseNo, a.street, a.city]
     : [a.houseNo, a.street, a.city]
   )
     .filter((p) => p && String(p).trim())
@@ -424,6 +431,8 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
     if (newAddress.buildingType === "Apartment") {
       if (!newAddress.buildingNo.trim()) e.buildingNo = "Apartment or Building No is required.";
       if (!newAddress.buildingName.trim()) e.buildingName = "Apartment or Building Name is required.";
+      if (!(newAddress.flatNumber || "").trim()) e.flatNumber = "Flat / Unit Number is required.";
+      if (!(newAddress.floorNumber || "").trim()) e.floorNumber = "Floor Number is required.";
     } else if (!newAddress.houseNo.trim()) {
       e.houseNo = "House Number is required.";
     }
@@ -448,7 +457,9 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
     });
   }, [preferredDay, plan.deliveries, scheduleInfo]);
 
-  const packageTotal = plan.pricePerDelivery * plan.deliveries;
+  // Main package + add-ons, every delivery
+  const totals = getSelectionTotals(selection);
+  const packageTotal = totals.grandTotal;
   const deliveryFee = 0;
   const grandTotal = packageTotal + deliveryFee;
 
@@ -478,7 +489,8 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
 
   const renderText = (
     label: string,
-    field: "fullName" | "buildingNo" | "buildingName" | "houseNo" | "street" | "saveAs",
+    field:
+      | "fullName" | "buildingNo" | "buildingName" | "flatNumber" | "floorNumber" | "houseNo" | "street" | "saveAs",
     placeholder: string,
     required = true,
   ) => (
@@ -489,7 +501,7 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
       </label>
       <input
         type="text"
-        value={newAddress[field] as string}
+        value={(newAddress[field] as string | undefined) ?? ""}
         onChange={(e) => updateNew(field, e.target.value.replace(/^\s+/, ""))}
         placeholder={placeholder}
         className={inputCls(fieldErr(field))}
@@ -712,6 +724,8 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
                       <>
                         {renderText("Apartment or Building No", "buildingNo", "Enter Building No")}
                         {renderText("Apartment or Building Name", "buildingName", "Enter Building Name")}
+                        {renderText("Flat / Unit Number", "flatNumber", "Enter flat number")}
+                        {renderText("Floor Number", "floorNumber", "Enter floor number")}
                       </>
                     ) : (
                       renderText("House Number", "houseNo", "Enter House Number")
@@ -849,8 +863,8 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
 
       <aside className="w-full lg:sticky lg:top-6 lg:w-1/3">
         <SubscriptionSummary
-          lines={[{ label: "For Packages", value: `Rs. ${formatPrice(plan.pricePerDelivery)} X ${plan.deliveries}` }]}
-          remaining={grandTotal}
+          selection={selection}
+          total={grandTotal}
           buttonLabel="Proceed to Payment"
           buttonDisabled={!isFormValid}
           disabledHint="Please complete all required fields"
@@ -860,86 +874,5 @@ const Checkout: React.FC<CheckoutProps> = ({ token, selection, initialData, onPr
     </div>
   );
 };
-
-export const SubscriptionSummary: React.FC<{
-  lines: { label: string; value: string; tone?: "default" | "green" }[];
-  remaining: number;
-  buttonLabel: React.ReactNode;
-  buttonDisabled?: boolean;
-  disabledHint?: string;
-  isLoading?: boolean;
-  onButtonClick: () => void;
-}> = ({ lines, remaining, buttonLabel, buttonDisabled = false, disabledHint, isLoading = false, onButtonClick }) => (
-  <div className="rounded-2xl border border-[#E9E7F3] bg-white p-4 shadow-[0_8px_30px_rgba(30,20,70,0.06)] md:p-6">
-    <div className="mb-5 flex items-center justify-between">
-      <h2 className="text-[18px] font-semibold text-[#1B1D21]">Order Summary</h2>
-      <span className="rounded-full bg-[#F4F2FA] px-3 py-1 text-[12px] font-semibold text-[#4B5160]">01 Item</span>
-    </div>
-
-    <div className="space-y-2.5 text-[13px]">
-      {lines.map((line, i) => (
-        <div
-          key={line.label}
-          className={`flex justify-between gap-3 text-[14px] font-medium ${
-            i > 0 ? "border-t border-[#EEEEF2] pt-2.5" : ""
-          } ${line.tone === "green" ? "text-[#12806A]" : "text-[#1B1D21]"}`}
-        >
-          <span>{line.label}</span>
-          <span className="whitespace-nowrap font-semibold">{line.value}</span>
-        </div>
-      ))}
-
-      <div className="flex items-center justify-between gap-3 border-t border-[#EEEEF2] pt-2.5 text-[14px] font-medium text-[#1B1D21]">
-        <span>Delivery Fee</span>
-        <span className="rounded-full bg-[#DDF7EE] px-3 py-0.5 text-[12px] font-bold text-[#12806A]">FREE</span>
-      </div>
-    </div>
-
-    <div className="mt-4 flex gap-3 rounded-xl bg-[#E4FBF3] p-3">
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#12A77F] text-[#12A77F]">
-        <Check size={12} />
-      </span>
-      <div>
-        <p className="text-[12px] font-semibold text-[#12806A]">Free Delivery Unlocked!</p>
-        <p className="text-[11px] text-[#4B5F57]">
-          Congratulations! Free delivery is applied to all recurring scheduled orders.
-        </p>
-      </div>
-    </div>
-
-    <div className="mt-5 flex items-end justify-between border-t border-[#EEEEF2] pt-4">
-      <p className="text-[14px] font-semibold text-[#1B1D21] md:text-[16px]">Remaining to Pay</p>
-      <p className="text-[22px] font-bold leading-none text-[#1B1D21] md:text-[26px]">Rs. {formatPrice(remaining)}</p>
-    </div>
-
-    <div className="group relative mt-5">
-      <button
-        type="button"
-        onClick={onButtonClick}
-        disabled={isLoading}
-        aria-disabled={buttonDisabled}
-        className={`flex w-full items-center justify-center gap-2 rounded-full py-3.5 font-semibold transition ${
-          buttonDisabled || isLoading
-            ? "cursor-not-allowed bg-[#EBEEF2] text-[#B1BAC3]"
-            : "cursor-pointer bg-[#FF6338] text-white shadow-[0_10px_24px_rgba(255,99,56,0.35)] hover:bg-[#EB5530]"
-        }`}
-      >
-        {isLoading ? (
-          "Processing..."
-        ) : (
-          <>
-            {buttonLabel} <ArrowRight size={16} />
-          </>
-        )}
-      </button>
-      {buttonDisabled && !isLoading && disabledHint && (
-        <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-gray-800 px-3 py-2 text-sm text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-          {disabledHint}
-          <div className="absolute left-1/2 top-full h-0 w-0 -translate-x-1/2 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800" />
-        </div>
-      )}
-    </div>
-  </div>
-);
 
 export default Checkout;

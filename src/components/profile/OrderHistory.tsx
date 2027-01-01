@@ -41,6 +41,7 @@ interface DetailedPackage {
   name: string;
   items: DetailedItem[];
   totalPrice: string;
+  isAddon?: boolean;
 }
 
 interface PickupInfo {
@@ -175,10 +176,16 @@ const ALLOWED_ORDER_STATUSES = [
   "cancelled",
 ];
 
+// "Return" / "Return Received" orders
+const isReturnStatus = (status: unknown): boolean =>
+  ["return", "return received"].includes(
+    String(status || "").trim().toLowerCase(),
+  );
+
 const getStatusClass = (status: string): string => {
   switch (status.toLowerCase()) {
     case "ordered":
-      return "bg-[#E9F9C9] text-[#4D7C0F]";
+      return "bg-[#F5FF85] text-[#878216]";
     case "processing":
       return "bg-[#DBE8FF] text-[#2563EB]";
     case "out for delivery":
@@ -238,6 +245,13 @@ function formatAmount(amount: string | number, decimals: number = 2): string {
 function formatCurrency(amount: string | number, decimals: number = 2): string {
   const formatted = formatAmount(amount, decimals);
   return formatted === "N/A" ? "N/A" : `Rs. ${formatted}`;
+}
+
+function getPlanLabel(weeks?: number | null, packFee?: number | null): string {
+  if (!weeks || weeks <= 0) return "";
+  const months = Math.max(1, Math.round((weeks * 12) / 52));
+  const label = `${months} ${months === 1 ? "Month" : "Months"}`;
+  return packFee != null ? `${label} (${formatCurrency(packFee)})` : label;
 }
 
 const filterOptions = [
@@ -379,10 +393,11 @@ export default function OrderHistory() {
 
   const getListTotal = (order: any): number => {
     const fullTotal = toAmount(order.fullTotal);
-    const isDelivered =
-      String(order.processStatus || "").trim().toLowerCase() === "delivered";
+    const usesCurrentCharge =
+      String(order.processStatus || "").trim().toLowerCase() === "delivered" ||
+      isReturnStatus(order.processStatus);
     if (
-      !isDelivered ||
+      !usesCurrentCharge ||
       order.curDlvrCharge == null ||
       order.deliveryCharge == null ||
       order.isFreeDeliveryCoupon ||
@@ -451,6 +466,19 @@ export default function OrderHistory() {
         processStatus: order.processStatus || "Pending",
         isFinalized: order.isFinalized === true || order.isFinalized === 1,
         ordType: order.ordType,
+        plan:
+          String(order.ordType || "").toLowerCase() === "subscription"
+            ?
+              getPlanLabel(order.validityPeriod, order.allPackPrice ?? order.packFee)
+            : undefined,
+        addon: order.addon
+          ? {
+            addonCount: Number(order.addon.addonCount || 0),
+            addonFeeSum: Number(order.addon.addonFeeSum || 0),
+          }
+          : { addonCount: 0, addonFeeSum: 0 },
+        recurringPackageNames: order.recurringPackageNames,
+        packFee: order.packFee
       };
     });
 
@@ -754,6 +782,7 @@ export default function OrderHistory() {
               ? packagesData.data.map((pack: any, index: number) => ({
                 packageId: `${pack.packageId}_${index}`,
                 name: pack.displayName || "Family Pack",
+                isAddon: Boolean(pack.isAddon),
                 items:
                   pack.products?.map((item: any) => ({
                     id: item.id || 0,
@@ -784,7 +813,9 @@ export default function OrderHistory() {
           deliveryFee: parseFloat(apiOrder.deliveryCharge || "0") || 0,
           displayDeliveryFee:
             parseFloat(
-              String(apiOrder.processStatus || "").trim().toLowerCase() === "delivered" &&
+              // Delivered and returned orders use the charge recorded during delivery
+              (String(apiOrder.processStatus || "").trim().toLowerCase() === "delivered" ||
+                isReturnStatus(apiOrder.processStatus)) &&
                 apiOrder.curDlvrCharge != null
                 ? apiOrder.curDlvrCharge
                 : apiOrder.deliveryCharge || "0",
@@ -1462,7 +1493,29 @@ function RecurringOrdersList({
             </span>
           </div>
 
-          <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-[#F9F9FE] px-4 py-3 text-[11px] text-[#5D6678] sm:flex-row sm:items-center sm:justify-between sm:rounded-full sm:px-4 sm:py-2.5">
+          {order.plan && (
+            <>
+              <p className="mt-2 text-[11px] text-[#536078] lg:text-xs">
+                {order.plan}
+              </p>
+              <p className="mt-2 text-[10px] text-[#C8420E] lg:text-xs">
+                {order.recurringPackageNames} (Rs.
+                {Number(order.packFee).toLocaleString('en-LK', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+                ) + {order.addon.addonCount}{" "}
+                {order.addon.addonCount === 1 ? "Add-on" : "Add-ons"} (Rs.
+                {Number(order.addon.addonFeeSum).toLocaleString('en-LK', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+                )
+              </p>
+            </>
+          )}
+
+          <div className="mt-3 flex flex-col gap-3 rounded-2xl bg-[#F9F9FE] px-4 py-3 text-[11px] text-[#5D6678] sm:flex-row sm:items-center sm:justify-between sm:rounded-full sm:px-4 sm:py-2.5">
             <div className="flex items-center gap-2">
               <CheckCircle2 size={15} className="shrink-0 text-[#009B83]" />
               <span>
@@ -1718,15 +1771,16 @@ function OrderDetailView({
           {order.familyPackItems?.filter((pack) => pack.items.length > 0).map((pack, packIndex) => (
             <React.Fragment key={packIndex}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3">
-                <span className="font-bold text-[#111827]">
-                  {pack.name} (
-                  {String(
-                    pack.items?.reduce(
-                      (sum, item) => sum + (parseFloat(item.quantity) || 0),
-                      0,
-                    ) ?? 0,
-                  ).padStart(2, "0")}{" "}
-                  Items)
+                <span className="flex flex-wrap items-center gap-2.5 text-[14px] font-medium text-[#111827]">
+                  <span>
+                    {pack.name} ({String(pack.items.length).padStart(2, "0")}{" "}
+                    {pack.items.length === 1 ? "Item" : "Items"})
+                  </span>
+                  {pack.isAddon && (
+                    <span className="inline-flex items-center rounded-md bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#111827]">
+                      Add-on
+                    </span>
+                  )}
                 </span>
                 <span className="font-semibold text-[#FF6232]">{pack.totalPrice}</span>
               </div>

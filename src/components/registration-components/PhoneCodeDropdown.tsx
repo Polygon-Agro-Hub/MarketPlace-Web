@@ -109,6 +109,8 @@ interface PhoneCodeDropdownProps {
     onSelect: (value: string) => void;
     className?: string;
     showSelectedFlag?: boolean;
+    centerLabel?: boolean;
+    labelClassName?: string;
     menuClassName?: string;
 }
 
@@ -117,6 +119,8 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
     onSelect,
     className = "",
     showSelectedFlag = true,
+    centerLabel = false,
+    labelClassName = "text-xs font-medium sm:text-sm",
     menuClassName = "",
 }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -154,7 +158,7 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
                 onClick={() => setIsOpen(!isOpen)}
                 className={`flex h-10 w-full cursor-pointer items-center justify-between rounded-md border border-[#E4E1F5] bg-white px-2 py-2 focus:border-[#FF6B35] focus:outline-none focus:ring-1 focus:ring-[#FF6B35] ${className} ${selectedValue ? "text-black" : "text-gray-500"}`}
             >
-                <div className="flex min-w-0 flex-1 items-center gap-2">
+                <div className={`flex min-w-0 flex-1 items-center gap-2 ${centerLabel ? "justify-center" : ""}`}>
                     {selectedOption && showSelectedFlag && (
                         <img
                             src={getFlagUrl(selectedOption.countryCode)}
@@ -162,7 +166,7 @@ const PhoneCodeDropdown: React.FC<PhoneCodeDropdownProps> = ({
                             className="h-[18px] w-[24px] flex-shrink-0 rounded-sm object-cover"
                         />
                     )}
-                    <span className="mr-1 whitespace-nowrap text-xs font-medium sm:text-sm">
+                    <span className={`mr-1 whitespace-nowrap ${labelClassName}`}>
                         {selectedOption ? selectedOption.label : "Code"}
                     </span>
                 </div>

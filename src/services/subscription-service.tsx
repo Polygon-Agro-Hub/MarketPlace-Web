@@ -2,9 +2,35 @@ import axios from "@/lib/axios";
 import { getCheckoutScheduleInfo, sendSms } from "@/services/product-service";
 import { buildSubscriptionPlacedSms, splitSmsPhone } from "@/utils/order-sms";
 import type {
+  RawSubscriptionAddon,
+  SubscriptionAddonItem,
   SubscriptionCheckoutData,
   SubscriptionSelection,
 } from "@/components/package-subscription-components/subscriptionPlans";
+
+export const getSubscriptionPackageContent = async (
+  packageId: number,
+  token: string,
+): Promise<SubscriptionAddonItem[]> => {
+  try {
+    const res = await axios.get(`/order-subscription/package-content/${packageId}`, auth(token));
+    return Array.isArray(res.data?.data) ? res.data.data : [];
+  } catch (error) {
+    throw toError(error, "Failed to load the package content.");
+  }
+};
+
+export const getSubscriptionAddons = async (
+  packageId: number,
+  token: string,
+): Promise<RawSubscriptionAddon[]> => {
+  try {
+    const res = await axios.get(`/order-subscription/addons/${packageId}`, auth(token));
+    return Array.isArray(res.data?.data) ? res.data.data : [];
+  } catch (error) {
+    throw toError(error, "Failed to load add-on packages.");
+  }
+};
 
 export interface SubscriptionOrderPayload {
   packageId: number;
@@ -20,6 +46,8 @@ export interface SubscriptionOrderPayload {
     phone1: string;
     buildingNo: string;
     buildingName: string;
+    flatNumber: string;
+    floorNumber: string;
     houseNo: string;
     street: string;
     cityName: string;
@@ -28,6 +56,7 @@ export interface SubscriptionOrderPayload {
     geoLongitude: number | null;
   };
   pricePerDelivery: number;
+  addonPackageIds: number[];
   grandTotal: number;
   isCreditApplied: boolean;
   creditPaid: number;
@@ -77,6 +106,8 @@ export const buildSubscriptionPayload = (
       phone1: a.phone1,
       buildingNo: a.buildingNo,
       buildingName: a.buildingName,
+      flatNumber: a.buildingType === "Apartment" ? a.flatNumber || "" : "",
+      floorNumber: a.buildingType === "Apartment" ? a.floorNumber || "" : "",
       houseNo: a.houseNo,
       street: a.street,
       cityName: a.city,
@@ -85,6 +116,7 @@ export const buildSubscriptionPayload = (
       geoLongitude: a.longitude,
     },
     pricePerDelivery: checkout.pricePerDelivery,
+    addonPackageIds: (selection.addons ?? []).map((addon) => addon.id),
     grandTotal: checkout.grandTotal,
     isCreditApplied: walletApplied > 0,
     creditPaid: round2(walletApplied),

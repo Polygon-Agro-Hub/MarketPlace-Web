@@ -12,7 +12,7 @@ export async function POST(request: Request) {
       code: String(body?.code ?? ""),
       referenceId: String(body?.referenceId ?? ""),
     };
-    console.log("VERIFY payload ->", payload);
+    // console.log("VERIFY payload ->", payload);
 
     const response = await fetch(SHOUTOUT_VERIFY_URL, {
       method: "POST",
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     });
 
     const data = await response.json().catch(() => null);
-    console.log("VERIFY response ->", response.status, data);
+    // console.log("VERIFY response ->", response.status, data);
 
     return NextResponse.json(data ?? {}, { status: response.status });
   } catch (error: any) {

@@ -341,11 +341,8 @@ const PersonalDetailsForm = () => {
       setIsLoading(true);
       try {
         const data = await fetchProfile({ token });
-        console.log('-----------------------------');
-        console.log(data);
-        console.log('-----------------------------');
+        // console.log(data);
 
-        
         setBuyerType(data.buyerType || '');
         setNic(data.nic || '');
         setDocType(data.docType || 'NIC');
