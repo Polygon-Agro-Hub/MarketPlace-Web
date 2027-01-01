@@ -597,7 +597,7 @@ export default function NewSignUp({
       formData.phoneCode,
       { email: formData.email },
     );
-    console.log("sendOTPInSignup response:", res); // remove once confirmed
+    // console.log("sendOTPInSignup response:", res);
 
     // Always set these so the number/email pill and timer have data
     setOtpReferenceId(

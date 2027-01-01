@@ -336,7 +336,7 @@ export const login = async (payload: LoginPayload): Promise<LoginResponse> => {
       throw new Error(response.data?.message || "Login failed");
     }
   } catch (error: any) {
-    console.log("LOGIN ERROR:", error, error?.response?.data); // temporary debug
+    // console.log("LOGIN ERROR:", error, error?.response?.data);
 
     if (error.response) {
       const d = error.response.data;

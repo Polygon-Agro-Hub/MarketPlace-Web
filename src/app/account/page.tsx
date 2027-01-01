@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useSelector } from "react-redux";
 import LeftSidebar from "@/components/profile/LeftSidebar";
 import PersonalDetailsForm from "@/components/profile/PersonalDetailsForm";
@@ -16,6 +16,7 @@ import Wallet from "@/components/profile/wallet/Wallet";
 const LINKABLE_TABS = ["orderHistory", "polygonWallet"];
 
 const SELECTED_TAB_KEY = "account:selectedTab";
+const SELECTED_TAB_USER_KEY = "account:selectedTabUserId";
 
 function isReloadOfThisPage(): boolean {
   const entry = performance.getEntriesByType("navigation")[0] as
@@ -34,19 +35,27 @@ export default function AccountPage() {
     (state: { auth: { user: { buyerType?: string } | null } }) =>
       state.auth.user?.buyerType,
   );
+  const userId = useSelector(
+    (state: { auth: { user: { id: number } | null } }) => state.auth.user?.id,
+  );
   const [selectedMenu, setSelectedMenu] = useState("personalDetails");
   const [isRightContentVisible, setIsRightContentVisible] = useState(true);
 
-  const selectMenu = (menu: string) => {
+  const selectMenu = useCallback((menu: string) => {
     setSelectedMenu(menu);
     try {
       sessionStorage.setItem(SELECTED_TAB_KEY, menu);
+      if (userId !== undefined) {
+        sessionStorage.setItem(SELECTED_TAB_USER_KEY, String(userId));
+      }
     } catch {
       // storage unavailable (e.g. private mode): the tab just isn't remembered
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
+    if (userId === undefined) return;
+
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab");
 
@@ -58,16 +67,19 @@ export default function AccountPage() {
       selectMenu(tab);
     } else if (isReloadOfThisPage()) {
       let saved: string | null = null;
+      let savedUserId: string | null = null;
       try {
         saved = sessionStorage.getItem(SELECTED_TAB_KEY);
+        savedUserId = sessionStorage.getItem(SELECTED_TAB_USER_KEY);
       } catch {
         saved = null;
       }
-      if (saved) setSelectedMenu(saved);
+      if (saved && savedUserId === String(userId)) setSelectedMenu(saved);
+      else selectMenu("personalDetails");
     } else {
       selectMenu("personalDetails");
     }
-  }, []);
+  }, [selectMenu, userId]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "smooth" });

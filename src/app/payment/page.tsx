@@ -430,7 +430,7 @@ const Page: React.FC = () => {
       buyerType: user?.buyerType, // from the existing top-level selector
     });
 
-    console.log("Order placed SMS message:", message);
+    // console.log("Order placed SMS message:", message);
 
     if (!message) return;
 

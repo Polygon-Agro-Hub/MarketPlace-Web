@@ -639,9 +639,9 @@ const Page: React.FC = () => {
   const isWholesale = useSelector((state: RootState) =>
     (state.auth.user?.buyerType ?? "").toLowerCase().includes("wholesale"),
   );
-  console.log("buyer type:", useSelector((state: RootState) => state.auth.user?.buyerType));
+  // console.log("buyer type:", useSelector((state: RootState) => state.auth.user?.buyerType));
 
-  console.log("isWholesale:", isWholesale);
+  // console.log("isWholesale:", isWholesale);
   // Default building type used whenever a fresh form is created
   const defaultBuildingType = isWholesale ? "House" : "Apartment";
 
