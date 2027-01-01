@@ -225,16 +225,26 @@ const Page: React.FC = () => {
     setIsChargeLoaded(true);
   }, []);
 
+  const [freeDeliveryError, setFreeDeliveryError] = useState("");
+
   useEffect(() => {
     if (!isChargeLoaded || checkoutDetails.deliveryMethod !== "home") return;
-    if (deliveryCharge > 0 || !coupons.freeDelivery) return;
 
-    coupons.reset();
-    setModalTitle("Coupon Not Applicable");
-    setModalMessage("Delivery is already free for this order.");
-    setIsError(true);
-    setIsModalOpen(true);
-  }, [isChargeLoaded, deliveryCharge, coupons.freeDelivery, checkoutDetails.deliveryMethod]);
+    if (coupons.freeDelivery && deliveryCharge <= 0) {
+      coupons.reset();
+      setFreeDeliveryError("Delivery is already free for this order.");
+      return;
+    }
+
+    // Clear the message once another coupon is applied successfully
+    if (coupons.applied.length > 0) setFreeDeliveryError("");
+  }, [
+    isChargeLoaded,
+    deliveryCharge,
+    coupons.freeDelivery,
+    coupons.applied.length,
+    checkoutDetails.deliveryMethod,
+  ]);
 
   const prepareOrderPayload = (): OrderPayload => {
     const calculatedSummary = cartItems.calculatedSummary;
@@ -1114,6 +1124,13 @@ const Page: React.FC = () => {
 
               {/* Promo / voucher */}
               <CouponSection coupons={coupons} promos={availablePromos} />
+
+              {freeDeliveryError && (
+                <p role="alert" className="-mt-2 mb-4 flex items-start gap-1.5 text-[12px] font-medium text-red-500">
+                  <Info size={14} className="mt-0.5 shrink-0" />
+                  <span>{freeDeliveryError}</span>
+                </p>
+              )}
 
               {/* Breakdown */}
               <div className="space-y-2.5 border-t border-[#EEEEF2] pt-4 text-[12px]">
